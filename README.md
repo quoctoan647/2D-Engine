@@ -1,8 +1,7 @@
 # 2D Engine
 
 **WinForms team** — [Start with Workshop](Workshop/README.md).
-On Windows, double-click `Check-Workshop.cmd` to build the editor and run
-the integration checks. Use `Run-Workshop.cmd` to open the editor.
+Open **2D-Engine.sln** in Visual Studio, right-click **Workshop** → **Set as Startup Project**, then press **F5**.
 
 A C# game engine for 2D games, with a scene model, Box2D physics, attached C# scripts, configurable input, and a native Windows player using Direct3D 11 or OpenGL.
 

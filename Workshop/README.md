@@ -1,22 +1,18 @@
 # Workshop · first session
 
-All four developers start from `feat/workshop-starter`. This branch includes Ball Lab.
-Each person needs their own clone and feature branch. Keep the shared branch as a working baseline.
+## Run the editor in Visual Studio
 
-## Open the same editor
-
-1. Use Windows x64, Visual Studio Community 2026 with **.NET desktop development**, and the .NET SDK specified in [global.json](../global.json).
-2. Clone https://github.com/trungdangtapcode/2d-engine.git in Visual Studio. In **Git → Manage Branches**, expand **Remotes → origin**, find **feat/workshop-starter**, right-click and check it out. If it is missing, use **Git → Fetch**. Verify you see the Workshop folder and Samples/BallLab.
-3. Double-click **Check-Workshop.cmd** in the repository root. The first run restores packages. Expect a successful solution build followed by four checks and a final PASS. This tests the session, projection and CLI without showing a form. The check builds and executes the bundled sample in a temporary folder.
-4. Open **2D-Engine.sln**, press Ctrl+Alt+L and right-click **Workshop → Set as Startup Project**. Press Ctrl+Shift+B to compile. Press **F5** to open the editor. The alternative **Run-Workshop.cmd** builds and opens the same editor without attaching a debugger.
-5. Click **Open...** and choose the **Samples/BallLab** folder. Select **Bouncing Ball** in Hierarchy. Expect five entities, X 480, Y 150, width and height 56, radius 28 and a highlighted outline. The starter shows bounds only. The native preview belongs to T03.
-6. Click **Validate**, select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces. Wait for the last Output line to say **Validated Engine2D project, scenes, assets, and script bindings.**
-7. Stop debugging with Shift+F5. Use **Git → New Branch** and select **feat/workshop-starter** as the base. Use your row below. Keep each change on your own branch.
+1. Clone https://github.com/trungdangtapcode/2d-engine.git on Windows x64. The default branch **main** includes Workshop and Ball Lab. Use Visual Studio Community 2026 with **.NET desktop development** and the SDK in [global.json](../global.json).
+2. Open **2D-Engine.sln**, press Ctrl+Alt+L, then right-click **Workshop → Set as Startup Project**.
+3. Press **F5**. Visual Studio builds the project and opens the editor. No scripts are required.
+4. Click **Open...** and choose **Samples/BallLab**. Select **Bouncing Ball**. Expect five entities, X 480, Y 150, width and height 56, radius 28 and a highlighted outline. The starter shows bounds only. The native preview belongs to T03.
+5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
+6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
 
 ## First independent change
 
 These exercises can run separately. The initial shell already wires Open, selection and Validate.
-Implement one row, build again, run the listed experiment, then rerun **Check-Workshop.cmd**.
+Implement one row and press F5 to try the listed experiment. For automated checks use **checks/Check-Workshop.cmd** after closing the editor.
 A green baseline alone cannot confirm new button behavior.
 
 | Owner | Branch and files | First change | How to verify |

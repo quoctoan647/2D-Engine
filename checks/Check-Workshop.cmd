@@ -1,6 +1,6 @@
 @echo off
 setlocal
-pushd "%~dp0" || exit /b 1
+pushd "%~dp0.." || exit /b 1
 echo Building the solution and checking the shared Workshop workflow...
 dotnet build 2D-Engine.sln
 if errorlevel 1 goto failed
