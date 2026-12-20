@@ -1,0 +1,71 @@
+using System.Numerics;
+using Workshop;
+
+string repo = Path.GetFullPath(args.Length == 0 ? "." : args[0]);
+string sample = Path.Combine(repo, "Samples", "BallLab");
+string cli = Path.Combine(repo, "tools", "Engine2D.Cli", "Engine2D.Cli.csproj");
+// Keep the sample's relative project reference valid by using the same depth.
+string copy = Path.Combine(repo, "Practice", $"Workshop check {Guid.NewGuid():N}");
+
+try
+{
+    if (!File.Exists(cli) || !Directory.Exists(sample))
+        throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
+
+    var doc = new EditorSession(sample);
+    doc.SelectedId = "ball";
+    var ball = doc.Scene.Entities.Single(e => e.Id == "ball");
+    Require(ReferenceEquals(doc.Selected, ball), "Selection must resolve to the shared scene entity.");
+    doc.SelectedId = "missing";
+    Require(doc.Selected is null, "Unknown IDs must clear selection.");
+    Console.WriteLine("PASS TV1/TV2: Open Ball Lab and resolve the selection by ID.");
+
+    var camera = Preview.Fit(doc.Scene, 480, 270);
+    var pixel = camera.WorldToScreen(ball.Position, 480, 270);
+    Require(pixel == new Vector2(240, 75), $"Expected (240, 75), got {pixel}.");
+    Console.WriteLine("PASS TV3: Fit the ball to a 480 x 270 panel.");
+
+    foreach (var relative in new[]
+    {
+        "MyGame.csproj", "Program.cs", "project.engine2d.json", "packages.lock.json",
+        "Scenes/Main.scene.json", "Scripts/BallController.cs", "Assets/Textures/ball.png",
+        "Assets/Textures/ASSET-LICENSE.txt"
+    })
+    {
+        string target = Path.Combine(copy, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Copy(Path.Combine(sample, relative), target);
+    }
+
+    string log = await PlayService.RunCli(cli, copy, "validate");
+    Require(log.Contains("Validated Engine2D"), log);
+    Console.WriteLine("PASS TV4: Validate a sample in a path with spaces.");
+
+    // Remove only the copy's texture. The tracked sample stays intact.
+    File.Delete(Path.Combine(copy, "Assets", "Textures", "ball.png"));
+    try
+    {
+        await PlayService.RunCli(cli, copy, "validate");
+        throw new InvalidOperationException("Validation accepted a missing texture.");
+    }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("Exit 1") &&
+                                               ex.Message.Contains("Assets/Textures/ball.png"))
+    {
+        Console.WriteLine("PASS TV4: Report the missing image path and exit code.");
+    }
+    return 0;
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"FAIL: {ex.Message}");
+    return 1;
+}
+finally
+{
+    if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
+}
+
+static void Require(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}

@@ -1,0 +1,368 @@
+namespace Workshop;
+
+partial class MainForm
+{
+    private System.ComponentModel.IContainer components = null;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            components?.Dispose();
+        base.Dispose(disposing);
+    }
+
+    private void InitializeComponent()
+    {
+        btnOpen = new Button();
+        btnSave = new Button();
+        btnUndo = new Button();
+        btnRedo = new Button();
+        btnValidate = new Button();
+        btnBuild = new Button();
+        btnPlay = new Button();
+        btnStop = new Button();
+        lblEntities = new Label();
+        listEntities = new ListBox();
+        btnAdd = new Button();
+        btnCopy = new Button();
+        btnDelete = new Button();
+        lblScene = new Label();
+        pnlScene = new Panel();
+        btnMinus = new Button();
+        btnPlus = new Button();
+        lblInspector = new Label();
+        lblName = new Label();
+        txtName = new TextBox();
+        lblX = new Label();
+        numX = new NumericUpDown();
+        lblY = new Label();
+        numY = new NumericUpDown();
+        lblW = new Label();
+        numW = new NumericUpDown();
+        lblH = new Label();
+        numH = new NumericUpDown();
+        lblRadius = new Label();
+        numRadius = new NumericUpDown();
+        btnApply = new Button();
+        btnImport = new Button();
+        lblOutput = new Label();
+        output = new TextBox();
+        ((System.ComponentModel.ISupportInitialize)numX).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numY).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numW).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
+        SuspendLayout();
+
+        btnOpen.Name = "btnOpen";
+        btnOpen.Location = new Point(12, 10);
+        btnOpen.Size = new Size(88, 32);
+        btnOpen.Text = "Open...";
+        Controls.Add(btnOpen);
+
+        btnSave.Name = "btnSave";
+        btnSave.Location = new Point(105, 10);
+        btnSave.Size = new Size(75, 32);
+        btnSave.Text = "Save";
+        btnSave.Enabled = false;
+        Controls.Add(btnSave);
+
+        btnUndo.Name = "btnUndo";
+        btnUndo.Location = new Point(197, 10);
+        btnUndo.Size = new Size(70, 32);
+        btnUndo.Text = "Undo";
+        btnUndo.Enabled = false;
+        Controls.Add(btnUndo);
+
+        btnRedo.Name = "btnRedo";
+        btnRedo.Location = new Point(272, 10);
+        btnRedo.Size = new Size(70, 32);
+        btnRedo.Text = "Redo";
+        btnRedo.Enabled = false;
+        Controls.Add(btnRedo);
+
+        btnValidate.Name = "btnValidate";
+        btnValidate.Location = new Point(359, 10);
+        btnValidate.Size = new Size(95, 32);
+        btnValidate.Text = "Validate";
+        btnValidate.Enabled = false;
+        Controls.Add(btnValidate);
+
+        btnBuild.Name = "btnBuild";
+        btnBuild.Location = new Point(459, 10);
+        btnBuild.Size = new Size(72, 32);
+        btnBuild.Text = "Build";
+        btnBuild.Enabled = false;
+        Controls.Add(btnBuild);
+
+        btnPlay.Name = "btnPlay";
+        btnPlay.Location = new Point(536, 10);
+        btnPlay.Size = new Size(70, 32);
+        btnPlay.Text = "Play";
+        btnPlay.Enabled = false;
+        Controls.Add(btnPlay);
+
+        btnStop.Name = "btnStop";
+        btnStop.Location = new Point(611, 10);
+        btnStop.Size = new Size(70, 32);
+        btnStop.Text = "Stop";
+        btnStop.Enabled = false;
+        Controls.Add(btnStop);
+
+        lblEntities.Name = "lblEntities";
+        lblEntities.Location = new Point(12, 55);
+        lblEntities.Size = new Size(200, 23);
+        lblEntities.Text = "Hierarchy";
+        Controls.Add(lblEntities);
+
+        listEntities.Name = "listEntities";
+        listEntities.Location = new Point(12, 82);
+        listEntities.Size = new Size(200, 422);
+        listEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
+        listEntities.IntegralHeight = false;
+        Controls.Add(listEntities);
+
+        btnAdd.Name = "btnAdd";
+        btnAdd.Location = new Point(12, 510);
+        btnAdd.Size = new Size(56, 31);
+        btnAdd.Text = "Add";
+        btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnAdd.Enabled = false;
+        Controls.Add(btnAdd);
+
+        btnCopy.Name = "btnCopy";
+        btnCopy.Location = new Point(73, 510);
+        btnCopy.Size = new Size(62, 31);
+        btnCopy.Text = "Copy";
+        btnCopy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnCopy.Enabled = false;
+        Controls.Add(btnCopy);
+
+        btnDelete.Name = "btnDelete";
+        btnDelete.Location = new Point(140, 510);
+        btnDelete.Size = new Size(72, 31);
+        btnDelete.Text = "Delete";
+        btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnDelete.Enabled = false;
+        Controls.Add(btnDelete);
+
+        lblScene.Name = "lblScene";
+        lblScene.Location = new Point(226, 55);
+        lblScene.Size = new Size(220, 23);
+        lblScene.Text = "Scene · Bounds";
+        Controls.Add(lblScene);
+
+        pnlScene.Name = "pnlScene";
+        pnlScene.Location = new Point(226, 82);
+        pnlScene.Size = new Size(610, 459);
+        pnlScene.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
+        pnlScene.BackColor = Color.FromArgb(28, 33, 41);
+        Controls.Add(pnlScene);
+
+        btnMinus.Name = "btnMinus";
+        btnMinus.Location = new Point(762, 48);
+        btnMinus.Size = new Size(34, 29);
+        btnMinus.Text = "–";
+        btnMinus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnMinus.Enabled = false;
+        Controls.Add(btnMinus);
+
+        btnPlus.Name = "btnPlus";
+        btnPlus.Location = new Point(802, 48);
+        btnPlus.Size = new Size(34, 29);
+        btnPlus.Text = "+";
+        btnPlus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnPlus.Enabled = false;
+        Controls.Add(btnPlus);
+
+        lblInspector.Name = "lblInspector";
+        lblInspector.Location = new Point(850, 55);
+        lblInspector.Size = new Size(238, 23);
+        lblInspector.Text = "Inspector";
+        lblInspector.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblInspector);
+
+        lblName.Name = "lblName";
+        lblName.Location = new Point(850, 84);
+        lblName.Size = new Size(74, 24);
+        lblName.Text = "Name";
+        lblName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblName);
+
+        txtName.Name = "txtName";
+        txtName.Location = new Point(934, 81);
+        txtName.Size = new Size(154, 27);
+        txtName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        txtName.ReadOnly = true;
+        Controls.Add(txtName);
+
+        lblX.Name = "lblX";
+        lblX.Location = new Point(850, 126);
+        lblX.Size = new Size(82, 24);
+        lblX.Text = "X";
+        lblX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblX);
+
+        numX.Name = "numX";
+        numX.Location = new Point(934, 123);
+        numX.Size = new Size(154, 27);
+        numX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numX.DecimalPlaces = 2;
+        numX.Maximum = 10000M;
+        numX.Minimum = -10000M;
+        numX.Enabled = false;
+        Controls.Add(numX);
+
+        lblY.Name = "lblY";
+        lblY.Location = new Point(850, 163);
+        lblY.Size = new Size(82, 24);
+        lblY.Text = "Y";
+        lblY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblY);
+
+        numY.Name = "numY";
+        numY.Location = new Point(934, 160);
+        numY.Size = new Size(154, 27);
+        numY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numY.DecimalPlaces = 2;
+        numY.Maximum = 10000M;
+        numY.Minimum = -10000M;
+        numY.Enabled = false;
+        Controls.Add(numY);
+
+        lblW.Name = "lblW";
+        lblW.Location = new Point(850, 200);
+        lblW.Size = new Size(82, 24);
+        lblW.Text = "Width";
+        lblW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblW);
+
+        numW.Name = "numW";
+        numW.Location = new Point(934, 197);
+        numW.Size = new Size(154, 27);
+        numW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numW.DecimalPlaces = 2;
+        numW.Maximum = 10000M;
+        numW.Minimum = 0.01M;
+        numW.Enabled = false;
+        Controls.Add(numW);
+
+        lblH.Name = "lblH";
+        lblH.Location = new Point(850, 237);
+        lblH.Size = new Size(82, 24);
+        lblH.Text = "Height";
+        lblH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblH);
+
+        numH.Name = "numH";
+        numH.Location = new Point(934, 234);
+        numH.Size = new Size(154, 27);
+        numH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numH.DecimalPlaces = 2;
+        numH.Maximum = 10000M;
+        numH.Minimum = 0.01M;
+        numH.Enabled = false;
+        Controls.Add(numH);
+
+        lblRadius.Name = "lblRadius";
+        lblRadius.Location = new Point(850, 274);
+        lblRadius.Size = new Size(82, 24);
+        lblRadius.Text = "Radius";
+        lblRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblRadius);
+
+        numRadius.Name = "numRadius";
+        numRadius.Location = new Point(934, 271);
+        numRadius.Size = new Size(154, 27);
+        numRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numRadius.DecimalPlaces = 2;
+        numRadius.Maximum = 10000M;
+        numRadius.Minimum = 0.01M;
+        numRadius.Enabled = false;
+        Controls.Add(numRadius);
+
+        btnApply.Name = "btnApply";
+        btnApply.Location = new Point(850, 316);
+        btnApply.Size = new Size(238, 32);
+        btnApply.Text = "Apply";
+        btnApply.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnApply.Enabled = false;
+        Controls.Add(btnApply);
+
+        btnImport.Name = "btnImport";
+        btnImport.Location = new Point(850, 357);
+        btnImport.Size = new Size(238, 32);
+        btnImport.Text = "Import PNG...";
+        btnImport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnImport.Enabled = false;
+        Controls.Add(btnImport);
+
+        lblOutput.Name = "lblOutput";
+        lblOutput.Location = new Point(12, 552);
+        lblOutput.Size = new Size(180, 22);
+        lblOutput.Text = "Output";
+        lblOutput.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        Controls.Add(lblOutput);
+
+        output.Name = "output";
+        output.Location = new Point(12, 578);
+        output.Size = new Size(1076, 110);
+        output.Text = "Open a game folder containing project.engine2d.json.";
+        output.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        output.Multiline = true;
+        output.ReadOnly = true;
+        output.ScrollBars = ScrollBars.Vertical;
+        output.BackColor = SystemColors.Window;
+        Controls.Add(output);
+
+        AutoScaleDimensions = new SizeF(7F, 15F);
+        AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new Size(1100, 700);
+        MinimumSize = new Size(900, 600);
+        Name = "MainForm";
+        StartPosition = FormStartPosition.CenterScreen;
+        Text = "Workshop";
+        ((System.ComponentModel.ISupportInitialize)numX).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numY).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numW).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numH).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numRadius).EndInit();
+        ResumeLayout(false);
+        PerformLayout();
+    }
+
+    private Button btnOpen;
+    private Button btnSave;
+    private Button btnUndo;
+    private Button btnRedo;
+    private Button btnValidate;
+    private Button btnBuild;
+    private Button btnPlay;
+    private Button btnStop;
+    private Label lblEntities;
+    private ListBox listEntities;
+    private Button btnAdd;
+    private Button btnCopy;
+    private Button btnDelete;
+    private Label lblScene;
+    private Panel pnlScene;
+    private Button btnMinus;
+    private Button btnPlus;
+    private Label lblInspector;
+    private Label lblName;
+    private TextBox txtName;
+    private Label lblX;
+    private NumericUpDown numX;
+    private Label lblY;
+    private NumericUpDown numY;
+    private Label lblW;
+    private NumericUpDown numW;
+    private Label lblH;
+    private NumericUpDown numH;
+    private Label lblRadius;
+    private NumericUpDown numRadius;
+    private Button btnApply;
+    private Button btnImport;
+    private Label lblOutput;
+    private TextBox output;
+}
