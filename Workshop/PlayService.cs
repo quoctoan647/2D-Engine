@@ -1,0 +1,38 @@
+using System.Diagnostics;
+
+namespace Workshop;
+
+internal static class PlayService
+{
+    public static async Task<string> RunCli(string cli, string folder, string command)
+    {
+        string project = Path.GetFullPath(cli);
+        string workspace = Path.GetFullPath(folder);
+        if (!File.Exists(project))
+            throw new FileNotFoundException($"CLI project not found: {project}");
+        if (!Directory.Exists(workspace))
+            throw new DirectoryNotFoundException($"Game folder not found: {workspace}");
+
+        var info = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = Path.GetDirectoryName(project)!,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (string arg in new[] { "run", "--project", project, "--", command, workspace })
+            info.ArgumentList.Add(arg);
+
+        using var process = Process.Start(info)
+            ?? throw new InvalidOperationException("Cannot start the CLI.");
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+
+        string log = (await stdout + Environment.NewLine + await stderr).Trim();
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"{workspace}\r\nExit {process.ExitCode}\r\n{log}");
+        return log;
+    }
+}
