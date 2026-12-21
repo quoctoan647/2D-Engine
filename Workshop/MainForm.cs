@@ -9,10 +9,6 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
-        btnOpen.Click += OpenProject;
-        listEntities.SelectedIndexChanged += SelectItem;
-        ConnectPreview();
-        ConnectPlay();
     }
 
     private void OpenProject(object? sender, EventArgs e)

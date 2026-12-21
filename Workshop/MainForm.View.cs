@@ -2,10 +2,9 @@ namespace Workshop;
 
 public partial class MainForm
 {
-    private void ConnectPreview()
+    private void ResizeScene(object? sender, EventArgs e)
     {
-        pnlScene.Resize += (_, _) => pnlScene.Invalidate();
-        pnlScene.Paint += DrawBounds;
+        pnlScene.Invalidate();
     }
 
     // TV3 can replace this inspection aid with GraphicsViewport in T03.

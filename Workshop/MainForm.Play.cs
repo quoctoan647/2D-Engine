@@ -5,13 +5,9 @@ public partial class MainForm
     private string? cli;
     private bool busy;
 
-    private void ConnectPlay()
+    private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
     {
-        btnValidate.Click += ValidateClicked;
-        FormClosing += (_, e) =>
-        {
-            if (busy) e.Cancel = true;
-        };
+        if (busy) e.Cancel = true;
     }
 
     private async void ValidateClicked(object? sender, EventArgs e)
