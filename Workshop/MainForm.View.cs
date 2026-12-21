@@ -2,13 +2,8 @@ namespace Workshop;
 
 public partial class MainForm
 {
-    private void ResizeScene(object? sender, EventArgs e)
-    {
-        pnlScene.Invalidate();
-    }
-
     // TV3 can replace this inspection aid with GraphicsViewport in T03.
-    private void DrawBounds(object? sender, PaintEventArgs e)
+    private void DrawBounds(PaintEventArgs e)
     {
         var size = pnlScene.ClientSize;
         if (size.Width < 1 || size.Height < 1) return;

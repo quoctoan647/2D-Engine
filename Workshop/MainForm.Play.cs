@@ -5,12 +5,12 @@ public partial class MainForm
     private string? cli;
     private bool busy;
 
-    private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
+    private void CheckClosing(FormClosingEventArgs e)
     {
         if (busy) e.Cancel = true;
     }
 
-    private async void ValidateClicked(object? sender, EventArgs e)
+    private async Task ValidateProjectAsync()
     {
         if (busy || doc is null) return;
 

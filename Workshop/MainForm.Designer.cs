@@ -58,7 +58,7 @@ partial class MainForm
         btnOpen.Location = new Point(12, 10);
         btnOpen.Size = new Size(88, 32);
         btnOpen.Text = "Open...";
-        btnOpen.Click += OpenProject;
+        btnOpen.Click += btnOpen_Click;
         Controls.Add(btnOpen);
 
         btnSave.Name = "btnSave";
@@ -87,7 +87,7 @@ partial class MainForm
         btnValidate.Size = new Size(95, 32);
         btnValidate.Text = "Validate";
         btnValidate.Enabled = false;
-        btnValidate.Click += ValidateClicked;
+        btnValidate.Click += btnValidate_Click;
         Controls.Add(btnValidate);
 
         btnBuild.Name = "btnBuild";
@@ -122,7 +122,7 @@ partial class MainForm
         listEntities.Size = new Size(200, 422);
         listEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         listEntities.IntegralHeight = false;
-        listEntities.SelectedIndexChanged += SelectItem;
+        listEntities.SelectedIndexChanged += listEntities_SelectedIndexChanged;
         Controls.Add(listEntities);
 
         btnAdd.Name = "btnAdd";
@@ -160,8 +160,8 @@ partial class MainForm
         pnlScene.Size = new Size(610, 459);
         pnlScene.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
-        pnlScene.Paint += DrawBounds;
-        pnlScene.Resize += ResizeScene;
+        pnlScene.Paint += pnlScene_Paint;
+        pnlScene.Resize += pnlScene_Resize;
         Controls.Add(pnlScene);
 
         btnMinus.Name = "btnMinus";
