@@ -54,7 +54,17 @@ public partial class MainForm : Form
 
         doc.SelectedId = (listEntities.SelectedItem as Entity2D)?.Id;
         var item = doc.Selected;
+
+        txtName.ReadOnly = item == null;
+        numX.Enabled = item != null;
+        numY.Enabled = item != null;
+        numW.Enabled = item != null;
+        numH.Enabled = item != null;
+        numRadius.Enabled = item?.CircleCollider != null;
+
         txtName.Text = item?.Name ?? "";
+        
+
         ShowValue(numX, item?.Position.X);
         ShowValue(numY, item?.Position.Y);
         ShowValue(numW, item?.Size.X);
