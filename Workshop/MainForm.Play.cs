@@ -34,7 +34,7 @@ public partial class MainForm
         busy = true;
         string projectName = doc.Workspace.Settings.Name;
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        btnOpen.Enabled = btnValidate.Enabled = false;
+        btnOpen.Enabled = btnValidate.Enabled = btnApply.Enabled = false;
         output.Text = $"Validating {root}...";
         try
         {
@@ -56,6 +56,7 @@ public partial class MainForm
         {
             busy = false;
             btnOpen.Enabled = btnValidate.Enabled = true;
+            btnApply.Enabled = doc.Selected is not null;
             output.SelectionStart = output.TextLength;
             output.ScrollToCaret();
         }

@@ -292,6 +292,7 @@ partial class MainForm
         btnApply.Text = "Apply";
         btnApply.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnApply.Enabled = false;
+        btnApply.Click += btnApply_Click;
         Controls.Add(btnApply);
 
         btnImport.Name = "btnImport";

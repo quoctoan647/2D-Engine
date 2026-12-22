@@ -1,3 +1,4 @@
+using System.Numerics;
 using Engine2D.Core;
 
 namespace Workshop;
@@ -16,6 +17,7 @@ public partial class MainForm : Form
         await ValidateProjectAsync();
     }
 
+    private void btnApply_Click(object? sender, EventArgs e) => Change(Apply);
     private void MainForm_FormClosing(object? sender, FormClosingEventArgs e) => CheckClosing(e);
     private void pnlScene_Resize(object? sender, EventArgs e) => pnlScene.Invalidate();
     private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);
@@ -35,11 +37,8 @@ public partial class MainForm : Form
             var next = new EditorSession(dialog.SelectedPath);
             doc = next;
             Text = $"Workshop — {next.Workspace.Settings.Name}";
-            listEntities.DataSource = null;
-            listEntities.DisplayMember = nameof(Entity2D.Name);
-            listEntities.DataSource = next.Scene.Entities;
+            BindList();
             btnValidate.Enabled = true;
-            SelectItem();
             output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
         catch (Exception ex)
@@ -60,11 +59,10 @@ public partial class MainForm : Form
         numY.Enabled = item != null;
         numW.Enabled = item != null;
         numH.Enabled = item != null;
+        btnApply.Enabled = item != null && !busy;
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
-        
-
         ShowValue(numX, item?.Position.X);
         ShowValue(numY, item?.Position.Y);
         ShowValue(numW, item?.Size.X);
@@ -82,5 +80,50 @@ public partial class MainForm : Form
         }
         box.Value = (decimal)Math.Clamp(value.Value, (float)box.Minimum, (float)box.Maximum);
         box.Text = box.Value.ToString("F2");
+    }
+
+    private void Apply()
+    {
+        if (doc?.Selected is null) return;
+
+        var position = new Vector2((float)numX.Value, (float)numY.Value);
+        var size = new Vector2((float)numW.Value, (float)numH.Value);
+        float radius = doc.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
+        doc.Edit(txtName.Text, position, size, radius);
+    }
+
+    private void TryEdit(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            output.Text = ex.Message;
+        }
+    }
+
+    private void BindList()
+    {
+        if (doc is null) return;
+
+        string? selectedId = doc.SelectedId;
+        listEntities.DataSource = null;
+        listEntities.DisplayMember = nameof(Entity2D.Name);
+        listEntities.DataSource = doc.Scene.Entities;
+        if (selectedId is not null)
+            listEntities.SelectedIndex = doc.Scene.Entities.FindIndex(item => item.Id == selectedId);
+        SelectItem();
+    }
+
+    private void Change(Action action)
+    {
+        if (doc is null || busy) return;
+        TryEdit(() =>
+        {
+            action();
+            BindList();
+        });
     }
 }
