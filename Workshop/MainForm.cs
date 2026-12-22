@@ -11,11 +11,17 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
-        ConnectPreview();
-        ConnectPlay();
-
     }
 
+    private async void btnValidate_Click(object? sender, EventArgs e)
+    {
+        await ValidateProjectAsync();
+    }
+
+   
+    private void pnlScene_Resize(object? sender, EventArgs e) => pnlScene.Invalidate();
+    private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);
+    
     private void OpenProject()
     {
         if (!CanDiscard()) return;
@@ -163,7 +169,8 @@ public partial class MainForm : Form
 
     private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
     {
-        e.Cancel = busy || !CanDiscard();
+        CheckClosing(e);
+        e.Cancel = e.Cancel || !CanDiscard();
     }
 
     private void btnOpen_Click(object sender, EventArgs e)
