@@ -104,6 +104,7 @@ partial class MainForm
         btnValidate.Size = new Size(163, 64);
         btnValidate.TabIndex = 4;
         btnValidate.Text = "Validate";
+        btnValidate.Click += btnValidate_Click;
         // 
         // btnBuild
         // 
@@ -206,6 +207,8 @@ partial class MainForm
         pnlScene.Name = "pnlScene";
         pnlScene.Size = new Size(1046, 918);
         pnlScene.TabIndex = 14;
+        pnlScene.Paint += pnlScene_Paint;
+        pnlScene.Resize += pnlScene_Resize;
         // 
         // btnMinus
         // 
