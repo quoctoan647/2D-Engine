@@ -1,6 +1,8 @@
 using Engine2D.Core;
+using System.Numerics;
 
 namespace Workshop;
+
 
 public partial class MainForm : Form
 {
@@ -11,6 +13,7 @@ public partial class MainForm : Form
         InitializeComponent();
         btnOpen.Click += OpenProject;
         listEntities.SelectedIndexChanged += SelectItem;
+        btnApply.Click += (_,_) => Change(Apply);
         ConnectPreview();
         ConnectPlay();
     }
@@ -54,6 +57,7 @@ public partial class MainForm : Form
         numY.Enabled = item != null;
         numW.Enabled = item != null;
         numH.Enabled = item != null;
+        btnApply.Enabled = item != null && !busy;
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
@@ -76,5 +80,62 @@ public partial class MainForm : Form
         }
         box.Value = (decimal)Math.Clamp(value.Value, (float)box.Minimum, (float)box.Maximum);
         box.Text = box.Value.ToString("F2");
+    }
+
+    private void Apply()
+    {
+        if (doc == null || doc.Selected == null)
+            return;
+
+        string name = txtName.Text;
+
+        Vector2 pos = new Vector2(
+            (float)numX.Value,
+            (float)numY.Value
+        );
+
+        Vector2 size = new Vector2(
+            (float)numW.Value,
+            (float)numH.Value
+        );
+
+        float radius = doc.Selected.CircleCollider != null ? (float)numRadius.Value : 1f;
+        doc.Edit(name, pos, size, radius);
+    }
+
+    private void TryEdit(Action action)
+    {
+        try
+        {
+            action.Invoke();
+        }
+        catch(Exception ex)
+        {
+            output.Text  = ex.Message;
+        }
+    }
+
+    private void BindList()
+    {
+        if (doc == null )
+            return;
+        Entity2D? selected = doc.Selected;
+        listEntities.DataSource = null;
+        listEntities.DisplayMember = nameof(Entity2D.Name);
+        listEntities.DataSource = doc.Scene.Entities;
+        listEntities.SelectedIndex = selected != null ? doc.Scene.Entities.IndexOf(selected) : -1;
+
+        SelectItem(null, EventArgs.Empty);
+    }
+
+    private void Change(Action action)
+    {
+        TryEdit(()=>
+            {
+                if (doc == null || busy) return;
+                action.Invoke();
+                BindList();
+            }
+        );
     }
 }
