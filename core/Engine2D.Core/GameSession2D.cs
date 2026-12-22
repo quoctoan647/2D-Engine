@@ -4,11 +4,11 @@ namespace Engine2D.Core;
 
 public sealed class GameSession2D : IDisposable
 {
-    private readonly Scene2D _authoredScene;
+    private Scene2D _authoredScene;
     private readonly IReadOnlyDictionary<string, Func<IGameScript>> _factories;
     private readonly Dictionary<string, ScriptInstance> _scripts = new(StringComparer.Ordinal);
     private readonly int _maxCatchUpSteps;
-    private readonly float _fixedStepSeconds;
+    private string? _nextSceneId;
     private readonly int _ownerThread = Environment.CurrentManagedThreadId;
     private InputActionTracker2D _actions;
     private Box2DWorld2D _physics;
@@ -24,7 +24,8 @@ public sealed class GameSession2D : IDisposable
     private bool _disposed;
 
     public Scene2D RuntimeScene { get; private set; }
-    public float FixedStepSeconds => _fixedStepSeconds;
+    public float FixedStepSeconds => _authoredScene.Physics.FixedStepSeconds;
+    public Func<string, Scene2D>? SceneLoader { private get; init; }
     public double DroppedTimeSeconds { get; private set; }
 
     public GameSession2D(Scene2D authoredScene, IReadOnlyDictionary<string, Func<IGameScript>> scriptFactories, int maxCatchUpSteps = 8)
@@ -43,7 +44,6 @@ public sealed class GameSession2D : IDisposable
         _factories = scriptFactories;
         _actions = new InputActionTracker2D(inputActions);
         _maxCatchUpSteps = maxCatchUpSteps;
-        _fixedStepSeconds = authoredScene.Physics.FixedStepSeconds;
         RuntimeScene = _authoredScene.DeepClone();
         _physics = CreatePhysics(RuntimeScene);
         try
@@ -57,6 +57,15 @@ public sealed class GameSession2D : IDisposable
             _physics.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Discard fractional wall time and advance the paused simulation by one fixed tick.</summary>
+    public void StepOnce(InputSnapshot input)
+    {
+        VerifyUsable();
+        ArgumentNullException.ThrowIfNull(input);
+        _accumulator = 0;
+        Advance(FixedStepSeconds, input);
     }
 
     public void Advance(float elapsedSeconds, InputSnapshot input)
@@ -123,7 +132,7 @@ public sealed class GameSession2D : IDisposable
         ResetCore();
     }
 
-    private void ResetCore(bool preserveHeldInput = false)
+    private void ResetCore(bool preserveHeldInput = false, Scene2D? nextScene = null)
     {
         _resetRequested = false;
         try { StopScripts(); }
@@ -134,6 +143,8 @@ public sealed class GameSession2D : IDisposable
             throw;
         }
         _physics.Dispose();
+        _nextSceneId = null;
+        if (nextScene is not null) _authoredScene = nextScene.DeepClone();
         RuntimeScene = _authoredScene.DeepClone();
         _physics = CreatePhysics(RuntimeScene);
         try
@@ -184,6 +195,14 @@ public sealed class GameSession2D : IDisposable
                 instance.Started = true;
             }
             instance.Script.OnUpdate(context, FixedStepSeconds);
+        }
+        if (_nextSceneId is not null)
+        {
+            Scene2D next = SceneLoader!(_nextSceneId);
+            IReadOnlyList<string> errors = next.Validate();
+            if (errors.Count != 0) throw new InvalidDataException("Cannot start invalid scene:\n- " + string.Join("\n- ", errors));
+            ResetCore(preserveHeldInput: true, nextScene: next);
+            return;
         }
         if (_resetRequested)
         {
@@ -298,6 +317,12 @@ public sealed class GameSession2D : IDisposable
         _physics.SetTransform(id, position, rotationRadians);
     }
     internal void RequestReset() => _resetRequested = true;
+    internal void RequestScene(string sceneId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sceneId);
+        if (SceneLoader is null) throw new InvalidOperationException("This session has no scene loader.");
+        _nextSceneId ??= sceneId;
+    }
     internal IReadOnlyList<Entity2D> Overlaps(string? excludeEntityId)
     {
         List<Entity2D> result = [];
@@ -388,6 +413,8 @@ public sealed class GameContext
     public void Teleport(Vector2 position, float rotationRadians = 0) => _session.Teleport(Entity.Id, position, rotationRadians);
     /// <summary>Restarts from the authored scene after the current script-update phase finishes.</summary>
     public void RequestRestart() => _session.RequestReset();
+    /// <summary>Loads a project scene by manifest ID after script updates. The first scene request wins over restarts.</summary>
+    public void RequestScene(string sceneId) => _session.RequestScene(sceneId);
     /// <summary>Replaces the session's action bindings for subsequent updates.</summary>
     public void SetInputActionMap(InputActionMap2D map) => _session.SetInputActionMap(map);
     /// <summary>Adds or replaces the bindings for one action for subsequent updates.</summary>

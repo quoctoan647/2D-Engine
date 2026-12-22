@@ -13,6 +13,7 @@ var checks = new (string Name, Action Run)[]
     ("Box2D reports manifold contacts and sensor overlaps", Box2DContactAndSensor),
     ("play session clones and restores authored scene", PlaySceneIsolation),
     ("restart preserves keyboard edges and the fixed step", RestartInput),
+    ("scene changes replace the restart point and preserve held input", ChangeScene),
     ("pointer coordinates and button edges survive fixed-step sampling", PointerInput),
     ("named input actions support project-defined keyboard and pointer bindings", InputActions),
     ("runtime action-map rebinding baselines held controls and discards stale edges", RuntimeActionRebinding),
@@ -259,6 +260,38 @@ static void RestartInput()
     Check(RestartScript.Starts == 2, "a fresh script must start on the next fixed step");
     session.Advance(step, new InputSnapshot([GameKey2D.R]));
     Check(RestartScript.Starts == 2, "holding R should not continuously restart the scene");
+}
+
+static void ChangeScene()
+{
+    Scene2D menu = new()
+    {
+        Name = "Menu",
+        Entities = [new Entity2D { Id = "controller", Script = new ScriptComponent { TypeId = "route" } }]
+    };
+    var level = menu.DeepClone();
+    level.Name = "Level";
+    level.Physics.FixedStepSeconds = 1f / 30;
+    int loads = 0;
+    using var session = new GameSession2D(menu, new Dictionary<string, Func<IGameScript>> { ["route"] = () => new RouteScript() })
+    {
+        SceneLoader = id =>
+        {
+            Check(id == "level", "the loader must receive the requested ID");
+            loads++;
+            return level;
+        }
+    };
+    var held = new InputSnapshot([GameKey2D.Enter]);
+    session.Advance(session.FixedStepSeconds, held);
+    Check(session.RuntimeScene.Name == "Level" && session.FixedStepSeconds == level.Physics.FixedStepSeconds,
+        "switching must adopt the destination scene and simulation rate");
+    session.Advance(session.FixedStepSeconds, held);
+    Check(loads == 1, "holding Enter must not trigger another transition");
+    session.RuntimeScene.Entities[0].Name = "Runtime change";
+    session.Reset();
+    Check(session.RuntimeScene.Name == "Level" && session.RuntimeScene.Entities[0].Name != "Runtime change"
+        && level.Entities[0].Name != "Runtime change", "restart must restore the destination from an isolated copy");
 }
 
 static void PointerInput()
@@ -578,6 +611,14 @@ static InputActionMap2D VirtualKeyActionMap(string action, int virtualKey) =>
 static void Check(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+public sealed class RouteScript : IGameScript
+{
+    public void OnUpdate(GameContext context, float deltaTime)
+    {
+        if (context.Input.WasPressed(GameKey2D.Enter)) context.RequestScene("level");
+    }
 }
 
 public sealed class RestartScript : IGameScript

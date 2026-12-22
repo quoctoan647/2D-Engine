@@ -136,6 +136,25 @@ Workspace and scene loading, session construction, and fixed-step simulation do 
 
 The Core project owns scene data, script and physics contracts, and runtime session logic without a WinForms control or WPF object. The Runtime project owns the native host and graphics loop. The CLI generates, validates, runs, and publishes workspaces. A WinForms editor can reference the platform-neutral Core and workspace APIs for editing and CPU preview; the game itself remains a separate executable.
 
+### Switching scenes during play
+
+Use `Engine2DGame.CreateSession(workspace)` for a headless session with a scene
+catalog or `Engine2DGame.Run(workspace)` for the native player. Both start at
+`startupScene` unless a scene ID is supplied. For example,
+`Engine2DGame.Run(workspace, sceneId: "level2")` starts Star Relay in The Rift.
+
+In a script, call `context.RequestScene("level2")` and return. After the current
+script updates, the first requested scene ID wins, including over a restart.
+The session resolves it through the project manifest, stops the old scripts,
+and creates a fresh scene, physics world and script instances. The active
+camera and simulation rate come from the new scene. Held keys stay held.
+`context.RequestRestart()` now restarts the destination. The project file
+and source scene files stay unchanged.
+
+An unknown ID fails the session. If you construct `GameSession2D` directly,
+provide a `SceneLoader` in its object initializer to enable transitions.
+See [Star Relay](../Samples/StarRelay/) for a complete example.
+
 ### Pointer input in a room
 
 `context.Input.Pointer` reports the mouse inside the active game viewport.

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "name": "Star Relay",
+  "startupScene": "menu",
+  "scenes": [
+    { "id": "menu", "name": "Flight Deck", "path": "Scenes/Menu.scene.json" },
+    { "id": "level1", "name": "Low Orbit", "path": "Scenes/Level1.scene.json" },
+    { "id": "level2", "name": "The Rift", "path": "Scenes/Level2.scene.json" },
+    { "id": "level3", "name": "Crown Array", "path": "Scenes/Level3.scene.json" }
+  ],
+  "assetRoot": "Assets",
+  "window": { "title": "Star Relay", "width": 960, "height": 540, "closeOnEscape": true },
+  "graphics": { "backend": "Direct3D11", "clearColor": [0.02, 0.03, 0.08, 1.0] },
+  "inputActions": {
+    "left": { "keys": ["A", "Left"] },
+    "right": { "keys": ["D", "Right"] },
+    "fire": { "keys": ["Space"], "pointerButtons": ["Left"] },
+    "up": { "keys": ["W", "Up"] },
+    "down": { "keys": ["S", "Down"] },
+    "confirm": { "keys": ["Enter"] },
+    "restart": { "keys": ["R"] },
+    "menu": { "keys": ["M"] },
+    "level1": { "keys": ["Digit1"] },
+    "level2": { "keys": ["Digit2"] },
+    "level3": { "keys": ["Digit3"] }
+  }
+}

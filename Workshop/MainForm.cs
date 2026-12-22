@@ -14,10 +14,16 @@ public partial class MainForm : Form
 
     private async void btnValidate_Click(object? sender, EventArgs e)
     {
-        await ValidateProjectAsync();
+        await RunProjectCommandAsync(export: false);
     }
 
+    private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
     private void btnApply_Click(object? sender, EventArgs e) => Change(Apply);
+    private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
+    private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
+    private void btnStop_Click(object? sender, EventArgs e) => StopGame();
+    private void btnPause_Click(object? sender, EventArgs e) => SendPlayback(paused ? "resume" : "pause");
+    private void btnStep_Click(object? sender, EventArgs e) => SendPlayback("step");
     private void MainForm_FormClosing(object? sender, FormClosingEventArgs e) => CheckClosing(e);
     private void pnlScene_Resize(object? sender, EventArgs e) => pnlScene.Invalidate();
     private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);
@@ -29,7 +35,7 @@ public partial class MainForm : Form
         TryEdit(() =>
         {
             doc.Save();
-            output.Text = $"Saved {doc.Workspace.StartupScenePath}";
+            output.Text = $"Saved {doc.CurrentScenePath}";
         });
     }
 
@@ -47,14 +53,55 @@ public partial class MainForm : Form
             var next = new EditorSession(dialog.SelectedPath);
             if (!CanDiscard()) return;
             doc = next;
+            cmbScene.Items.Clear();
+            foreach (var scene in doc.Workspace.Settings.Scenes)
+                cmbScene.Items.Add($"{scene.Name} ({scene.Id})");
+            SelectCurrentScene();
+            cmbScene.Enabled = cmbScene.Items.Count > 1;
             Text = $"Workshop — {next.Workspace.Settings.Name}";
             BindList();
-            btnSave.Enabled = btnValidate.Enabled = true;
+            btnSave.Enabled = btnValidate.Enabled = btnBuild.Enabled = btnPlay.Enabled = btnPlayProject.Enabled = true;
             output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
         catch (Exception ex)
         {
             output.Text = $"Cannot open {dialog.SelectedPath}\r\n{ex.Message}";
+        }
+    }
+
+    private void SelectCurrentScene()
+    {
+        if (doc is null) return;
+        cmbScene.SelectedIndex = doc.Workspace.Settings.Scenes.FindIndex(entry =>
+            string.Equals(entry.Id, doc.CurrentSceneId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void cmbScene_SelectionChangeCommitted(object? sender, EventArgs e)
+    {
+        if (busy || doc is null || cmbScene.SelectedIndex < 0) return;
+        string id = doc.Workspace.Settings.Scenes[cmbScene.SelectedIndex].Id;
+        if (string.Equals(doc.CurrentSceneId, id, StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            var next = doc.OpenScene(id);
+            if (doc.Dirty)
+            {
+                var choice = MessageBox.Show(this, $"Save changes to {doc.Scene.Name} before switching scenes?",
+                    "Unsaved changes", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (choice == DialogResult.Cancel) return;
+                if (choice == DialogResult.Yes) doc.Save();
+            }
+            doc = next;
+            BindList();
+            output.Text = $"Opened {doc.CurrentScenePath}\r\n{doc.Scene.Entities.Count} entities";
+        }
+        catch (Exception error)
+        {
+            output.Text = $"Cannot open {id}\r\n{error.Message}";
+        }
+        finally
+        {
+            SelectCurrentScene();
         }
     }
 
@@ -119,6 +166,8 @@ public partial class MainForm : Form
     {
         if (doc is null) return;
 
+        tabsViewport.SelectedTab = tabScene;
+        ShowPlayTargets();
         string? selectedId = doc.SelectedId;
         listEntities.DataSource = null;
         listEntities.DisplayMember = nameof(Entity2D.Name);

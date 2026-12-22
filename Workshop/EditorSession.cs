@@ -4,10 +4,11 @@ using System.Numerics;
 
 namespace Workshop;
 
-// TV1 owns the shared scene. Add edit tracking and save here.
 public sealed class EditorSession
 {
     public Engine2DWorkspace Workspace { get; }
+    public string CurrentSceneId { get; }
+    public string CurrentScenePath => Workspace.GetScenePath(CurrentSceneId);
     public Scene2D Scene { get; }
     public string? SelectedId { get; set; }
     public bool Dirty { get; private set; }
@@ -17,11 +18,17 @@ public sealed class EditorSession
 
     public Entity2D? Selected => Scene.Entities.FirstOrDefault(entity => entity.Id == SelectedId);
 
-    public EditorSession(string folder)
+    public EditorSession(string folder) : this(Engine2DWorkspace.Load(folder), null) { }
+
+    private EditorSession(Engine2DWorkspace workspace, string? sceneId)
     {
-        Workspace = Engine2DWorkspace.Load(folder);
-        Scene = Scene2D.Load(Workspace.StartupScenePath);
+        Workspace = workspace;
+        CurrentSceneId = sceneId ?? workspace.Settings.StartupScene;
+        Scene = Scene2D.Load(CurrentScenePath);
     }
+
+    // Keep selection, undo and unsaved edits on the old document until the form accepts the switch.
+    public EditorSession OpenScene(string sceneId) => new(Workspace, sceneId);
 
     public void FinishMove(Vector2 start)
     {
@@ -61,7 +68,7 @@ public sealed class EditorSession
 
     public void Save()
     {
-        Scene.Save(Workspace.StartupScenePath);
+        Scene.Save(CurrentScenePath);
         Dirty = false;
     }
 
