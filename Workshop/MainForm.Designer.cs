@@ -88,6 +88,7 @@ partial class MainForm
         btnUndo.Size = new Size(70, 32);
         btnUndo.Text = "Undo";
         btnUndo.Enabled = false;
+        btnUndo.Click += btnUndo_Click;
         Controls.Add(btnUndo);
 
         btnRedo.Name = "btnRedo";
@@ -95,6 +96,7 @@ partial class MainForm
         btnRedo.Size = new Size(70, 32);
         btnRedo.Text = "Redo";
         btnRedo.Enabled = false;
+        btnRedo.Click += btnRedo_Click;
         Controls.Add(btnRedo);
 
         btnValidate.Name = "btnValidate";
@@ -175,6 +177,7 @@ partial class MainForm
         btnAdd.Text = "Add";
         btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnAdd.Enabled = false;
+        btnAdd.Click += btnAdd_Click;
         Controls.Add(btnAdd);
 
         btnCopy.Name = "btnCopy";
@@ -183,6 +186,7 @@ partial class MainForm
         btnCopy.Text = "Copy";
         btnCopy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnCopy.Enabled = false;
+        btnCopy.Click += btnCopy_Click;
         Controls.Add(btnCopy);
 
         btnDelete.Name = "btnDelete";
@@ -191,6 +195,7 @@ partial class MainForm
         btnDelete.Text = "Delete";
         btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnDelete.Enabled = false;
+        btnDelete.Click += btnDelete_Click;
         Controls.Add(btnDelete);
 
         lblScene.Name = "lblScene";

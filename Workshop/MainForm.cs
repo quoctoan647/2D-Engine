@@ -19,6 +19,11 @@ public partial class MainForm : Form
 
     private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
     private void btnApply_Click(object? sender, EventArgs e) => Change(Apply);
+    private void btnAdd_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: false));
+    private void btnCopy_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: true));
+    private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
+    private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
+    private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
@@ -118,6 +123,10 @@ public partial class MainForm : Form
         numW.Enabled = item != null;
         numH.Enabled = item != null;
         btnApply.Enabled = item != null && !busy;
+        btnAdd.Enabled = !busy;
+        btnCopy.Enabled = btnDelete.Enabled = item != null && !busy;
+        btnUndo.Enabled = doc.CanUndo && !busy;
+        btnRedo.Enabled = doc.CanRedo && !busy;
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
@@ -140,14 +149,14 @@ public partial class MainForm : Form
         box.Text = box.Value.ToString("F2");
     }
 
-    private void Apply()
+    private void Apply(EditorSession session)
     {
-        if (doc?.Selected is null) return;
+        if (session.Selected is null) return;
 
         var position = new Vector2((float)numX.Value, (float)numY.Value);
         var size = new Vector2((float)numW.Value, (float)numH.Value);
-        float radius = doc.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
-        doc.Edit(txtName.Text, position, size, radius);
+        float radius = session.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
+        session.Edit(txtName.Text, position, size, radius);
     }
 
     private void TryEdit(Action action)
@@ -162,7 +171,7 @@ public partial class MainForm : Form
         }
     }
 
-    private void BindList()
+    private void BindList(bool selectFirst = true)
     {
         if (doc is null) return;
 
@@ -174,16 +183,18 @@ public partial class MainForm : Form
         listEntities.DataSource = doc.Scene.Entities;
         if (selectedId is not null)
             listEntities.SelectedIndex = doc.Scene.Entities.FindIndex(item => item.Id == selectedId);
+        else if (!selectFirst)
+            listEntities.SelectedIndex = -1;
         SelectItem();
     }
 
-    private void Change(Action action)
+    private void Change(Action<EditorSession> action)
     {
         if (doc is null || busy) return;
         TryEdit(() =>
         {
-            action();
-            BindList();
+            action(doc);
+            BindList(selectFirst: false);
         });
     }
 
