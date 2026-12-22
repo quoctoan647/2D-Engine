@@ -53,279 +53,426 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
         SuspendLayout();
-
+        // 
+        // btnOpen
+        // 
+        btnOpen.Location = new Point(21, 20);
+        btnOpen.Margin = new Padding(5, 6, 5, 6);
         btnOpen.Name = "btnOpen";
-        btnOpen.Location = new Point(12, 10);
-        btnOpen.Size = new Size(88, 32);
+        btnOpen.Size = new Size(151, 64);
+        btnOpen.TabIndex = 0;
         btnOpen.Text = "Open...";
         btnOpen.Click += btnOpen_Click;
-        Controls.Add(btnOpen);
-
-        btnSave.Name = "btnSave";
-        btnSave.Location = new Point(105, 10);
-        btnSave.Size = new Size(75, 32);
-        btnSave.Text = "Save";
+        // 
+        // btnSave
+        // 
         btnSave.Enabled = false;
+        btnSave.Location = new Point(180, 20);
+        btnSave.Margin = new Padding(5, 6, 5, 6);
+        btnSave.Name = "btnSave";
+        btnSave.Size = new Size(129, 64);
+        btnSave.TabIndex = 1;
+        btnSave.Text = "Save";
         btnSave.Click += btnSave_Click;
-        Controls.Add(btnSave);
-
-        btnUndo.Name = "btnUndo";
-        btnUndo.Location = new Point(197, 10);
-        btnUndo.Size = new Size(70, 32);
-        btnUndo.Text = "Undo";
+        // 
+        // btnUndo
+        // 
         btnUndo.Enabled = false;
-        Controls.Add(btnUndo);
-
-        btnRedo.Name = "btnRedo";
-        btnRedo.Location = new Point(272, 10);
-        btnRedo.Size = new Size(70, 32);
-        btnRedo.Text = "Redo";
+        btnUndo.Location = new Point(338, 20);
+        btnUndo.Margin = new Padding(5, 6, 5, 6);
+        btnUndo.Name = "btnUndo";
+        btnUndo.Size = new Size(120, 64);
+        btnUndo.TabIndex = 2;
+        btnUndo.Text = "Undo";
+        btnUndo.Click += btnUndo_Click;
+        // 
+        // btnRedo
+        // 
         btnRedo.Enabled = false;
-        Controls.Add(btnRedo);
-
-        btnValidate.Name = "btnValidate";
-        btnValidate.Location = new Point(359, 10);
-        btnValidate.Size = new Size(95, 32);
-        btnValidate.Text = "Validate";
+        btnRedo.Location = new Point(466, 20);
+        btnRedo.Margin = new Padding(5, 6, 5, 6);
+        btnRedo.Name = "btnRedo";
+        btnRedo.Size = new Size(120, 64);
+        btnRedo.TabIndex = 3;
+        btnRedo.Text = "Redo";
+        btnRedo.Click += btnRedo_Click;
+        // 
+        // btnValidate
+        // 
         btnValidate.Enabled = false;
+        btnValidate.Location = new Point(615, 20);
+        btnValidate.Margin = new Padding(5, 6, 5, 6);
+        btnValidate.Name = "btnValidate";
+        btnValidate.Size = new Size(163, 64);
+        btnValidate.TabIndex = 4;
+        btnValidate.Text = "Validate";
         btnValidate.Click += btnValidate_Click;
-        Controls.Add(btnValidate);
-
-        btnBuild.Name = "btnBuild";
-        btnBuild.Location = new Point(459, 10);
-        btnBuild.Size = new Size(72, 32);
-        btnBuild.Text = "Build";
+        // 
+        // btnBuild
+        // 
         btnBuild.Enabled = false;
-        Controls.Add(btnBuild);
-
-        btnPlay.Name = "btnPlay";
-        btnPlay.Location = new Point(536, 10);
-        btnPlay.Size = new Size(70, 32);
-        btnPlay.Text = "Play";
+        btnBuild.Location = new Point(787, 20);
+        btnBuild.Margin = new Padding(5, 6, 5, 6);
+        btnBuild.Name = "btnBuild";
+        btnBuild.Size = new Size(123, 64);
+        btnBuild.TabIndex = 5;
+        btnBuild.Text = "Build";
+        // 
+        // btnPlay
+        // 
         btnPlay.Enabled = false;
-        Controls.Add(btnPlay);
-
-        btnStop.Name = "btnStop";
-        btnStop.Location = new Point(611, 10);
-        btnStop.Size = new Size(70, 32);
-        btnStop.Text = "Stop";
+        btnPlay.Location = new Point(919, 20);
+        btnPlay.Margin = new Padding(5, 6, 5, 6);
+        btnPlay.Name = "btnPlay";
+        btnPlay.Size = new Size(120, 64);
+        btnPlay.TabIndex = 6;
+        btnPlay.Text = "Play";
+        // 
+        // btnStop
+        // 
         btnStop.Enabled = false;
-        Controls.Add(btnStop);
-
+        btnStop.Location = new Point(1047, 20);
+        btnStop.Margin = new Padding(5, 6, 5, 6);
+        btnStop.Name = "btnStop";
+        btnStop.Size = new Size(120, 64);
+        btnStop.TabIndex = 7;
+        btnStop.Text = "Stop";
+        // 
+        // lblEntities
+        // 
+        lblEntities.Location = new Point(21, 110);
+        lblEntities.Margin = new Padding(5, 0, 5, 0);
         lblEntities.Name = "lblEntities";
-        lblEntities.Location = new Point(12, 55);
-        lblEntities.Size = new Size(200, 23);
+        lblEntities.Size = new Size(343, 46);
+        lblEntities.TabIndex = 8;
         lblEntities.Text = "Hierarchy";
-        Controls.Add(lblEntities);
-
-        listEntities.Name = "listEntities";
-        listEntities.Location = new Point(12, 82);
-        listEntities.Size = new Size(200, 422);
+        // 
+        // listEntities
+        // 
         listEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         listEntities.IntegralHeight = false;
+        listEntities.Location = new Point(21, 164);
+        listEntities.Margin = new Padding(5, 6, 5, 6);
+        listEntities.Name = "listEntities";
+        listEntities.Size = new Size(340, 840);
+        listEntities.TabIndex = 9;
         listEntities.SelectedIndexChanged += listEntities_SelectedIndexChanged;
-        Controls.Add(listEntities);
-
-        btnAdd.Name = "btnAdd";
-        btnAdd.Location = new Point(12, 510);
-        btnAdd.Size = new Size(56, 31);
-        btnAdd.Text = "Add";
+        // 
+        // btnAdd
+        // 
         btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnAdd.Enabled = false;
-        Controls.Add(btnAdd);
-
-        btnCopy.Name = "btnCopy";
-        btnCopy.Location = new Point(73, 510);
-        btnCopy.Size = new Size(62, 31);
-        btnCopy.Text = "Copy";
+        btnAdd.Location = new Point(21, 1020);
+        btnAdd.Margin = new Padding(5, 6, 5, 6);
+        btnAdd.Name = "btnAdd";
+        btnAdd.Size = new Size(96, 62);
+        btnAdd.TabIndex = 10;
+        btnAdd.Text = "Add";
+        btnAdd.Click += btnAdd_Click;
+        // 
+        // btnCopy
+        // 
         btnCopy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnCopy.Enabled = false;
-        Controls.Add(btnCopy);
-
-        btnDelete.Name = "btnDelete";
-        btnDelete.Location = new Point(140, 510);
-        btnDelete.Size = new Size(72, 31);
-        btnDelete.Text = "Delete";
+        btnCopy.Location = new Point(125, 1020);
+        btnCopy.Margin = new Padding(5, 6, 5, 6);
+        btnCopy.Name = "btnCopy";
+        btnCopy.Size = new Size(106, 62);
+        btnCopy.TabIndex = 11;
+        btnCopy.Text = "Copy";
+        btnCopy.Click += btnCopy_Click;
+        // 
+        // btnDelete
+        // 
         btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnDelete.Enabled = false;
-        Controls.Add(btnDelete);
-
+        btnDelete.Location = new Point(240, 1020);
+        btnDelete.Margin = new Padding(5, 6, 5, 6);
+        btnDelete.Name = "btnDelete";
+        btnDelete.Size = new Size(123, 62);
+        btnDelete.TabIndex = 12;
+        btnDelete.Text = "Delete";
+        btnDelete.Click += btnDelete_Click;
+        // 
+        // lblScene
+        // 
+        lblScene.Location = new Point(387, 110);
+        lblScene.Margin = new Padding(5, 0, 5, 0);
         lblScene.Name = "lblScene";
-        lblScene.Location = new Point(226, 55);
-        lblScene.Size = new Size(220, 23);
+        lblScene.Size = new Size(377, 46);
+        lblScene.TabIndex = 13;
         lblScene.Text = "Scene · Bounds";
-        Controls.Add(lblScene);
-
-        pnlScene.Name = "pnlScene";
-        pnlScene.Location = new Point(226, 82);
-        pnlScene.Size = new Size(610, 459);
-        pnlScene.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
+        // 
+        // pnlScene
+        // 
+        pnlScene.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
+        pnlScene.Location = new Point(387, 164);
+        pnlScene.Margin = new Padding(5, 6, 5, 6);
+        pnlScene.Name = "pnlScene";
+        pnlScene.Size = new Size(1046, 918);
+        pnlScene.TabIndex = 14;
         pnlScene.Paint += pnlScene_Paint;
         pnlScene.Resize += pnlScene_Resize;
-        Controls.Add(pnlScene);
-
-        btnMinus.Name = "btnMinus";
-        btnMinus.Location = new Point(762, 48);
-        btnMinus.Size = new Size(34, 29);
-        btnMinus.Text = "–";
+        // 
+        // btnMinus
+        // 
         btnMinus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnMinus.Enabled = false;
-        Controls.Add(btnMinus);
-
-        btnPlus.Name = "btnPlus";
-        btnPlus.Location = new Point(802, 48);
-        btnPlus.Size = new Size(34, 29);
-        btnPlus.Text = "+";
+        btnMinus.Location = new Point(1306, 96);
+        btnMinus.Margin = new Padding(5, 6, 5, 6);
+        btnMinus.Name = "btnMinus";
+        btnMinus.Size = new Size(58, 58);
+        btnMinus.TabIndex = 15;
+        btnMinus.Text = "–";
+        // 
+        // btnPlus
+        // 
         btnPlus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPlus.Enabled = false;
-        Controls.Add(btnPlus);
-
-        lblInspector.Name = "lblInspector";
-        lblInspector.Location = new Point(850, 55);
-        lblInspector.Size = new Size(238, 23);
-        lblInspector.Text = "Inspector";
+        btnPlus.Location = new Point(1375, 96);
+        btnPlus.Margin = new Padding(5, 6, 5, 6);
+        btnPlus.Name = "btnPlus";
+        btnPlus.Size = new Size(58, 58);
+        btnPlus.TabIndex = 16;
+        btnPlus.Text = "+";
+        // 
+        // lblInspector
+        // 
         lblInspector.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        Controls.Add(lblInspector);
-
-        lblName.Name = "lblName";
-        lblName.Location = new Point(850, 84);
-        lblName.Size = new Size(74, 24);
-        lblName.Text = "Name";
+        lblInspector.Location = new Point(1457, 110);
+        lblInspector.Margin = new Padding(5, 0, 5, 0);
+        lblInspector.Name = "lblInspector";
+        lblInspector.Size = new Size(408, 46);
+        lblInspector.TabIndex = 17;
+        lblInspector.Text = "Inspector";
+        // 
+        // lblName
+        // 
         lblName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        Controls.Add(lblName);
-
-        txtName.Name = "txtName";
-        txtName.Location = new Point(934, 81);
-        txtName.Size = new Size(154, 27);
+        lblName.Location = new Point(1457, 168);
+        lblName.Margin = new Padding(5, 0, 5, 0);
+        lblName.Name = "lblName";
+        lblName.Size = new Size(127, 48);
+        lblName.TabIndex = 18;
+        lblName.Text = "Name";
+        // 
+        // txtName
+        // 
         txtName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        txtName.Location = new Point(1601, 162);
+        txtName.Margin = new Padding(5, 6, 5, 6);
+        txtName.Name = "txtName";
         txtName.ReadOnly = true;
-        Controls.Add(txtName);
-
-        lblX.Name = "lblX";
-        lblX.Location = new Point(850, 126);
-        lblX.Size = new Size(82, 24);
-        lblX.Text = "X";
+        txtName.Size = new Size(261, 35);
+        txtName.TabIndex = 19;
+        // 
+        // lblX
+        // 
         lblX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        Controls.Add(lblX);
-
-        numX.Name = "numX";
-        numX.Location = new Point(934, 123);
-        numX.Size = new Size(154, 27);
+        lblX.Location = new Point(1457, 252);
+        lblX.Margin = new Padding(5, 0, 5, 0);
+        lblX.Name = "lblX";
+        lblX.Size = new Size(141, 48);
+        lblX.TabIndex = 20;
+        lblX.Text = "X";
+        // 
+        // numX
+        // 
         numX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numX.DecimalPlaces = 2;
-        numX.Maximum = 10000M;
-        numX.Minimum = -10000M;
         numX.Enabled = false;
-        Controls.Add(numX);
-
-        lblY.Name = "lblY";
-        lblY.Location = new Point(850, 163);
-        lblY.Size = new Size(82, 24);
-        lblY.Text = "Y";
+        numX.Location = new Point(1601, 246);
+        numX.Margin = new Padding(5, 6, 5, 6);
+        numX.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
+        numX.Minimum = new decimal(new int[] { 10000, 0, 0, int.MinValue });
+        numX.Name = "numX";
+        numX.Size = new Size(264, 35);
+        numX.TabIndex = 21;
+        // 
+        // lblY
+        // 
         lblY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        Controls.Add(lblY);
-
-        numY.Name = "numY";
-        numY.Location = new Point(934, 160);
-        numY.Size = new Size(154, 27);
+        lblY.Location = new Point(1457, 326);
+        lblY.Margin = new Padding(5, 0, 5, 0);
+        lblY.Name = "lblY";
+        lblY.Size = new Size(141, 48);
+        lblY.TabIndex = 22;
+        lblY.Text = "Y";
+        // 
+        // numY
+        // 
         numY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numY.DecimalPlaces = 2;
-        numY.Maximum = 10000M;
-        numY.Minimum = -10000M;
         numY.Enabled = false;
-        Controls.Add(numY);
-
-        lblW.Name = "lblW";
-        lblW.Location = new Point(850, 200);
-        lblW.Size = new Size(82, 24);
-        lblW.Text = "Width";
+        numY.Location = new Point(1601, 320);
+        numY.Margin = new Padding(5, 6, 5, 6);
+        numY.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
+        numY.Minimum = new decimal(new int[] { 10000, 0, 0, int.MinValue });
+        numY.Name = "numY";
+        numY.Size = new Size(264, 35);
+        numY.TabIndex = 23;
+        // 
+        // lblW
+        // 
         lblW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        Controls.Add(lblW);
-
-        numW.Name = "numW";
-        numW.Location = new Point(934, 197);
-        numW.Size = new Size(154, 27);
+        lblW.Location = new Point(1457, 400);
+        lblW.Margin = new Padding(5, 0, 5, 0);
+        lblW.Name = "lblW";
+        lblW.Size = new Size(141, 48);
+        lblW.TabIndex = 24;
+        lblW.Text = "Width";
+        // 
+        // numW
+        // 
         numW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numW.DecimalPlaces = 2;
-        numW.Maximum = 10000M;
-        numW.Minimum = 0.01M;
         numW.Enabled = false;
-        Controls.Add(numW);
-
-        lblH.Name = "lblH";
-        lblH.Location = new Point(850, 237);
-        lblH.Size = new Size(82, 24);
-        lblH.Text = "Height";
+        numW.Location = new Point(1601, 394);
+        numW.Margin = new Padding(5, 6, 5, 6);
+        numW.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
+        numW.Minimum = new decimal(new int[] { 1, 0, 0, 131072 });
+        numW.Name = "numW";
+        numW.Size = new Size(264, 35);
+        numW.TabIndex = 25;
+        numW.Value = new decimal(new int[] { 1, 0, 0, 131072 });
+        // 
+        // lblH
+        // 
         lblH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        Controls.Add(lblH);
-
-        numH.Name = "numH";
-        numH.Location = new Point(934, 234);
-        numH.Size = new Size(154, 27);
+        lblH.Location = new Point(1457, 474);
+        lblH.Margin = new Padding(5, 0, 5, 0);
+        lblH.Name = "lblH";
+        lblH.Size = new Size(141, 48);
+        lblH.TabIndex = 26;
+        lblH.Text = "Height";
+        // 
+        // numH
+        // 
         numH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numH.DecimalPlaces = 2;
-        numH.Maximum = 10000M;
-        numH.Minimum = 0.01M;
         numH.Enabled = false;
-        Controls.Add(numH);
-
-        lblRadius.Name = "lblRadius";
-        lblRadius.Location = new Point(850, 274);
-        lblRadius.Size = new Size(82, 24);
-        lblRadius.Text = "Radius";
+        numH.Location = new Point(1601, 468);
+        numH.Margin = new Padding(5, 6, 5, 6);
+        numH.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
+        numH.Minimum = new decimal(new int[] { 1, 0, 0, 131072 });
+        numH.Name = "numH";
+        numH.Size = new Size(264, 35);
+        numH.TabIndex = 27;
+        numH.Value = new decimal(new int[] { 1, 0, 0, 131072 });
+        // 
+        // lblRadius
+        // 
         lblRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        Controls.Add(lblRadius);
-
-        numRadius.Name = "numRadius";
-        numRadius.Location = new Point(934, 271);
-        numRadius.Size = new Size(154, 27);
+        lblRadius.Location = new Point(1457, 548);
+        lblRadius.Margin = new Padding(5, 0, 5, 0);
+        lblRadius.Name = "lblRadius";
+        lblRadius.Size = new Size(141, 48);
+        lblRadius.TabIndex = 28;
+        lblRadius.Text = "Radius";
+        // 
+        // numRadius
+        // 
         numRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numRadius.DecimalPlaces = 2;
-        numRadius.Maximum = 10000M;
-        numRadius.Minimum = 0.01M;
         numRadius.Enabled = false;
-        Controls.Add(numRadius);
-
-        btnApply.Name = "btnApply";
-        btnApply.Location = new Point(850, 316);
-        btnApply.Size = new Size(238, 32);
-        btnApply.Text = "Apply";
+        numRadius.Location = new Point(1601, 542);
+        numRadius.Margin = new Padding(5, 6, 5, 6);
+        numRadius.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
+        numRadius.Minimum = new decimal(new int[] { 1, 0, 0, 131072 });
+        numRadius.Name = "numRadius";
+        numRadius.Size = new Size(264, 35);
+        numRadius.TabIndex = 29;
+        numRadius.Value = new decimal(new int[] { 1, 0, 0, 131072 });
+        // 
+        // btnApply
+        // 
         btnApply.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnApply.Enabled = false;
+        btnApply.Location = new Point(1457, 632);
+        btnApply.Margin = new Padding(5, 6, 5, 6);
+        btnApply.Name = "btnApply";
+        btnApply.Size = new Size(408, 64);
+        btnApply.TabIndex = 30;
+        btnApply.Text = "Apply";
         btnApply.Click += btnApply_Click;
-        Controls.Add(btnApply);
-
-        btnImport.Name = "btnImport";
-        btnImport.Location = new Point(850, 357);
-        btnImport.Size = new Size(238, 32);
-        btnImport.Text = "Import PNG...";
+        // 
+        // btnImport
+        // 
         btnImport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnImport.Enabled = false;
-        Controls.Add(btnImport);
-
-        lblOutput.Name = "lblOutput";
-        lblOutput.Location = new Point(12, 552);
-        lblOutput.Size = new Size(180, 22);
-        lblOutput.Text = "Output";
+        btnImport.Location = new Point(1457, 714);
+        btnImport.Margin = new Padding(5, 6, 5, 6);
+        btnImport.Name = "btnImport";
+        btnImport.Size = new Size(408, 64);
+        btnImport.TabIndex = 31;
+        btnImport.Text = "Import PNG...";
+        // 
+        // lblOutput
+        // 
         lblOutput.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        Controls.Add(lblOutput);
-
-        output.Name = "output";
-        output.Location = new Point(12, 578);
-        output.Size = new Size(1076, 110);
-        output.Text = "Open a game folder containing project.engine2d.json.";
+        lblOutput.Location = new Point(21, 1104);
+        lblOutput.Margin = new Padding(5, 0, 5, 0);
+        lblOutput.Name = "lblOutput";
+        lblOutput.Size = new Size(309, 44);
+        lblOutput.TabIndex = 32;
+        lblOutput.Text = "Output";
+        // 
+        // output
+        // 
         output.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        output.BackColor = SystemColors.Window;
+        output.Location = new Point(21, 1156);
+        output.Margin = new Padding(5, 6, 5, 6);
         output.Multiline = true;
+        output.Name = "output";
         output.ReadOnly = true;
         output.ScrollBars = ScrollBars.Vertical;
-        output.BackColor = SystemColors.Window;
-        Controls.Add(output);
-
-        AutoScaleDimensions = new SizeF(7F, 15F);
+        output.Size = new Size(1842, 216);
+        output.TabIndex = 33;
+        output.Text = "Open a game folder containing project.engine2d.json.";
+        // 
+        // MainForm
+        // 
+        AutoScaleDimensions = new SizeF(12F, 30F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1100, 700);
-        MinimumSize = new Size(900, 600);
+        ClientSize = new Size(1886, 1400);
+        Controls.Add(btnOpen);
+        Controls.Add(btnSave);
+        Controls.Add(btnUndo);
+        Controls.Add(btnRedo);
+        Controls.Add(btnValidate);
+        Controls.Add(btnBuild);
+        Controls.Add(btnPlay);
+        Controls.Add(btnStop);
+        Controls.Add(lblEntities);
+        Controls.Add(listEntities);
+        Controls.Add(btnAdd);
+        Controls.Add(btnCopy);
+        Controls.Add(btnDelete);
+        Controls.Add(lblScene);
+        Controls.Add(pnlScene);
+        Controls.Add(btnMinus);
+        Controls.Add(btnPlus);
+        Controls.Add(lblInspector);
+        Controls.Add(lblName);
+        Controls.Add(txtName);
+        Controls.Add(lblX);
+        Controls.Add(numX);
+        Controls.Add(lblY);
+        Controls.Add(numY);
+        Controls.Add(lblW);
+        Controls.Add(numW);
+        Controls.Add(lblH);
+        Controls.Add(numH);
+        Controls.Add(lblRadius);
+        Controls.Add(numRadius);
+        Controls.Add(btnApply);
+        Controls.Add(btnImport);
+        Controls.Add(lblOutput);
+        Controls.Add(output);
+        Margin = new Padding(5, 6, 5, 6);
+        MinimumSize = new Size(1526, 1136);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Workshop";

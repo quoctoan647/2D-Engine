@@ -32,6 +32,7 @@ public partial class MainForm
             MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
 
         busy = true;
+        UpdateButtons();
         string projectName = doc.Workspace.Settings.Name;
         var timer = System.Diagnostics.Stopwatch.StartNew();
         btnOpen.Enabled = btnSave.Enabled = btnValidate.Enabled = btnApply.Enabled = false;
@@ -55,6 +56,7 @@ public partial class MainForm
         finally
         {
             busy = false;
+            UpdateButtons();
             btnOpen.Enabled = btnSave.Enabled = btnValidate.Enabled = true;
             btnApply.Enabled = doc.Selected is not null;
             output.SelectionStart = output.TextLength;

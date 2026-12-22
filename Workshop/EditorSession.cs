@@ -11,6 +11,14 @@ public sealed class EditorSession
     public Scene2D Scene { get; }
     public string? SelectedId { get; set; }
     public bool Dirty { get; private set; }
+    public bool CanUndo
+    {
+        get { return undo.Count > 0; }
+    }
+    public bool CanRedo
+    {
+        get { return redo.Count > 0; }
+    }
     private record Change(string Id, Vector2 From, Vector2 To);
     private readonly Stack<Change> undo = new();
     private readonly Stack<Change> redo = new();

@@ -10,6 +10,7 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        UpdateButtons();
     }
 
     private async void btnValidate_Click(object? sender, EventArgs e)
@@ -79,6 +80,8 @@ public partial class MainForm : Form
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
         ShowValue(numRadius, item?.CircleCollider?.Radius);
+
+        UpdateButtons();
         pnlScene.Invalidate();
     }
 
@@ -101,6 +104,36 @@ public partial class MainForm : Form
         var size = new Vector2((float)numW.Value, (float)numH.Value);
         float radius = doc.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
         doc.Edit(txtName.Text, position, size, radius);
+    }
+
+    private void AddEntity()
+    {
+        if (doc == null) return;
+        doc.Add(false);
+    }
+
+    private void CopyEntity()
+    {
+        if (doc == null) return;
+        doc.Add(true);
+    }
+
+    private void DeleteEntity()
+    {
+        if (doc == null) return;
+        doc.Delete();
+    }
+
+    private void UndoMove()
+    {
+        if (doc == null) return;
+        doc.History(false);
+    }
+
+    private void RedoMove()
+    {
+        if (doc == null) return;
+        doc.History(true);
     }
 
     private void TryEdit(Action action)
@@ -144,5 +177,40 @@ public partial class MainForm : Form
         return MessageBox.Show(this, "Discard unsaved changes to the current scene?",
             "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    }
+
+    private void UpdateButtons()
+    {
+        btnAdd.Enabled = (doc != null) && !busy;
+        btnCopy.Enabled = !busy && doc?.Selected != null;
+        btnDelete.Enabled = !busy && doc?.Selected != null;
+        btnUndo.Enabled = !busy && doc?.CanUndo == true;
+        btnRedo.Enabled = !busy && doc?.CanRedo == true;
+
+    }
+
+    private void btnAdd_Click(object sender, EventArgs e)
+    {
+        Change(AddEntity);
+    }
+
+    private void btnCopy_Click(object sender, EventArgs e)
+    {
+        Change(CopyEntity);
+    }
+
+    private void btnDelete_Click(object sender, EventArgs e)
+    {
+        Change(DeleteEntity);
+    }
+
+    private void btnUndo_Click(object sender, EventArgs e)
+    {
+        Change(UndoMove);
+    }
+
+    private void btnRedo_Click(object sender, EventArgs e)
+    {
+        Change(RedoMove);
     }
 }
