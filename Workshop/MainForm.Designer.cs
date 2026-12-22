@@ -103,6 +103,7 @@ partial class MainForm
         btnPlay.Size = new Size(70, 32);
         btnPlay.Text = "Play";
         btnPlay.Enabled = false;
+        btnPlay.Click += btnPlay_Click;
         Controls.Add(btnPlay);
 
         btnStop.Name = "btnStop";
@@ -110,6 +111,7 @@ partial class MainForm
         btnStop.Size = new Size(70, 32);
         btnStop.Text = "Stop";
         btnStop.Enabled = false;
+        btnStop.Click += btnStop_Click;
         Controls.Add(btnStop);
 
         lblEntities.Name = "lblEntities";

@@ -4,6 +4,26 @@ namespace Workshop;
 
 internal static class PlayService
 {
+    public static async Task<(ProcessStartInfo StartInfo, string Log)> BuildForPlay(string cli, EditorSession session)
+    {
+        if (session.Dirty) session.Save();
+
+        // A failed build can leave a previous executable on disk. Only return
+        // launch instructions after the CLI has published and validated this run.
+        string root = session.Workspace.RootDirectory;
+        string log = await RunCli(cli, root, "build");
+        string directory = Path.Combine(root, "Build");
+        string executable = Path.Combine(directory, "MyGame.exe");
+        if (!File.Exists(executable))
+            throw new FileNotFoundException($"{log}\r\nMissing game executable: {executable}");
+
+        return (new ProcessStartInfo(executable)
+        {
+            WorkingDirectory = directory,
+            UseShellExecute = false
+        }, log);
+    }
+
     public static async Task<string> RunCli(string cli, string folder, string command)
     {
         string project = Path.GetFullPath(cli);

@@ -1,19 +1,48 @@
+using System.Diagnostics;
+
 namespace Workshop;
 
 public partial class MainForm
 {
     private string? cli;
     private bool busy;
+    private Process? game;
 
     private void CheckClosing(FormClosingEventArgs e)
     {
-        if (busy || !CanDiscard()) e.Cancel = true;
+        if (!busy)
+        {
+            if (!CanDiscard()) e.Cancel = true;
+            return;
+        }
+        e.Cancel = true;
+        output.AppendText(game is null
+            ? "\r\nWait for the command to finish before closing Workshop."
+            : "\r\nStop the game before closing Workshop.");
     }
 
-    private async Task ValidateProjectAsync()
+    private void StopGame()
     {
-        if (busy || doc is null) return;
+        if (game is null || game.HasExited) return;
+        try
+        {
+            game.Refresh();
+            output.AppendText(game.CloseMainWindow()
+                ? "\r\nRequested game shutdown."
+                : "\r\nGame window not ready. Try Stop again or close the game window.");
+        }
+        catch (InvalidOperationException) when (game.HasExited)
+        {
+            // The player closed the window just before Stop.
+        }
+        catch (Exception ex)
+        {
+            output.AppendText($"\r\nCannot stop the game: {ex.Message}");
+        }
+    }
 
+    private string? ConfirmCli(string action, string root)
+    {
         if (!File.Exists(cli))
         {
             using var picker = new OpenFileDialog
@@ -21,44 +50,96 @@ public partial class MainForm
                 Title = "Select the trusted Engine2D CLI project",
                 Filter = "Engine2D CLI|Engine2D.Cli.csproj"
             };
-            if (picker.ShowDialog(this) != DialogResult.OK) return;
+            if (picker.ShowDialog(this) != DialogResult.OK) return null;
             cli = picker.FileName;
         }
 
-        string root = doc.Workspace.RootDirectory;
-        if (MessageBox.Show(this,
-            $"Validation builds and runs project code. Only continue if you trust both paths.\r\n\r\n{cli}\r\n{root}",
-            "Validate project", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning,
-            MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
+        return MessageBox.Show(this,
+            $"This builds and runs project code. Only continue if you trust both paths.\r\n\r\n{cli}\r\n{root}",
+            action, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) == DialogResult.OK ? cli : null;
+    }
 
+    private Control[] LockEditor()
+    {
         busy = true;
+        // Restore only controls that were enabled before the operation.
+        var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c is not Label).ToArray();
+        foreach (Control control in locked) control.Enabled = false;
+        return locked;
+    }
+
+    private void UnlockEditor(Control[] locked)
+    {
+        foreach (Control control in locked) control.Enabled = true;
+        busy = false;
+        output.SelectionStart = output.TextLength;
+        output.ScrollToCaret();
+    }
+
+    private async Task ValidateProjectAsync()
+    {
+        if (busy || doc is null) return;
+        string root = doc.Workspace.RootDirectory;
+        string? tool = ConfirmCli("Validate project", root);
+        if (tool is null) return;
+
         string projectName = doc.Workspace.Settings.Name;
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        btnOpen.Enabled = btnSave.Enabled = btnValidate.Enabled = btnApply.Enabled = false;
-        output.Text = $"Validating {root}...";
+        var locked = LockEditor();
+        var timer = Stopwatch.StartNew();
         try
         {
-            //output.Text = await PlayService.RunCli(cli, root, "validate");
-            string log = await PlayService.RunCli(cli, root, "validate");
+            output.Text = $"Validating {root}...";
+            string log = await PlayService.RunCli(tool, root, "validate");
             timer.Stop();
             output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
                 $"Status: PASS\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
-
         }
         catch (Exception ex)
         {
-            //output.Text = ex.Message;
             timer.Stop();
             output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
                 $"Status: FAIL\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         finally
         {
-            busy = false;
-            btnOpen.Enabled = btnSave.Enabled = btnValidate.Enabled = true;
-            btnApply.Enabled = doc.Selected is not null;
-            output.SelectionStart = output.TextLength;
-            output.ScrollToCaret();
+            UnlockEditor(locked);
+        }
+    }
+
+    private async Task PlayProjectAsync()
+    {
+        if (busy || doc is null) return;
+        string root = doc.Workspace.RootDirectory;
+        string? tool = ConfirmCli(doc.Dirty ? "Save applied changes and play" : "Play project", root);
+        if (tool is null) return;
+
+        string projectName = doc.Workspace.Settings.Name;
+        var locked = LockEditor();
+        var timer = Stopwatch.StartNew();
+        try
+        {
+            output.Text = $"Preparing game in {root}...";
+            var build = await PlayService.BuildForPlay(tool, doc);
+            output.Text = build.Log;
+            using var child = Process.Start(build.StartInfo)
+                ?? throw new InvalidOperationException("Cannot start the game.");
+            game = child;
+            btnStop.Enabled = true;
+            output.AppendText($"\r\nPlaying {projectName}. Click Stop or close the game window.");
+            await child.WaitForExitAsync();
+            output.AppendText($"\r\nGame exited with code {child.ExitCode}.");
+        }
+        catch (Exception ex)
+        {
+            output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
+                $"Status: FAIL\r\nPlay time: {timer.Elapsed.TotalSeconds:F2} s";
+        }
+        finally
+        {
+            game = null;
+            btnStop.Enabled = false;
+            UnlockEditor(locked);
         }
     }
 }
