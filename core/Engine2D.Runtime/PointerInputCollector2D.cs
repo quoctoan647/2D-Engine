@@ -41,7 +41,7 @@ internal sealed class PointerInputCollector2D : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         bool active = _window.IsActive && !_window.IsMinimized &&
-            Native.GetForegroundWindow() == _window.Handle && _viewport.ChildHwnd != IntPtr.Zero;
+            Native.GetForegroundWindow() == _window.RootWindow && _viewport.ChildHwnd != IntPtr.Zero;
 
         if (!active)
         {

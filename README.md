@@ -34,8 +34,9 @@ Open the generated project in Visual Studio Community or use the executable unde
 | [Bridge Run](tools/Engine2D.Cli/Templates/Engine2D/Bridge/) | Side-view platforming with jumping, collisions, and collectibles. Use `init <workspace> bridge`. |
 | [Relic Rooms](tools/Engine2D.Cli/Templates/Engine2D/TopDown/) | Top-down movement and trigger interactions. Use `init <workspace> topdown`. |
 | [Ball Lab](tutorial/engine2d-ball-lab/) | Rigid-body collisions, bounce, and mouse input. Follow the practice commands below. |
+| [Star Relay](Samples/StarRelay/) | A fixed shooter with a flight deck, three playable scenes, direct level starts, and a headless playthrough. |
 
-All three use `project.engine2d.json`. Gameplay rules live in each project's C# scripts.
+Each game uses `project.engine2d.json`. Gameplay rules live in each project's C# scripts.
 
 For earlier coursework projects with `project.platformer.json`, use the original coursework tools. For an Engine2D platformer project, start with the `bridge` preset.
 

@@ -24,10 +24,47 @@ A green baseline alone cannot confirm new button behavior.
 
 ## How the files cooperate
 
+Open **Samples/StarRelay**. The **Scene** list shows each manifest name and ID.
+Choose **The Rift (level2)**, edit Pilot, click Apply and Save, then reopen the
+scene. Only Level2.scene.json changes. On a switch, Yes saves applied edits,
+No discards them and Cancel stays in the current scene. A new document clears
+selection and undo history. The project startup scene stays on Flight Deck.
+
+With Workshop focused, **Play Scene** (F6) launches the Debug player with
+`--scene level2`. **Play Project** (F5) passes no scene override and opens
+Flight Deck. The game uses the scene's active camera, including any applied
+camera position edits. Zooming the editor view has no effect on that camera.
+
+**Scene** shows editable bounds. **Game** shows the launch targets and
+switches to the current play session while the game runs. Stop returns
+to Scene. You can inspect the authored scene during play with editing locked.
+
+The Debug player owns a child window in the **Game** tab. Click the game to
+focus it. The player fits the project window's aspect ratio and applies the
+same camera scale to rendering and pointer input. Selecting Scene suspends
+the hidden player. Select **External window** before Play for standalone use.
+The Release export opens its own window.
+
+**Pause** waits for the player to acknowledge the command. **Step** advances
+one fixed simulation tick while paused. **Resume** continues normally.
+Click the game to restore keyboard focus after using the toolbar.
+The editor owns the process and sends commands through its redirected input.
+The player replies on standard output after applying each command on the
+simulation thread. Closing the input pipe ends the session. Stop discards
+runtime changes and preserves the editor's selection.
+
+The split between authoring data and play state follows Ember Studio's
+`EditorViewModel.Play` and `GameSession.CreateForPlay`. The host and control
+flow adapt the separate player approach described in
+[the Play Mode design notes](https://github.com/trungdangtapcode/2d-engine/issues/27).
+The WinForms panel supplies the parent handle at
+[window creation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createwindowexw).
+No WPF or Stride dependency is required.
+
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
 - MainForm.View.cs draws static bounds. Use the same camera math for picking and rendering. TV3 replaces this helper with GraphicsViewport later.
-- MainForm.Play.cs calls PlayService with the current folder. The service launches the CLI asynchronously. The current project is read-only. After T05 introduces editing, coordinate saving before validation and play.
-- Save, editing, undo, build, play and stop remain disabled until implemented. Do not treat these exercises as completion of the corresponding issues.
+- **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.
+- **Build** saves applied changes and publishes a Release to `Build/MyGame.exe` without launching it. **Validate** checks the project on disk. Click Apply and Save first to include Inspector changes.
 
 ## Troubleshooting
 
