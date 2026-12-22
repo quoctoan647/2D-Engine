@@ -96,6 +96,7 @@ partial class MainForm
         btnBuild.Size = new Size(72, 32);
         btnBuild.Text = "Build";
         btnBuild.Enabled = false;
+        btnBuild.Click += btnBuild_Click;
         Controls.Add(btnBuild);
 
         btnPlay.Name = "btnPlay";

@@ -14,9 +14,10 @@ public partial class MainForm : Form
 
     private async void btnValidate_Click(object? sender, EventArgs e)
     {
-        await ValidateProjectAsync();
+        await RunProjectCommandAsync(export: false);
     }
 
+    private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
     private void btnApply_Click(object? sender, EventArgs e) => Change(Apply);
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayProjectAsync();
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
@@ -51,7 +52,7 @@ public partial class MainForm : Form
             doc = next;
             Text = $"Workshop — {next.Workspace.Settings.Name}";
             BindList();
-            btnSave.Enabled = btnValidate.Enabled = btnPlay.Enabled = true;
+            btnSave.Enabled = btnValidate.Enabled = btnBuild.Enabled = btnPlay.Enabled = true;
             output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
         catch (Exception ex)

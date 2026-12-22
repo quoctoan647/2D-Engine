@@ -74,15 +74,16 @@ internal static class Commands
         return 0;
     }
 
-    public static int Validate(string workspace)
+    public static int Validate(string workspace, bool preparePlay = false)
     {
         string root = Path.GetFullPath(workspace);
         RejectLinks(root);
         RequireManifest(root);
         RejectWorkspaceContentLinks(root);
-        int result = Execute("dotnet", root, "build", ResolveProject(root), "-c", "Release", "-m:1");
+        string configuration = preparePlay ? "Debug" : "Release";
+        int result = Execute("dotnet", root, "build", ResolveProject(root), "-c", configuration, "-m:1");
         if (result != 0) return result;
-        string assembly = Path.Combine(root, "bin", "Release", "net10.0-windows", "MyGame.dll");
+        string assembly = Path.Combine(root, "bin", configuration, "net10.0-windows", "MyGame.dll");
         result = Execute("dotnet", root, assembly, "--validate-content");
         if (result == 0) Console.WriteLine("Validated Engine2D project, scenes, assets, and script bindings.");
         return result;

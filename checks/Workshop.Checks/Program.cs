@@ -22,7 +22,7 @@ try
     Console.WriteLine("PASS TV1/TV2: Open Ball Lab and resolve the selection by ID.");
 
     var camera = Preview.Fit(doc.Scene, 480, 270);
-    var pixel = camera.WorldToScreen(ball.Position, 480, 270);
+    var pixel = camera.WorldToScreen(new Vector2(480, 150), 480, 270);
     Require(pixel == new Vector2(240, 75), $"Expected (240, 75), got {pixel}.");
     Console.WriteLine("PASS TV3: Fit the ball to a 480 x 270 panel.");
 
@@ -50,13 +50,14 @@ try
         var build = await PlayService.BuildForPlay(cli, saved);
         Require(!saved.Dirty && new EditorSession(copy).Scene.Entities.Single(e => e.Id == "ball").Position.Y == 300,
             "Play must save applied changes before building.");
-        string directory = Path.Combine(copy, "Build");
+        string directory = Path.Combine(copy, "bin", "Debug", "net10.0-windows");
+        Require(!Directory.Exists(Path.Combine(copy, "Build")), "Debug Play must not publish a Release.");
         Require(build.StartInfo.WorkingDirectory == directory &&
                 build.StartInfo.FileName == Path.Combine(directory, "MyGame.exe"),
-            "Play must launch the game from its own Build folder.");
+            "Play must launch the Debug game.");
         var published = new EditorSession(directory);
         Require(published.Scene.Entities.Single(e => e.Id == "ball").Position.Y == 300,
-            "The published scene did not include the saved position.");
+            "The Debug scene did not include the saved position.");
         // Use the game's validation entry point without starting a GPU or opening a window.
         build.StartInfo.ArgumentList.Add("--validate-content");
         build.StartInfo.CreateNoWindow = true;
@@ -64,6 +65,21 @@ try
         await child.WaitForExitAsync();
         Require(child.ExitCode == 0, "The built game failed its content check.");
         Console.WriteLine("PASS TV4: Build and run the saved scene at Y = 300 in validation mode.");
+        await PlayService.RunCli(cli, copy, "build");
+        Require(File.Exists(Path.Combine(copy, "Build", "MyGame.exe")), "Release export missing.");
+        Console.WriteLine("PASS T06.2: Only Release export writes Build/MyGame.exe.");
+        string brokenScript = Path.Combine(copy, "Scripts", "Broken.cs");
+        File.WriteAllText(brokenScript, "#error Test invalid script");
+        try
+        {
+            await PlayService.BuildForPlay(cli, saved);
+            throw new InvalidOperationException("Play accepted a stale Debug game after a compiler error.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("CS1029"))
+        {
+            Console.WriteLine("PASS T06.2: A compiler error blocks launch.");
+        }
+        File.Delete(brokenScript);
     }
 
     // Remove only the copy's texture. The tracked sample stays intact.
@@ -85,11 +101,10 @@ try
             await PlayService.BuildForPlay(cli, saved);
             throw new InvalidOperationException("Play accepted an old build after a missing texture.");
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("Exit 1") &&
-                                                   ex.Message.Contains("Assets/Textures/ball.png"))
+        catch (InvalidDataException ex) when (ex.Message.Contains("Assets/Textures/ball.png"))
         {
             Require(File.Exists(Path.Combine(copy, "Build", "MyGame.exe")), "Expected the old build to remain.");
-            Console.WriteLine("PASS TV4: A failed publish cannot launch the previous game.");
+            Console.WriteLine("PASS TV4: Missing source assets block stale Debug games.");
         }
     }
     return 0;

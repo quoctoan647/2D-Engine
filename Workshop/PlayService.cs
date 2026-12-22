@@ -8,11 +8,13 @@ internal static class PlayService
     {
         if (session.Dirty) session.Save();
 
-        // A failed build can leave a previous executable on disk. Only return
-        // launch instructions after the CLI has published and validated this run.
+        // Deleted source assets can still exist in the incremental build directory.
+        var validation = session.Workspace.Validate();
+        if (!validation.IsValid) throw new InvalidDataException(string.Join(Environment.NewLine, validation.Errors));
+
         string root = session.Workspace.RootDirectory;
-        string log = await RunCli(cli, root, "build");
-        string directory = Path.Combine(root, "Build");
+        string log = await RunCli(cli, root, "prepare-play");
+        string directory = Path.Combine(root, "bin", "Debug", "net10.0-windows");
         string executable = Path.Combine(directory, "MyGame.exe");
         if (!File.Exists(executable))
             throw new FileNotFoundException($"{log}\r\nMissing game executable: {executable}");

@@ -26,8 +26,8 @@ A green baseline alone cannot confirm new button behavior.
 
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
 - MainForm.View.cs draws static bounds. Use the same camera math for picking and rendering. TV3 replaces this helper with GraphicsViewport later.
-- MainForm.Play.cs calls PlayService with the current folder. The service launches the CLI asynchronously. The current project is read-only. After T05 introduces editing, coordinate saving before validation and play.
-- Save, editing, undo, build, play and stop remain disabled until implemented. Do not treat these exercises as completion of the corresponding issues.
+- **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.
+- **Build** saves applied changes and publishes a Release to `Build/MyGame.exe` without launching it. **Validate** checks the project on disk. Click Apply and Save first to include Inspector changes.
 
 ## Troubleshooting
 

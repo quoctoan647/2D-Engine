@@ -77,11 +77,12 @@ public partial class MainForm
         output.ScrollToCaret();
     }
 
-    private async Task ValidateProjectAsync()
+    private async Task RunProjectCommandAsync(bool export)
     {
         if (busy || doc is null) return;
         string root = doc.Workspace.RootDirectory;
-        string? tool = ConfirmCli("Validate project", root);
+        string action = export ? "Release build" : "Validation";
+        string? tool = ConfirmCli(export && doc.Dirty ? "Save applied changes and export Release" : action, root);
         if (tool is null) return;
 
         string projectName = doc.Workspace.Settings.Name;
@@ -89,17 +90,18 @@ public partial class MainForm
         var timer = Stopwatch.StartNew();
         try
         {
-            output.Text = $"Validating {root}...";
-            string log = await PlayService.RunCli(tool, root, "validate");
+            if (export && doc.Dirty) doc.Save();
+            output.Text = $"{action} in {root}...";
+            string log = await PlayService.RunCli(tool, root, export ? "build" : "validate");
             timer.Stop();
             output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
-                $"Status: PASS\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
+                $"Status: PASS\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         catch (Exception ex)
         {
             timer.Stop();
             output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
-                $"Status: FAIL\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
+                $"Status: FAIL\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         finally
         {
@@ -119,7 +121,7 @@ public partial class MainForm
         var timer = Stopwatch.StartNew();
         try
         {
-            output.Text = $"Preparing game in {root}...";
+            output.Text = $"Preparing Debug game in {root}...";
             var build = await PlayService.BuildForPlay(tool, doc);
             output.Text = build.Log;
             using var child = Process.Start(build.StartInfo)
