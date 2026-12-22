@@ -12,6 +12,8 @@ public sealed class EditorSession
     public Scene2D Scene { get; }
     public string? SelectedId { get; set; }
     public bool Dirty { get; private set; }
+    public bool CanUndo => undo.Count > 0;
+    public bool CanRedo => redo.Count > 0;
     private record Change(string Id, Vector2 From, Vector2 To);
     private readonly Stack<Change> undo = new();
     private readonly Stack<Change> redo = new();
@@ -70,5 +72,55 @@ public sealed class EditorSession
     {
         Scene.Save(CurrentScenePath);
         Dirty = false;
+    }
+
+    public void Add(bool copy)
+    {
+        Entity2D item;
+        if (copy)
+        {
+            if (Selected is not { } source) return;
+            item = source.DeepClone();
+            item.Id = Guid.NewGuid().ToString("N");
+            item.Name += " Copy";
+            item.Position += new Vector2(24, 24);
+            item.Script = null;
+        }
+        else
+        {
+            item = new Entity2D { Sprite = new(), Position = Scene.Size / 2 };
+        }
+
+        Scene.Entities.Add(item);
+        SelectedId = item.Id;
+        Dirty = true;
+    }
+
+    public void Delete()
+    {
+        if (Selected is not { } e) return;
+        if (Scene.ActiveCameraEntityId == e.Id)
+            throw new InvalidOperationException($"Cannot delete the active camera '{e.Name}'.");
+        var follower = Scene.Entities.FirstOrDefault(item => item.Camera?.FollowEntityId == e.Id);
+        if (follower != null)
+            throw new InvalidOperationException($"Cannot delete '{e.Name}' while camera '{follower.Name}' follows it.");
+
+        Scene.Entities.Remove(e);
+        SelectedId = null;
+        undo.Clear();
+        redo.Clear();
+        Dirty = true;
+    }
+
+    public void History(bool forward)
+    {
+        var source = forward ? redo : undo;
+        if (!source.TryPop(out var edit)) return;
+        var item = Scene.Entities.FirstOrDefault(entity => entity.Id == edit.Id);
+        if (item is null) return;
+        item.Position = forward ? edit.To : edit.From;
+        SelectedId = item.Id;
+        (forward ? undo : redo).Push(edit);
+        Dirty = true;
     }
 }
