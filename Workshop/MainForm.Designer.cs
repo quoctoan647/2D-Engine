@@ -66,6 +66,7 @@ partial class MainForm
         btnSave.Size = new Size(75, 32);
         btnSave.Text = "Save";
         btnSave.Enabled = false;
+        btnSave.Click += btnSave_Click;
         Controls.Add(btnSave);
 
         btnUndo.Name = "btnUndo";

@@ -7,7 +7,7 @@ public partial class MainForm
 
     private void CheckClosing(FormClosingEventArgs e)
     {
-        if (busy) e.Cancel = true;
+        if (busy || !CanDiscard()) e.Cancel = true;
     }
 
     private async Task ValidateProjectAsync()
@@ -34,7 +34,7 @@ public partial class MainForm
         busy = true;
         string projectName = doc.Workspace.Settings.Name;
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        btnOpen.Enabled = btnValidate.Enabled = btnApply.Enabled = false;
+        btnOpen.Enabled = btnSave.Enabled = btnValidate.Enabled = btnApply.Enabled = false;
         output.Text = $"Validating {root}...";
         try
         {
@@ -55,7 +55,7 @@ public partial class MainForm
         finally
         {
             busy = false;
-            btnOpen.Enabled = btnValidate.Enabled = true;
+            btnOpen.Enabled = btnSave.Enabled = btnValidate.Enabled = true;
             btnApply.Enabled = doc.Selected is not null;
             output.SelectionStart = output.TextLength;
             output.ScrollToCaret();

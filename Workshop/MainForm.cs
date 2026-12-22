@@ -23,6 +23,16 @@ public partial class MainForm : Form
     private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);
     private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
 
+    private void btnSave_Click(object? sender, EventArgs e)
+    {
+        if (busy || doc is null) return;
+        TryEdit(() =>
+        {
+            doc.Save();
+            output.Text = $"Saved {doc.Workspace.StartupScenePath}";
+        });
+    }
+
     private void btnOpen_Click(object? sender, EventArgs e)
     {
         using var dialog = new FolderBrowserDialog
@@ -35,10 +45,11 @@ public partial class MainForm : Form
         try
         {
             var next = new EditorSession(dialog.SelectedPath);
+            if (!CanDiscard()) return;
             doc = next;
             Text = $"Workshop — {next.Workspace.Settings.Name}";
             BindList();
-            btnValidate.Enabled = true;
+            btnSave.Enabled = btnValidate.Enabled = true;
             output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
         catch (Exception ex)
@@ -125,5 +136,13 @@ public partial class MainForm : Form
             action();
             BindList();
         });
+    }
+
+    private bool CanDiscard()
+    {
+        if (doc?.Dirty != true) return true;
+        return MessageBox.Show(this, "Discard unsaved changes to the current scene?",
+            "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
     }
 }
