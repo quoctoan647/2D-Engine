@@ -64,4 +64,87 @@ public sealed class EditorSession
         Scene.Save(Workspace.StartupScenePath);
         Dirty = false;
     }
+
+    public void Add(bool copy)
+    {
+        if (copy && Selected == null) return;
+        Entity2D item = copy ?
+            Scene.DeepClone().Entities.Single(e => e.Id == SelectedId) : new Entity2D
+            {
+                Sprite = new(),
+                Position = Scene.Size / 2
+            };
+
+        item.Id = Guid.NewGuid().ToString("N");
+
+        if (copy)
+        {
+            item.Name += " Copy";
+            item.Position += new Vector2(24, 24);
+            item.Script = null;
+        }
+
+        Scene.Entities.Add(item);
+        SelectedId = item.Id;
+        Dirty = true;
+    }
+
+    public void Delete()
+    {
+        if (Selected == null) return;
+
+        Entity2D e = Selected;
+
+        if (Scene.ActiveCameraEntityId == e.Id)
+            throw new InvalidOperationException("Camera needs this item");
+
+        foreach (Entity2D item in Scene.Entities)
+        {
+            if (item.Camera?.FollowEntityId == e.Id)
+                throw new InvalidOperationException("Camera needs this item");
+        }
+
+        Scene.Entities.Remove(e);
+        SelectedId = null;
+        undo.Clear();
+        redo.Clear();
+        Dirty = true;
+    }
+
+    public void History(bool forward)
+    {
+        Stack<Change> source;
+
+        if (forward)
+            source = redo;
+        else
+            source = undo;
+
+        if (source.Count == 0) return;
+
+        Change edit = source.Pop();
+
+        foreach (Entity2D item in Scene.Entities)
+        {
+            if (item.Id == edit.Id)
+            {
+                if (forward)
+                    item.Position = edit.To;
+                else
+                    item.Position = edit.From;
+
+                SelectedId = item.Id;
+
+                if (forward)
+                    undo.Push(edit);
+                else
+                    redo.Push(edit);
+
+                Dirty = true;
+                break;
+
+            }
+        }
+
+    }
 }
