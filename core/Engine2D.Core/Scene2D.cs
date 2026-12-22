@@ -13,7 +13,7 @@ public sealed class Scene2D
     public PhysicsSettings2D Physics { get; set; } = new();
     public List<Entity2D> Entities { get; set; } = [];
 
-    private static readonly JsonSerializerOptions JsonOptions = SceneJson.CreateOptions();
+    internal static readonly JsonSerializerOptions JsonOptions = SceneJson.CreateOptions();
 
     public static Scene2D Load(string path)
     {
@@ -128,6 +128,9 @@ public sealed class Entity2D
     public BoxCollider2D? BoxCollider { get; set; }
     public CircleCollider2D? CircleCollider { get; set; }
     public ScriptComponent? Script { get; set; }
+
+    public Entity2D DeepClone() => JsonSerializer.Deserialize<Entity2D>(
+        JsonSerializer.SerializeToUtf8Bytes(this, Scene2D.JsonOptions), Scene2D.JsonOptions)!;
 }
 
 public sealed class Sprite2D

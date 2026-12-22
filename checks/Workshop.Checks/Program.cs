@@ -40,6 +40,7 @@ try
     if (!File.Exists(cli) || !Directory.Exists(sample))
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
+    CheckEntityEdits(sample);
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -151,6 +152,52 @@ catch (Exception ex)
 finally
 {
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
+}
+
+static void CheckEntityEdits(string sample)
+{
+    var doc = new EditorSession(sample);
+    var camera = doc.Scene.Entities.Single(e => e.Id == doc.Scene.ActiveCameraEntityId);
+    camera.Camera!.FollowEntityId = "ball";
+    foreach (string id in new[] { camera.Id, "ball" })
+    {
+        doc.SelectedId = id;
+        try
+        {
+            doc.Delete();
+            throw new Exception("Deleted a camera or its target.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("camera")) { }
+        Require(doc.Selected?.Id == id && !doc.Dirty, "Rejected deletion changed the document.");
+    }
+    var ball = doc.Selected!;
+    doc.Add(copy: true);
+    var clone = doc.Selected!;
+    Require(clone.Id != ball.Id && clone.Position == ball.Position + new Vector2(24) &&
+        clone.Script is null && ball.Script != null && doc.Dirty, "Invalid duplicate.");
+    float radius = ball.CircleCollider!.Radius;
+    clone.CircleCollider!.Radius++;
+    Require(ball.CircleCollider.Radius == radius, "Duplicate shares its collider.");
+    doc.Add(copy: false);
+    var added = doc.Selected!;
+    var start = doc.Scene.Size / 2;
+    Require(added.Sprite != null && added.Position == start, "New sprite must start at room center.");
+    doc.FinishMove(start);
+    Require(!doc.CanUndo, "Zero movement recorded.");
+    for (int i = 0; i < 50; i++) added.Position += Vector2.One;
+    doc.FinishMove(start);
+    doc.SelectedId = ball.Id;
+    doc.History(forward: false);
+    Require(doc.Selected == added && added.Position == start && !doc.CanUndo && doc.CanRedo, "Undo failed.");
+    doc.History(forward: true);
+    Require(added.Position == start + new Vector2(50) && !doc.CanRedo, "Redo failed.");
+    doc.History(forward: false);
+    doc.Move(start + Vector2.UnitX);
+    Require(!doc.CanRedo, "New movement retained redo.");
+    doc.Delete();
+    Require(!doc.CanUndo && !doc.CanRedo && doc.SelectedId == null && !doc.Scene.Entities.Contains(added)
+        && doc.Scene.Entities.Contains(ball), "Deletion kept stale history or removed the wrong entity.");
+    Console.WriteLine("PASS T08: Add, independent copy, protected delete and movement history.");
 }
 
 static EditorSession CheckScenes(string source, string folder)
