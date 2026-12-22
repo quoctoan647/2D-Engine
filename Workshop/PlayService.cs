@@ -4,7 +4,8 @@ namespace Workshop;
 
 internal static class PlayService
 {
-    public static async Task<(ProcessStartInfo StartInfo, string Log)> BuildForPlay(string cli, EditorSession session)
+    public static async Task<(ProcessStartInfo StartInfo, string Log)> BuildForPlay(
+        string cli, EditorSession session, bool currentScene = false)
     {
         if (session.Dirty) session.Save();
 
@@ -19,11 +20,17 @@ internal static class PlayService
         if (!File.Exists(executable))
             throw new FileNotFoundException($"{log}\r\nMissing game executable: {executable}");
 
-        return (new ProcessStartInfo(executable)
+        var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = directory,
             UseShellExecute = false
-        }, log);
+        };
+        if (currentScene)
+        {
+            start.ArgumentList.Add("--scene");
+            start.ArgumentList.Add(session.CurrentSceneId);
+        }
+        return (start, log);
     }
 
     public static async Task<string> RunCli(string cli, string folder, string command)

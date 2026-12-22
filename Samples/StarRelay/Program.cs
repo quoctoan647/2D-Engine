@@ -11,8 +11,8 @@ try
     }
 
     if (args is ["--verify-gameplay"]) return GameplayCheck.Run(workspace);
-    if (args is ["--scene", var id]) return Engine2DGame.Run(workspace, id);
-    if (args.Length > 0) throw new ArgumentException("Expected --scene <id>, --validate-content or --verify-gameplay.");
+    if (args.Length > 0 && Engine2DGame.LaunchSceneId() is null)
+        throw new ArgumentException("Expected --scene <id>, --validate-content or --verify-gameplay.");
     return Engine2DGame.Run(workspace);
 }
 catch (Exception error)

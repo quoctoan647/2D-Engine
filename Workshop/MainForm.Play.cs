@@ -109,11 +109,23 @@ public partial class MainForm
         }
     }
 
-    private async Task PlayProjectAsync()
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (!busy && doc is not null && keyData is Keys.F5 or Keys.F6)
+        {
+            (keyData == Keys.F6 ? btnPlay : btnPlayProject).PerformClick();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private async Task PlayAsync(bool currentScene)
     {
         if (busy || doc is null) return;
         string root = doc.Workspace.RootDirectory;
-        string? tool = ConfirmCli(doc.Dirty ? "Save applied changes and play" : "Play project", root);
+        string sceneId = currentScene ? doc.CurrentSceneId : doc.Workspace.Settings.StartupScene;
+        string action = currentScene ? "Play Scene" : "Play Project";
+        string? tool = ConfirmCli($"{(doc.Dirty ? "Save and " : "")}{action} — {sceneId}", root);
         if (tool is null) return;
 
         string projectName = doc.Workspace.Settings.Name;
@@ -122,13 +134,13 @@ public partial class MainForm
         try
         {
             output.Text = $"Preparing Debug game in {root}...";
-            var build = await PlayService.BuildForPlay(tool, doc);
+            var build = await PlayService.BuildForPlay(tool, doc, currentScene);
             output.Text = build.Log;
             using var child = Process.Start(build.StartInfo)
                 ?? throw new InvalidOperationException("Cannot start the game.");
             game = child;
             btnStop.Enabled = true;
-            output.AppendText($"\r\nPlaying {projectName}. Click Stop or close the game window.");
+            output.AppendText($"\r\n{action} — {projectName} / {sceneId}. Click Stop or close the game window.");
             await child.WaitForExitAsync();
             output.AppendText($"\r\nGame exited with code {child.ExitCode}.");
         }

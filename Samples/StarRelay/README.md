@@ -9,7 +9,7 @@ the front row reaches your ship. A hit grants a short shield while the ship flas
 1. Open `2D-Engine.sln`, set **Workshop** as the startup project, and press **F5**.
 2. In Workshop click **Open** and select the **Samples/StarRelay** folder.
    The current editor draws sprite outlines. The game window displays the artwork.
-3. Click **Play**. If prompted, select `tools/Engine2D.Cli/Engine2D.Cli.csproj`
+3. Click **Play Project**. If prompted, select `tools/Engine2D.Cli/Engine2D.Cli.csproj`
    in the same repository. Check both paths and confirm. The player opens on the flight deck.
 4. Select a route with W/S or the arrow keys and press Enter. You can also
    click a route or press 1, 2 or 3 to start it immediately.
@@ -34,8 +34,9 @@ The manifest sets `startupScene` to `menu`. To launch a single level in
 Visual Studio, open the game project's **Debug** launch profile and enter
 `--scene level2` in **Command line arguments**. Remove the argument to
 restore normal startup. The argument leaves the manifest unchanged.
-Workshop currently opens and saves only the startup scene. Selecting a
-route in the running game does not change the editor's active document.
+In Workshop select **The Rift (level2)** in the Scene list. **Play Scene**
+(F6) opens The Rift directly. **Play Project** (F5) opens the flight deck.
+Selecting a route in the running game leaves the editor document unchanged.
 
 In each level, select the `player` entity in the JSON to change
 `script.properties.speed` (fleet speed), `fireInterval` (seconds between

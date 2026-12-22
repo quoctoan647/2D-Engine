@@ -134,6 +134,10 @@ public static class Engine2DGame
         };
     }
 
+    /// <summary>Resolves a player launch request. Explicit game code takes priority over Workshop.</summary>
+    public static string? LaunchSceneId(string? sceneId = null) =>
+        sceneId ?? (Environment.GetCommandLineArgs() is [_, "--scene", var requested] ? requested : null);
+
     /// <summary>Runs a project in its own native Win32 game window and selected GPU backend.</summary>
     public static int Run(
         Engine2DWorkspace workspace,
@@ -142,7 +146,7 @@ public static class Engine2DGame
         Assembly? scriptAssembly = null,
         Func<string?>? statusText = null)
     {
-        using var session = CreateSession(workspace, sceneId, scriptFactories, scriptAssembly);
+        using var session = CreateSession(workspace, LaunchSceneId(sceneId), scriptFactories, scriptAssembly);
         Engine2DGraphicsSettings graphics = workspace.Settings.Graphics;
         Engine2D.Graphics.RendererBackend backend = graphics.Backend switch
         {

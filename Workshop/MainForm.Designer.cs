@@ -20,6 +20,7 @@ partial class MainForm
         btnValidate = new Button();
         btnBuild = new Button();
         btnPlay = new Button();
+        btnPlayProject = new Button();
         btnStop = new Button();
         lblEntities = new Label();
         listEntities = new ListBox();
@@ -102,14 +103,22 @@ partial class MainForm
 
         btnPlay.Name = "btnPlay";
         btnPlay.Location = new Point(536, 10);
-        btnPlay.Size = new Size(70, 32);
-        btnPlay.Text = "Play";
+        btnPlay.Size = new Size(104, 32);
+        btnPlay.Text = "Play Scene";
         btnPlay.Enabled = false;
         btnPlay.Click += btnPlay_Click;
         Controls.Add(btnPlay);
 
+        btnPlayProject.Name = "btnPlayProject";
+        btnPlayProject.Location = new Point(645, 10);
+        btnPlayProject.Size = new Size(108, 32);
+        btnPlayProject.Text = "Play Project";
+        btnPlayProject.Enabled = false;
+        btnPlayProject.Click += btnPlayProject_Click;
+        Controls.Add(btnPlayProject);
+
         btnStop.Name = "btnStop";
-        btnStop.Location = new Point(611, 10);
+        btnStop.Location = new Point(758, 10);
         btnStop.Size = new Size(70, 32);
         btnStop.Text = "Stop";
         btnStop.Enabled = false;
@@ -359,6 +368,7 @@ partial class MainForm
     private Button btnValidate;
     private Button btnBuild;
     private Button btnPlay;
+    private Button btnPlayProject;
     private Button btnStop;
     private Label lblEntities;
     private ListBox listEntities;

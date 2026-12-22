@@ -15,7 +15,8 @@ try
 
     if (args.Contains("--scenes-only"))
     {
-        CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
+        var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
+        if (args.Contains("--play-build")) await CheckLaunchModes(cli, level);
         return 0;
     }
 
@@ -125,7 +126,7 @@ finally
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
 }
 
-static void CheckScenes(string source, string folder)
+static EditorSession CheckScenes(string source, string folder)
 {
     Directory.CreateDirectory(folder);
     foreach (string relative in new[] { "project.engine2d.json", "Program.cs", "MyGame.csproj", "GameplayCheck.cs", "packages.lock.json" })
@@ -159,6 +160,38 @@ static void CheckScenes(string source, string folder)
     Require(File.ReadAllText(menu.CurrentScenePath) == menuText &&
         File.ReadAllText(menu.Workspace.ManifestPath) == manifest, "Startup scene or manifest changed.");
     Console.WriteLine("PASS T06.3: Edit and save level 2 independently of the menu.");
+    return level;
+}
+
+static async Task CheckLaunchModes(string cli, EditorSession level)
+{
+    // Replace only the temporary game's entry point. Execute the real process and session
+    // with the same launch options as Run(), stopping before window creation.
+    File.WriteAllText(Path.Combine(level.Workspace.RootDirectory, "Program.cs"), """
+        using Engine2D.Runtime;
+        var workspace = Engine2DWorkspace.Load(AppContext.BaseDirectory);
+        if (args is ["--validate-content"]) return Engine2DGame.ValidateContent(workspace).IsValid ? 0 : 1;
+        using var session = Engine2DGame.CreateSession(workspace, Engine2DGame.LaunchSceneId());
+        var scene = session.RuntimeScene;
+        var camera = scene.Entities.Single(e => e.Id == scene.ActiveCameraEntityId);
+        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}");
+        return 0;
+        """);
+    level.SelectedId = "camera";
+    level.Move(new Vector2(420, 270));
+    foreach (bool current in new[] { true, false })
+    {
+        var build = await PlayService.BuildForPlay(cli, level, current);
+        var start = build.StartInfo;
+        start.CreateNoWindow = true;
+        using var child = Process.Start(start) ?? throw new InvalidOperationException("Launch failed.");
+        await child.WaitForExitAsync();
+        string result = File.ReadAllText(Path.Combine(start.WorkingDirectory, "scene.txt"));
+        Require(child.ExitCode == 0 && result == (current ? "The Rift/420" : "Flight Deck/480"),
+            $"Incorrect play target or camera: {result}");
+        Require(level.CurrentSceneId == "level2" && !level.Dirty, "Play changed the editor document.");
+        Console.WriteLine($"PASS T06.4: {(current ? "Play Scene" : "Play Project")} launched {result}.");
+    }
 }
 
 static void Require(bool condition, string message)

@@ -30,6 +30,11 @@ scene. Only Level2.scene.json changes. On a switch, Yes saves applied edits,
 No discards them and Cancel stays in the current scene. A new document clears
 selection and undo history. The project startup scene stays on Flight Deck.
 
+With Workshop focused, **Play Scene** (F6) launches the Debug player with
+`--scene level2`. **Play Project** (F5) passes no scene override and opens
+Flight Deck. The game uses the scene's active camera, including any applied
+camera position edits. Zooming the editor view has no effect on that camera.
+
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
 - MainForm.View.cs draws static bounds. Use the same camera math for picking and rendering. TV3 replaces this helper with GraphicsViewport later.
 - **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.
