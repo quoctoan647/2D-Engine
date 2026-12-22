@@ -58,4 +58,10 @@ public sealed class EditorSession
         Move(pos);
         Dirty = true;
     }
+
+    public void Save()
+    {
+        Scene.Save(Workspace.StartupScenePath);
+        Dirty = false;
+    }
 }

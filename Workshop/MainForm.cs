@@ -14,12 +14,15 @@ public partial class MainForm : Form
         btnOpen.Click += OpenProject;
         listEntities.SelectedIndexChanged += SelectItem;
         btnApply.Click += (_,_) => Change(Apply);
+        btnSave.Click += (_, _) => TryEdit(() => doc?.Save());
         ConnectPreview();
         ConnectPlay();
+        FormClosing += (_, e) => e.Cancel = busy || !CanDiscard();
     }
 
     private void OpenProject(object? sender, EventArgs e)
     {
+        if (!CanDiscard()) return; 
         using var dialog = new FolderBrowserDialog
         {
             Description = "Select a game folder containing project.engine2d.json",
@@ -36,6 +39,7 @@ public partial class MainForm : Form
             listEntities.DisplayMember = nameof(Entity2D.Name);
             listEntities.DataSource = next.Scene.Entities;
             btnValidate.Enabled = true;
+            btnSave.Enabled = doc != null && !busy;
             SelectItem(null, EventArgs.Empty);
             output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
@@ -138,4 +142,12 @@ public partial class MainForm : Form
             }
         );
     }
+
+    private bool CanDiscard()
+    {
+        if (doc?.Dirty != true) return true;
+        return MessageBox.Show(this, "Discard changes", "Unsaved changes", MessageBoxButtons.YesNo) == DialogResult.Yes;
+    }
+
+    
 }
