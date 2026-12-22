@@ -32,6 +32,12 @@ public partial class MainForm
         if (game is null || game.HasExited) return;
         try
         {
+            if (game.StartInfo.RedirectStandardInput)
+            {
+                game.StandardInput.WriteLine("stop");
+                output.AppendText("\r\nRequested game shutdown.");
+                return;
+            }
             game.Refresh();
             output.AppendText(game.CloseMainWindow()
                 ? "\r\nRequested game shutdown."
@@ -146,12 +152,19 @@ public partial class MainForm
             output.Text = $"Preparing Debug game in {root}...";
             var build = await PlayService.BuildForPlay(tool, doc, currentScene);
             output.Text = build.Log;
+            if (!chkExternal.Checked)
+            {
+                pnlGame.Visible = true;
+                build.StartInfo.Environment["ENGINE2D_HOST"] = $"{Environment.ProcessId}:{pnlGame.Handle.ToInt64()}";
+                build.StartInfo.RedirectStandardInput = true;
+                build.StartInfo.CreateNoWindow = true;
+            }
             using var child = Process.Start(build.StartInfo)
                 ?? throw new InvalidOperationException("Cannot start the game.");
             game = child;
             lblGame.Text = $"{projectName} / {sceneId}\r\n\r\nRunning in a separate window   ·   PID {child.Id}";
             btnStop.Enabled = true;
-            output.AppendText($"\r\n{action} — {projectName} / {sceneId}. Click Stop or close the game window.");
+            output.AppendText($"\r\n{action} — {projectName} / {sceneId}. Click Stop to exit.");
             await child.WaitForExitAsync();
             output.AppendText($"\r\nGame exited with code {child.ExitCode}.");
         }
@@ -163,6 +176,7 @@ public partial class MainForm
         finally
         {
             game = null;
+            pnlGame.Visible = false;
             btnStop.Enabled = false;
             ShowPlayTargets();
             tabsViewport.SelectedTab = tabScene;

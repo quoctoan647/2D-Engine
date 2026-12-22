@@ -32,6 +32,8 @@ partial class MainForm
         tabsViewport = new TabControl();
         tabScene = new TabPage();
         tabGame = new TabPage();
+        pnlGame = new Panel();
+        chkExternal = new CheckBox();
         lblGame = new Label();
         pnlScene = new Panel();
         btnMinus = new Button();
@@ -201,7 +203,19 @@ partial class MainForm
         tabGame.Name = "tabGame";
         tabGame.Text = "Game";
         tabGame.BackColor = Color.FromArgb(18, 22, 30);
+        tabGame.Controls.Add(pnlGame);
         tabGame.Controls.Add(lblGame);
+
+        pnlGame.Name = "pnlGame";
+        pnlGame.Dock = DockStyle.Fill;
+        pnlGame.BackColor = Color.Black;
+        pnlGame.Visible = false;
+
+        chkExternal.Name = "chkExternal";
+        chkExternal.Text = "External window";
+        chkExternal.AutoSize = true;
+        chkExternal.Location = new Point(833, 17);
+        Controls.Add(chkExternal);
 
         lblGame.Name = "lblGame";
         lblGame.Text = "Open a project to play.";
@@ -375,7 +389,7 @@ partial class MainForm
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(1100, 700);
-        MinimumSize = new Size(900, 600);
+        MinimumSize = new Size(1000, 600);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Workshop";
@@ -411,6 +425,8 @@ partial class MainForm
     private TabControl tabsViewport;
     private TabPage tabScene;
     private TabPage tabGame;
+    private Panel pnlGame;
+    private CheckBox chkExternal;
     private Label lblGame;
     private Panel pnlScene;
     private Button btnMinus;

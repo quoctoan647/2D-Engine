@@ -159,7 +159,10 @@ public static class Engine2DGame
 
         // Reverse using-disposal order ensures GPU child HWND and renderer are released before the parent window.
         using var window = new GameWindow(workspace.Settings.Window.Title,
-            workspace.Settings.Window.Width, workspace.Settings.Window.Height, workspace.Settings.Window.CloseOnEscape);
+            workspace.Settings.Window.Width, workspace.Settings.Window.Height, workspace.Settings.Window.CloseOnEscape,
+            GameWindow.ReadHost());
+        window.FitHost();
+        Task<string?>? control = window.Embedded ? Task.Run(Console.ReadLine) : null;
         (int Width, int Height) size = window.ClientSize;
         using var viewport = new GraphicsViewport(window.Handle, backend, size.Width, size.Height)
         {
@@ -179,13 +182,15 @@ public static class Engine2DGame
             {
                 pointerInput.BeginFrame();
                 if (!window.PumpEvents()) break;
+                if (control is { IsCompleted: true }) break;
+                window.FitHost();
                 long timestamp = timer.ElapsedTicks;
                 float elapsed = (float)Math.Clamp((timestamp - previousTimestamp) / (double)Stopwatch.Frequency, 0, 0.25);
                 previousTimestamp = timestamp;
                 (int width, int height) = window.ClientSize;
                 if (window.IsMinimized || width <= 0 || height <= 0)
                 {
-                    pointerInput.Capture(ResolveCamera(session.RuntimeScene));
+                    pointerInput.Capture(PlayerCamera());
                     window.ClearKeyTransitions();
                     Thread.Sleep(15);
                     previousTimestamp = timer.ElapsedTicks;
@@ -194,7 +199,7 @@ public static class Engine2DGame
                 if (viewport.Width != width || viewport.Height != height)
                     viewport.Resize(width, height);
 
-                PointerSnapshot2D pointer = pointerInput.Capture(ResolveCamera(session.RuntimeScene));
+                PointerSnapshot2D pointer = pointerInput.Capture(PlayerCamera());
                 InputSnapshot input = CaptureInput(window, pointer);
                 try { session.Advance(elapsed, input); }
                 finally { window.ClearKeyTransitions(); }
@@ -210,6 +215,15 @@ public static class Engine2DGame
         }
         return 0;
 
+        GraphicsCamera2D PlayerCamera()
+        {
+            var camera = ResolveCamera(session.RuntimeScene);
+            if (!window.Embedded) return camera;
+            float scale = MathF.Min((float)viewport.Width / workspace.Settings.Window.Width,
+                (float)viewport.Height / workspace.Settings.Window.Height);
+            return camera with { Zoom = camera.Zoom * scale };
+        }
+
         void RenderFrame()
         {
             string? status = statusText?.Invoke();
@@ -220,7 +234,7 @@ public static class Engine2DGame
                     : $"{workspace.Settings.Window.Title} - {status}");
                 displayedStatus = status;
             }
-            GraphicsCamera2D camera = ResolveCamera(session.RuntimeScene);
+            GraphicsCamera2D camera = PlayerCamera();
             SpriteDraw[] draws = BuildDrawList(workspace, session.RuntimeScene, textures, viewport);
             viewport.Render(camera, draws);
         }
