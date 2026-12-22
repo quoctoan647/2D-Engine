@@ -11,18 +11,14 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
-        btnOpen.Click += OpenProject;
-        listEntities.SelectedIndexChanged += SelectItem;
-        btnApply.Click += (_,_) => Change(Apply);
-        btnSave.Click += (_, _) => TryEdit(() => doc?.Save());
         ConnectPreview();
         ConnectPlay();
-        FormClosing += (_, e) => e.Cancel = busy || !CanDiscard();
+
     }
 
-    private void OpenProject(object? sender, EventArgs e)
+    private void OpenProject()
     {
-        if (!CanDiscard()) return; 
+        if (!CanDiscard()) return;
         using var dialog = new FolderBrowserDialog
         {
             Description = "Select a game folder containing project.engine2d.json",
@@ -40,7 +36,7 @@ public partial class MainForm : Form
             listEntities.DataSource = next.Scene.Entities;
             btnValidate.Enabled = true;
             btnSave.Enabled = doc != null && !busy;
-            SelectItem(null, EventArgs.Empty);
+            SelectItem();
             output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
         catch (Exception ex)
@@ -49,7 +45,7 @@ public partial class MainForm : Form
         }
     }
 
-    private void SelectItem(object? sender, EventArgs args)
+    private void SelectItem()
     {
         if (doc is null) return;
 
@@ -65,7 +61,7 @@ public partial class MainForm : Form
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
-        
+
 
         ShowValue(numX, item?.Position.X);
         ShowValue(numY, item?.Position.Y);
@@ -113,15 +109,15 @@ public partial class MainForm : Form
         {
             action.Invoke();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
-            output.Text  = ex.Message;
+            output.Text = ex.Message;
         }
     }
 
     private void BindList()
     {
-        if (doc == null )
+        if (doc == null)
             return;
         Entity2D? selected = doc.Selected;
         listEntities.DataSource = null;
@@ -129,18 +125,19 @@ public partial class MainForm : Form
         listEntities.DataSource = doc.Scene.Entities;
         listEntities.SelectedIndex = selected != null ? doc.Scene.Entities.IndexOf(selected) : -1;
 
-        SelectItem(null, EventArgs.Empty);
+        SelectItem();
     }
 
     private void Change(Action action)
     {
-        TryEdit(()=>
-            {
-                if (doc == null || busy) return;
-                action.Invoke();
-                BindList();
-            }
-        );
+        void ExecuteChange()
+        {
+            if (doc == null || busy) return;
+            action.Invoke();
+            BindList();
+        }
+
+        TryEdit(ExecuteChange);
     }
 
     private bool CanDiscard()
@@ -149,5 +146,33 @@ public partial class MainForm : Form
         return MessageBox.Show(this, "Discard changes", "Unsaved changes", MessageBoxButtons.YesNo) == DialogResult.Yes;
     }
 
-    
+    private void SaveProject()
+    {
+        doc?.Save();
+    }
+
+    private void btnApply_Click(object sender, EventArgs e)
+    {
+        Change(Apply);
+    }
+
+    private void btnSave_Click(object sender, EventArgs e)
+    {
+        TryEdit(SaveProject);
+    }
+
+    private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+    {
+        e.Cancel = busy || !CanDiscard();
+    }
+
+    private void btnOpen_Click(object sender, EventArgs e)
+    {
+        OpenProject();
+    }
+
+    private void listEntities_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        SelectItem();
+    }
 }
