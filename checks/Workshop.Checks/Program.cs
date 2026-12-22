@@ -13,6 +13,12 @@ try
     if (!File.Exists(cli) || !Directory.Exists(sample))
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
+    if (args.Contains("--scenes-only"))
+    {
+        CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
+        return 0;
+    }
+
     var doc = new EditorSession(sample);
     doc.SelectedId = "ball";
     var ball = doc.Scene.Entities.Single(e => e.Id == "ball");
@@ -117,6 +123,42 @@ catch (Exception ex)
 finally
 {
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
+}
+
+static void CheckScenes(string source, string folder)
+{
+    Directory.CreateDirectory(folder);
+    foreach (string relative in new[] { "project.engine2d.json", "Program.cs", "MyGame.csproj", "GameplayCheck.cs", "packages.lock.json" })
+        File.Copy(Path.Combine(source, relative), Path.Combine(folder, relative));
+    foreach (string part in new[] { "Scenes", "Scripts", "Assets" })
+    {
+        Directory.CreateDirectory(Path.Combine(folder, part));
+        foreach (string file in Directory.GetFiles(Path.Combine(source, part)))
+            File.Copy(file, Path.Combine(folder, part, Path.GetFileName(file)));
+    }
+
+    var menu = new EditorSession(folder);
+    string menuText = File.ReadAllText(menu.CurrentScenePath);
+    string manifest = File.ReadAllText(menu.Workspace.ManifestPath);
+    var level = menu.OpenScene("level2");
+    Require(menu.CurrentSceneId == "menu" && level.Scene.Name == "The Rift", "Unexpected scene.");
+    level.SelectedId = "player";
+    level.Move(new Vector2(215, 450));
+    Require(level.Dirty && level.OpenScene("level1").SelectedId is null, "New scenes need independent selection.");
+    try
+    {
+        level.OpenScene("missing");
+        throw new InvalidOperationException("Unknown scene accepted.");
+    }
+    catch (KeyNotFoundException) { }
+    Require(level.Dirty && level.Selected?.Position.X == 215, "Failed switch discarded edits.");
+    level.Save();
+    var reopened = menu.OpenScene("level2");
+    Require(!level.Dirty && reopened.Scene.Entities.Single(e => e.Id == "player").Position.X == 215,
+        "Saved changes missing from level 2.");
+    Require(File.ReadAllText(menu.CurrentScenePath) == menuText &&
+        File.ReadAllText(menu.Workspace.ManifestPath) == manifest, "Startup scene or manifest changed.");
+    Console.WriteLine("PASS T06.3: Edit and save level 2 independently of the menu.");
 }
 
 static void Require(bool condition, string message)

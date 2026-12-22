@@ -32,7 +32,7 @@ public partial class MainForm : Form
         TryEdit(() =>
         {
             doc.Save();
-            output.Text = $"Saved {doc.Workspace.StartupScenePath}";
+            output.Text = $"Saved {doc.CurrentScenePath}";
         });
     }
 
@@ -50,6 +50,11 @@ public partial class MainForm : Form
             var next = new EditorSession(dialog.SelectedPath);
             if (!CanDiscard()) return;
             doc = next;
+            cmbScene.Items.Clear();
+            foreach (var scene in doc.Workspace.Settings.Scenes)
+                cmbScene.Items.Add($"{scene.Name} ({scene.Id})");
+            SelectCurrentScene();
+            cmbScene.Enabled = cmbScene.Items.Count > 1;
             Text = $"Workshop — {next.Workspace.Settings.Name}";
             BindList();
             btnSave.Enabled = btnValidate.Enabled = btnBuild.Enabled = btnPlay.Enabled = true;
@@ -58,6 +63,42 @@ public partial class MainForm : Form
         catch (Exception ex)
         {
             output.Text = $"Cannot open {dialog.SelectedPath}\r\n{ex.Message}";
+        }
+    }
+
+    private void SelectCurrentScene()
+    {
+        if (doc is null) return;
+        cmbScene.SelectedIndex = doc.Workspace.Settings.Scenes.FindIndex(entry =>
+            string.Equals(entry.Id, doc.CurrentSceneId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void cmbScene_SelectionChangeCommitted(object? sender, EventArgs e)
+    {
+        if (busy || doc is null || cmbScene.SelectedIndex < 0) return;
+        string id = doc.Workspace.Settings.Scenes[cmbScene.SelectedIndex].Id;
+        if (string.Equals(doc.CurrentSceneId, id, StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            var next = doc.OpenScene(id);
+            if (doc.Dirty)
+            {
+                var choice = MessageBox.Show(this, $"Save changes to {doc.Scene.Name} before switching scenes?",
+                    "Unsaved changes", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (choice == DialogResult.Cancel) return;
+                if (choice == DialogResult.Yes) doc.Save();
+            }
+            doc = next;
+            BindList();
+            output.Text = $"Opened {doc.CurrentScenePath}\r\n{doc.Scene.Entities.Count} entities";
+        }
+        catch (Exception error)
+        {
+            output.Text = $"Cannot open {id}\r\n{error.Message}";
+        }
+        finally
+        {
+            SelectCurrentScene();
         }
     }
 

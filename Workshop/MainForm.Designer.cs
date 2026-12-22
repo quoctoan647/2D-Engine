@@ -27,6 +27,7 @@ partial class MainForm
         btnCopy = new Button();
         btnDelete = new Button();
         lblScene = new Label();
+        cmbScene = new ComboBox();
         pnlScene = new Panel();
         btnMinus = new Button();
         btnPlus = new Button();
@@ -155,9 +156,18 @@ partial class MainForm
 
         lblScene.Name = "lblScene";
         lblScene.Location = new Point(226, 55);
-        lblScene.Size = new Size(220, 23);
-        lblScene.Text = "Scene · Bounds";
+        lblScene.Size = new Size(48, 23);
+        lblScene.Text = "Scene";
         Controls.Add(lblScene);
+
+        cmbScene.Name = "cmbScene";
+        cmbScene.Location = new Point(276, 51);
+        cmbScene.Size = new Size(474, 23);
+        cmbScene.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        cmbScene.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbScene.Enabled = false;
+        cmbScene.SelectionChangeCommitted += cmbScene_SelectionChangeCommitted;
+        Controls.Add(cmbScene);
 
         pnlScene.Name = "pnlScene";
         pnlScene.Location = new Point(226, 82);
@@ -356,6 +366,7 @@ partial class MainForm
     private Button btnCopy;
     private Button btnDelete;
     private Label lblScene;
+    private ComboBox cmbScene;
     private Panel pnlScene;
     private Button btnMinus;
     private Button btnPlus;
