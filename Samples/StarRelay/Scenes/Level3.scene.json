@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "name": "Crown Array",
+  "size": { "x": 960, "y": 540 },
+  "activeCameraEntityId": "camera",
+  "physics": {
+    "gravity": { "x": 0, "y": 0 }
+  },
+  "entities": [
+    {
+      "id": "camera",
+      "name": "Main Camera",
+      "position": { "x": 480, "y": 270 },
+      "size": { "x": 1, "y": 1 },
+      "camera": {
+        "zoom": 1
+      }
+    },
+    {
+      "id": "sky",
+      "name": "Sky",
+      "position": { "x": 480, "y": 270 },
+      "size": { "x": 960, "y": 540 },
+      "sprite": { "assetPath": "Assets/Level3.png", "layer": -5 }
+    },
+    {
+      "id": "player",
+      "name": "Pilot",
+      "position": { "x": 480, "y": 460 },
+      "size": { "x": 54, "y": 36 },
+      "sprite": { "assetPath": "Assets/Pilot.png", "layer": 2 },
+      "script": {
+        "typeId": "relay.squadron",
+        "properties": {
+          "nextScene": "menu",
+          "speed": 94,
+          "fireInterval": 0.84,
+          "shotSpeed": 242
+        }
+      }
+    },
+    {
+      "id": "drone-1",
+      "name": "Drone 1",
+      "position": { "x": 160, "y": 108 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-2",
+      "name": "Drone 2",
+      "position": { "x": 400, "y": 108 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-3",
+      "name": "Drone 3",
+      "position": { "x": 480, "y": 108 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-4",
+      "name": "Drone 4",
+      "position": { "x": 560, "y": 108 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-5",
+      "name": "Drone 5",
+      "position": { "x": 800, "y": 108 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-6",
+      "name": "Drone 6",
+      "position": { "x": 160, "y": 151 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-7",
+      "name": "Drone 7",
+      "position": { "x": 240, "y": 151 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-8",
+      "name": "Drone 8",
+      "position": { "x": 320, "y": 151 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-9",
+      "name": "Drone 9",
+      "position": { "x": 640, "y": 151 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-10",
+      "name": "Drone 10",
+      "position": { "x": 720, "y": 151 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-11",
+      "name": "Drone 11",
+      "position": { "x": 800, "y": 151 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-12",
+      "name": "Drone 12",
+      "position": { "x": 240, "y": 194 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-13",
+      "name": "Drone 13",
+      "position": { "x": 320, "y": 194 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-14",
+      "name": "Drone 14",
+      "position": { "x": 400, "y": 194 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-15",
+      "name": "Drone 15",
+      "position": { "x": 480, "y": 194 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-16",
+      "name": "Drone 16",
+      "position": { "x": 560, "y": 194 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-17",
+      "name": "Drone 17",
+      "position": { "x": 640, "y": 194 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone3.png", "layer": 1 }
+    },
+    {
+      "id": "drone-18",
+      "name": "Drone 18",
+      "position": { "x": 720, "y": 194 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-19",
+      "name": "Drone 19",
+      "position": { "x": 320, "y": 237 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-20",
+      "name": "Drone 20",
+      "position": { "x": 400, "y": 237 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-21",
+      "name": "Drone 21",
+      "position": { "x": 480, "y": 237 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone1.png", "layer": 1 }
+    },
+    {
+      "id": "drone-22",
+      "name": "Drone 22",
+      "position": { "x": 560, "y": 237 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-23",
+      "name": "Drone 23",
+      "position": { "x": 640, "y": 237 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone2.png", "layer": 1 }
+    },
+    {
+      "id": "drone-24",
+      "name": "Drone 24",
+      "position": { "x": 400, "y": 280 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone1.png", "layer": 1 }
+    },
+    {
+      "id": "drone-25",
+      "name": "Drone 25",
+      "position": { "x": 480, "y": 280 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone1.png", "layer": 1 }
+    },
+    {
+      "id": "drone-26",
+      "name": "Drone 26",
+      "position": { "x": 560, "y": 280 },
+      "size": { "x": 44, "y": 30 },
+      "sprite": { "assetPath": "Assets/Drone1.png", "layer": 1 }
+    },
+    {
+      "id": "life-1",
+      "name": "Hull 1",
+      "position": { "x": 836, "y": 28 },
+      "size": { "x": 27, "y": 18 },
+      "sprite": { "assetPath": "Assets/Pilot.png", "layer": 5 }
+    },
+    {
+      "id": "life-2",
+      "name": "Hull 2",
+      "position": { "x": 868, "y": 28 },
+      "size": { "x": 27, "y": 18 },
+      "sprite": { "assetPath": "Assets/Pilot.png", "layer": 5 }
+    },
+    {
+      "id": "life-3",
+      "name": "Hull 3",
+      "position": { "x": 900, "y": 28 },
+      "size": { "x": 27, "y": 18 },
+      "sprite": { "assetPath": "Assets/Pilot.png", "layer": 5 }
+    },
+    {
+      "id": "clear",
+      "name": "Sector Clear",
+      "position": { "x": 480, "y": 270 },
+      "size": { "x": 960, "y": 540 },
+      "sprite": { "assetPath": "Assets/Victory.png", "layer": 10 },
+      "enabled": false
+    },
+    {
+      "id": "loss",
+      "name": "Signal Lost",
+      "position": { "x": 480, "y": 270 },
+      "size": { "x": 960, "y": 540 },
+      "sprite": { "assetPath": "Assets/Loss.png", "layer": 10 },
+      "enabled": false
+    }
+  ]
+}

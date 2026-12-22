@@ -128,7 +128,10 @@ public static class Engine2DGame
         string selectedScene = sceneId ?? workspace.Settings.StartupScene;
         Scene2D scene = Scene2D.Load(workspace.GetScenePath(selectedScene));
         IReadOnlyDictionary<string, Func<IGameScript>> factories = ResolveFactories(scriptFactories, scriptAssembly);
-        return new GameSession2D(scene, factories, workspace.CreateInputActionMap());
+        return new GameSession2D(scene, factories, workspace.CreateInputActionMap())
+        {
+            SceneLoader = id => Scene2D.Load(workspace.GetScenePath(id))
+        };
     }
 
     /// <summary>Runs a project in its own native Win32 game window and selected GPU backend.</summary>
@@ -139,15 +142,7 @@ public static class Engine2DGame
         Assembly? scriptAssembly = null,
         Func<string?>? statusText = null)
     {
-        ArgumentNullException.ThrowIfNull(workspace);
-        WorkspaceValidationResult validation = ValidateContent(workspace, scriptFactories, scriptAssembly);
-        if (!validation.IsValid)
-            throw new InvalidDataException("Workspace validation failed:\n- " + string.Join("\n- ", validation.Errors));
-
-        string selectedScene = sceneId ?? workspace.Settings.StartupScene;
-        Scene2D authoredScene = Scene2D.Load(workspace.GetScenePath(selectedScene));
-        IReadOnlyDictionary<string, Func<IGameScript>> factories = ResolveFactories(scriptFactories, scriptAssembly);
-        using var session = new GameSession2D(authoredScene, factories, workspace.CreateInputActionMap());
+        using var session = CreateSession(workspace, sceneId, scriptFactories, scriptAssembly);
         Engine2DGraphicsSettings graphics = workspace.Settings.Graphics;
         Engine2D.Graphics.RendererBackend backend = graphics.Backend switch
         {
