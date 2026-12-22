@@ -9,13 +9,19 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
-        btnOpen.Click += OpenProject;
-        listEntities.SelectedIndexChanged += SelectItem;
-        ConnectPreview();
-        ConnectPlay();
     }
 
-    private void OpenProject(object? sender, EventArgs e)
+    private async void btnValidate_Click(object? sender, EventArgs e)
+    {
+        await ValidateProjectAsync();
+    }
+
+    private void MainForm_FormClosing(object? sender, FormClosingEventArgs e) => CheckClosing(e);
+    private void pnlScene_Resize(object? sender, EventArgs e) => pnlScene.Invalidate();
+    private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);
+    private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
+
+    private void btnOpen_Click(object? sender, EventArgs e)
     {
         using var dialog = new FolderBrowserDialog
         {
@@ -33,7 +39,7 @@ public partial class MainForm : Form
             listEntities.DisplayMember = nameof(Entity2D.Name);
             listEntities.DataSource = next.Scene.Entities;
             btnValidate.Enabled = true;
-            SelectItem(null, EventArgs.Empty);
+            SelectItem();
             output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
         catch (Exception ex)
@@ -42,7 +48,7 @@ public partial class MainForm : Form
         }
     }
 
-    private void SelectItem(object? sender, EventArgs args)
+    private void SelectItem()
     {
         if (doc is null) return;
 
