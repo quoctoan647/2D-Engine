@@ -4,12 +4,13 @@ using System.Runtime.InteropServices;
 namespace Engine2D.Runtime.Windows;
 
 /// <summary>
-/// Owns a top-level Win32 game window and its keyboard state. Create, pump, and dispose
+/// Owns a standalone or hosted Win32 game window and its keyboard state. Create, pump, and dispose
 /// this object on the same thread. Rendering surfaces should be disposed before this window.
 /// </summary>
 public sealed class GameWindow : IDisposable
 {
     private const uint WsOverlappedWindow = 0x00CF0000;
+    private const uint WsChild = 0x40000000;
     private const uint WsClipChildren = 0x02000000;
     private const int WmNccreate = 0x0081;
     private const int WmClose = 0x0010;
@@ -46,6 +47,9 @@ public sealed class GameWindow : IDisposable
     private readonly bool[] _keysPressed = new bool[256];
     private readonly bool[] _keysReleased = new bool[256];
     private readonly bool _closeOnEscape;
+    private readonly IntPtr _host;
+    private readonly int _designWidth, _designHeight;
+    private (int Width, int Height) _hostSize;
     private GCHandle _selfHandle;
     private IntPtr _handle;
     private bool _closeRequested;
@@ -57,17 +61,23 @@ public sealed class GameWindow : IDisposable
         : this(title, width, height, closeOnEscape: true) { }
 
     public GameWindow(string title, int width, int height, bool closeOnEscape)
+        : this(title, width, height, closeOnEscape, IntPtr.Zero) { }
+
+    internal GameWindow(string title, int width, int height, bool closeOnEscape, IntPtr host)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         _closeOnEscape = closeOnEscape;
+        _host = host;
+        _designWidth = width;
+        _designHeight = height;
 
         _ = RegisteredClass.Value;
         _selfHandle = GCHandle.Alloc(this, GCHandleType.Normal);
-        var style = WsOverlappedWindow | WsClipChildren;
+        var style = (Embedded ? WsChild : WsOverlappedWindow) | WsClipChildren;
         var rectangle = new NativeRect { Left = 0, Top = 0, Right = width, Bottom = height };
-        if (!NativeMethods.AdjustWindowRectEx(ref rectangle, style, false, 0))
+        if (!Embedded && !NativeMethods.AdjustWindowRectEx(ref rectangle, style, false, 0))
         {
             _selfHandle.Free();
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not calculate the game window size.");
@@ -75,9 +85,9 @@ public sealed class GameWindow : IDisposable
 
         var instance = NativeMethods.GetModuleHandleW(null);
         _handle = NativeMethods.CreateWindowExW(0, ClassName, title, style,
-            NativeMethods.CwUseDefault, NativeMethods.CwUseDefault,
+            Embedded ? 0 : NativeMethods.CwUseDefault, Embedded ? 0 : NativeMethods.CwUseDefault,
             rectangle.Right - rectangle.Left, rectangle.Bottom - rectangle.Top,
-            IntPtr.Zero, IntPtr.Zero, instance, GCHandle.ToIntPtr(_selfHandle));
+            host, IntPtr.Zero, instance, GCHandle.ToIntPtr(_selfHandle));
         if (_handle == IntPtr.Zero)
         {
             _selfHandle.Free();
@@ -87,6 +97,33 @@ public sealed class GameWindow : IDisposable
 
     /// <summary>The HWND used as parent for the native graphics viewport.</summary>
     public IntPtr Handle => _handle;
+    internal bool Embedded => _host != IntPtr.Zero;
+    internal IntPtr RootWindow => Embedded ? NativeMethods.GetAncestor(_handle, 2) : _handle;
+
+    internal static IntPtr ReadHost()
+    {
+        string? value = Environment.GetEnvironmentVariable("ENGINE2D_HOST");
+        if (value is null) return IntPtr.Zero;
+        if (value.Split(':') is not [var pid, var hwnd] || !uint.TryParse(pid, out var expected) ||
+            !long.TryParse(hwnd, out var handle) || handle == 0 ||
+            NativeMethods.GetWindowThreadProcessId((IntPtr)handle, out var actual) == 0 || actual != expected)
+            throw new InvalidOperationException("The Workshop game panel is no longer available.");
+        return (IntPtr)handle;
+    }
+
+    internal void FitHost()
+    {
+        if (!Embedded) return;
+        if (!NativeMethods.GetClientRect(_host, out var rect))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Workshop closed the game panel.");
+        if (_hostSize == (rect.Right, rect.Bottom)) return;
+        double scale = Math.Min((double)rect.Right / _designWidth, (double)rect.Bottom / _designHeight);
+        int width = Math.Max(1, (int)Math.Round(_designWidth * scale));
+        int height = Math.Max(1, (int)Math.Round(_designHeight * scale));
+        if (!NativeMethods.MoveWindow(_handle, (rect.Right - width) / 2, (rect.Bottom - height) / 2, width, height, true))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Cannot resize the game panel.");
+        _hostSize = (rect.Right, rect.Bottom);
+    }
 
     /// <summary>True while the game window owns keyboard focus.</summary>
     public bool IsActive => _active;
@@ -97,7 +134,7 @@ public sealed class GameWindow : IDisposable
         get
         {
             ThrowIfDisposed();
-            return NativeMethods.IsIconic(_handle);
+            return NativeMethods.IsIconic(RootWindow) || (Embedded && !NativeMethods.IsWindowVisible(_host));
         }
     }
 
@@ -119,6 +156,8 @@ public sealed class GameWindow : IDisposable
         VerifyOwnerThread();
         ThrowIfDisposed();
         NativeMethods.ShowWindow(_handle, SwShow);
+        if (Embedded && NativeMethods.IsWindowVisible(_host) && NativeMethods.GetForegroundWindow() == RootWindow)
+            NativeMethods.SetFocus(_handle);
         // UpdateWindow returns false when no invalidated region needs painting; that is normal.
         NativeMethods.UpdateWindow(_handle);
     }
@@ -379,6 +418,14 @@ public sealed class GameWindow : IDisposable
 
         [DllImport("user32.dll", EntryPoint = "RegisterClassExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
         internal static extern ushort RegisterClassExW(in WindowClassEx windowClass);
+
+        [DllImport("user32.dll")] internal static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll")] internal static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+        [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] internal static extern IntPtr SetFocus(IntPtr hwnd);
+        [DllImport("user32.dll")] internal static extern bool IsWindowVisible(IntPtr hwnd);
+        [DllImport("user32.dll", SetLastError = true)]
+        internal static extern bool MoveWindow(IntPtr hwnd, int x, int y, int width, int height, bool repaint);
 
         [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
         internal static extern IntPtr CreateWindowExW(uint exStyle, string className, string title, uint style,

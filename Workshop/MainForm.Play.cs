@@ -7,6 +7,14 @@ public partial class MainForm
     private string? cli;
     private bool busy;
     private Process? game;
+    private bool paused;
+    private bool playerReady;
+
+    private void ShowPlayTargets()
+    {
+        if (doc is null) return;
+        lblGame.Text = $"F6   Play Scene     {doc.CurrentSceneId}\r\n\r\nF5   Play Project     {doc.Workspace.Settings.StartupScene}";
+    }
 
     private void CheckClosing(FormClosingEventArgs e)
     {
@@ -21,11 +29,55 @@ public partial class MainForm
             : "\r\nStop the game before closing Workshop.");
     }
 
+    private void SendPlayback(string command)
+    {
+        if (game is null || game.HasExited) return;
+        try
+        {
+            if (command == "step") tabsViewport.SelectedTab = tabGame;
+            btnPause.Enabled = btnStep.Enabled = false;
+            game.StandardInput.WriteLine(command);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            output.AppendText($"\r\nPlayer command failed: {ex.Message}");
+        }
+    }
+
+    private async Task ReadPlayerAsync(StreamReader stream, bool errors)
+    {
+        while (await stream.ReadLineAsync() is { } line)
+        {
+            if (!errors && line is "ENGINE2D paused" or "ENGINE2D running" or "ENGINE2D stepped")
+            {
+                playerReady = true;
+                paused = line != "ENGINE2D running";
+                btnPause.Text = paused ? "Resume" : "Pause";
+                btnPause.Enabled = true;
+                btnStep.Enabled = paused;
+                tabGame.Text = paused ? "Game (paused)" : "Game";
+            }
+            else if (!errors && line.StartsWith("ENGINE2D status ", StringComparison.Ordinal))
+            {
+                lblRuntime.Text = line["ENGINE2D status ".Length..];
+                lblRuntime.Visible = lblRuntime.Text.Length > 0;
+                continue;
+            }
+            output.AppendText($"\r\n{line}");
+        }
+    }
+
     private void StopGame()
     {
         if (game is null || game.HasExited) return;
         try
         {
+            if (playerReady || !chkExternal.Checked)
+            {
+                SendPlayback("stop");
+                output.AppendText("\r\nRequested game shutdown.");
+                return;
+            }
             game.Refresh();
             output.AppendText(game.CloseMainWindow()
                 ? "\r\nRequested game shutdown."
@@ -64,7 +116,8 @@ public partial class MainForm
     {
         busy = true;
         // Restore only controls that were enabled before the operation.
-        var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c is not Label).ToArray();
+        var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c != tabsViewport && c is not Label).ToArray();
+        pnlScene.Enabled = false;
         foreach (Control control in locked) control.Enabled = false;
         return locked;
     }
@@ -72,16 +125,18 @@ public partial class MainForm
     private void UnlockEditor(Control[] locked)
     {
         foreach (Control control in locked) control.Enabled = true;
+        pnlScene.Enabled = true;
         busy = false;
         output.SelectionStart = output.TextLength;
         output.ScrollToCaret();
     }
 
-    private async Task ValidateProjectAsync()
+    private async Task RunProjectCommandAsync(bool export)
     {
         if (busy || doc is null) return;
         string root = doc.Workspace.RootDirectory;
-        string? tool = ConfirmCli("Validate project", root);
+        string action = export ? "Release build" : "Validation";
+        string? tool = ConfirmCli(export && doc.Dirty ? "Save applied changes and export Release" : action, root);
         if (tool is null) return;
 
         string projectName = doc.Workspace.Settings.Name;
@@ -89,17 +144,18 @@ public partial class MainForm
         var timer = Stopwatch.StartNew();
         try
         {
-            output.Text = $"Validating {root}...";
-            string log = await PlayService.RunCli(tool, root, "validate");
+            if (export && doc.Dirty) doc.Save();
+            output.Text = $"{action} in {root}...";
+            string log = await PlayService.RunCli(tool, root, export ? "build" : "validate");
             timer.Stop();
             output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
-                $"Status: PASS\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
+                $"Status: PASS\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         catch (Exception ex)
         {
             timer.Stop();
             output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
-                $"Status: FAIL\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
+                $"Status: FAIL\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         finally
         {
@@ -107,11 +163,23 @@ public partial class MainForm
         }
     }
 
-    private async Task PlayProjectAsync()
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (!busy && doc is not null && keyData is Keys.F5 or Keys.F6)
+        {
+            (keyData == Keys.F6 ? btnPlay : btnPlayProject).PerformClick();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private async Task PlayAsync(bool currentScene)
     {
         if (busy || doc is null) return;
         string root = doc.Workspace.RootDirectory;
-        string? tool = ConfirmCli(doc.Dirty ? "Save applied changes and play" : "Play project", root);
+        string sceneId = currentScene ? doc.CurrentSceneId : doc.Workspace.Settings.StartupScene;
+        string action = currentScene ? "Play Scene" : "Play Project";
+        string? tool = ConfirmCli($"{(doc.Dirty ? "Save and " : "")}{action} — {sceneId}", root);
         if (tool is null) return;
 
         string projectName = doc.Workspace.Settings.Name;
@@ -119,15 +187,24 @@ public partial class MainForm
         var timer = Stopwatch.StartNew();
         try
         {
-            output.Text = $"Preparing game in {root}...";
-            var build = await PlayService.BuildForPlay(tool, doc);
+            tabsViewport.SelectedTab = tabGame;
+            lblGame.Text = $"Preparing {projectName} / {sceneId}…";
+            output.Text = $"Preparing Debug game in {root}...";
+            var build = await PlayService.BuildForPlay(tool, doc, currentScene);
             output.Text = build.Log;
+            if (!chkExternal.Checked)
+            {
+                pnlGame.Visible = true;
+            }
+            PlayService.ConfigurePlayback(build.StartInfo, chkExternal.Checked ? IntPtr.Zero : pnlGame.Handle);
             using var child = Process.Start(build.StartInfo)
                 ?? throw new InvalidOperationException("Cannot start the game.");
             game = child;
+            lblGame.Text = $"{projectName} / {sceneId}\r\n\r\nRunning in a separate window   ·   PID {child.Id}";
             btnStop.Enabled = true;
-            output.AppendText($"\r\nPlaying {projectName}. Click Stop or close the game window.");
-            await child.WaitForExitAsync();
+            output.AppendText($"\r\n{action} — {projectName} / {sceneId}. Click Stop to exit.");
+            await Task.WhenAll(child.WaitForExitAsync(), ReadPlayerAsync(child.StandardOutput, false),
+                ReadPlayerAsync(child.StandardError, true));
             output.AppendText($"\r\nGame exited with code {child.ExitCode}.");
         }
         catch (Exception ex)
@@ -138,7 +215,15 @@ public partial class MainForm
         finally
         {
             game = null;
+            paused = playerReady = false;
+            btnPause.Enabled = btnStep.Enabled = false;
+            btnPause.Text = "Pause";
+            tabGame.Text = "Game";
+            lblRuntime.Visible = false;
+            pnlGame.Visible = false;
             btnStop.Enabled = false;
+            ShowPlayTargets();
+            tabsViewport.SelectedTab = tabScene;
             UnlockEditor(locked);
         }
     }

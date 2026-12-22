@@ -20,13 +20,24 @@ partial class MainForm
         btnValidate = new Button();
         btnBuild = new Button();
         btnPlay = new Button();
+        btnPlayProject = new Button();
         btnStop = new Button();
+        btnPause = new Button();
+        btnStep = new Button();
+        lblRuntime = new Label();
         lblEntities = new Label();
         listEntities = new ListBox();
         btnAdd = new Button();
         btnCopy = new Button();
         btnDelete = new Button();
         lblScene = new Label();
+        cmbScene = new ComboBox();
+        tabsViewport = new TabControl();
+        tabScene = new TabPage();
+        tabGame = new TabPage();
+        pnlGame = new Panel();
+        chkExternal = new CheckBox();
+        lblGame = new Label();
         pnlScene = new Panel();
         btnMinus = new Button();
         btnPlus = new Button();
@@ -52,6 +63,9 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
+        tabsViewport.SuspendLayout();
+        tabScene.SuspendLayout();
+        tabGame.SuspendLayout();
         SuspendLayout();
 
         btnOpen.Name = "btnOpen";
@@ -96,23 +110,50 @@ partial class MainForm
         btnBuild.Size = new Size(72, 32);
         btnBuild.Text = "Build";
         btnBuild.Enabled = false;
+        btnBuild.Click += btnBuild_Click;
         Controls.Add(btnBuild);
 
         btnPlay.Name = "btnPlay";
         btnPlay.Location = new Point(536, 10);
-        btnPlay.Size = new Size(70, 32);
-        btnPlay.Text = "Play";
+        btnPlay.Size = new Size(104, 32);
+        btnPlay.Text = "Play Scene";
         btnPlay.Enabled = false;
         btnPlay.Click += btnPlay_Click;
         Controls.Add(btnPlay);
 
+        btnPlayProject.Name = "btnPlayProject";
+        btnPlayProject.Location = new Point(645, 10);
+        btnPlayProject.Size = new Size(108, 32);
+        btnPlayProject.Text = "Play Project";
+        btnPlayProject.Enabled = false;
+        btnPlayProject.Click += btnPlayProject_Click;
+        Controls.Add(btnPlayProject);
+
         btnStop.Name = "btnStop";
-        btnStop.Location = new Point(611, 10);
+        btnStop.Location = new Point(758, 10);
         btnStop.Size = new Size(70, 32);
         btnStop.Text = "Stop";
         btnStop.Enabled = false;
         btnStop.Click += btnStop_Click;
         Controls.Add(btnStop);
+
+        btnPause.Name = "btnPause";
+        btnPause.Location = new Point(606, 48);
+        btnPause.Size = new Size(82, 29);
+        btnPause.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnPause.Text = "Pause";
+        btnPause.Enabled = false;
+        btnPause.Click += btnPause_Click;
+        Controls.Add(btnPause);
+
+        btnStep.Name = "btnStep";
+        btnStep.Location = new Point(694, 48);
+        btnStep.Size = new Size(62, 29);
+        btnStep.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnStep.Text = "Step";
+        btnStep.Enabled = false;
+        btnStep.Click += btnStep_Click;
+        Controls.Add(btnStep);
 
         lblEntities.Name = "lblEntities";
         lblEntities.Location = new Point(12, 55);
@@ -154,18 +195,69 @@ partial class MainForm
 
         lblScene.Name = "lblScene";
         lblScene.Location = new Point(226, 55);
-        lblScene.Size = new Size(220, 23);
-        lblScene.Text = "Scene · Bounds";
+        lblScene.Size = new Size(48, 23);
+        lblScene.Text = "Scene";
         Controls.Add(lblScene);
 
+        cmbScene.Name = "cmbScene";
+        cmbScene.Location = new Point(276, 51);
+        cmbScene.Size = new Size(322, 23);
+        cmbScene.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        cmbScene.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbScene.Enabled = false;
+        cmbScene.SelectionChangeCommitted += cmbScene_SelectionChangeCommitted;
+        Controls.Add(cmbScene);
+
+        tabsViewport.Name = "tabsViewport";
+        tabsViewport.Location = new Point(226, 82);
+        tabsViewport.Size = new Size(610, 459);
+        tabsViewport.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
+        tabsViewport.Controls.Add(tabScene);
+        tabsViewport.Controls.Add(tabGame);
+        tabsViewport.SelectedIndex = 0;
+        Controls.Add(tabsViewport);
+
+        tabScene.Name = "tabScene";
+        tabScene.Text = "Scene";
+        tabScene.Controls.Add(pnlScene);
+
+        tabGame.Name = "tabGame";
+        tabGame.Text = "Game";
+        tabGame.BackColor = Color.FromArgb(18, 22, 30);
+        tabGame.Controls.Add(pnlGame);
+        tabGame.Controls.Add(lblGame);
+        tabGame.Controls.Add(lblRuntime);
+
+        lblRuntime.Name = "lblRuntime";
+        lblRuntime.Dock = DockStyle.Bottom;
+        lblRuntime.Height = 28;
+        lblRuntime.TextAlign = ContentAlignment.MiddleCenter;
+        lblRuntime.AutoEllipsis = true;
+        lblRuntime.ForeColor = Color.WhiteSmoke;
+        lblRuntime.Visible = false;
+
+        pnlGame.Name = "pnlGame";
+        pnlGame.Dock = DockStyle.Fill;
+        pnlGame.BackColor = Color.Black;
+        pnlGame.Visible = false;
+
+        chkExternal.Name = "chkExternal";
+        chkExternal.Text = "External window";
+        chkExternal.AutoSize = true;
+        chkExternal.Location = new Point(833, 17);
+        Controls.Add(chkExternal);
+
+        lblGame.Name = "lblGame";
+        lblGame.Text = "Open a project to play.";
+        lblGame.Dock = DockStyle.Fill;
+        lblGame.ForeColor = Color.WhiteSmoke;
+        lblGame.TextAlign = ContentAlignment.MiddleCenter;
+
         pnlScene.Name = "pnlScene";
-        pnlScene.Location = new Point(226, 82);
-        pnlScene.Size = new Size(610, 459);
-        pnlScene.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
+        pnlScene.Dock = DockStyle.Fill;
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
         pnlScene.Paint += pnlScene_Paint;
         pnlScene.Resize += pnlScene_Resize;
-        Controls.Add(pnlScene);
 
         btnMinus.Name = "btnMinus";
         btnMinus.Location = new Point(762, 48);
@@ -327,7 +419,7 @@ partial class MainForm
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(1100, 700);
-        MinimumSize = new Size(900, 600);
+        MinimumSize = new Size(1000, 600);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Workshop";
@@ -337,6 +429,9 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).EndInit();
         ((System.ComponentModel.ISupportInitialize)numH).EndInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).EndInit();
+        tabGame.ResumeLayout(false);
+        tabScene.ResumeLayout(false);
+        tabsViewport.ResumeLayout(false);
         ResumeLayout(false);
         PerformLayout();
     }
@@ -348,13 +443,24 @@ partial class MainForm
     private Button btnValidate;
     private Button btnBuild;
     private Button btnPlay;
+    private Button btnPlayProject;
     private Button btnStop;
+    private Button btnPause;
+    private Button btnStep;
+    private Label lblRuntime;
     private Label lblEntities;
     private ListBox listEntities;
     private Button btnAdd;
     private Button btnCopy;
     private Button btnDelete;
     private Label lblScene;
+    private ComboBox cmbScene;
+    private TabControl tabsViewport;
+    private TabPage tabScene;
+    private TabPage tabGame;
+    private Panel pnlGame;
+    private CheckBox chkExternal;
+    private Label lblGame;
     private Panel pnlScene;
     private Button btnMinus;
     private Button btnPlus;
