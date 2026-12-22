@@ -29,6 +29,10 @@ partial class MainForm
         btnDelete = new Button();
         lblScene = new Label();
         cmbScene = new ComboBox();
+        tabsViewport = new TabControl();
+        tabScene = new TabPage();
+        tabGame = new TabPage();
+        lblGame = new Label();
         pnlScene = new Panel();
         btnMinus = new Button();
         btnPlus = new Button();
@@ -54,6 +58,9 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
+        tabsViewport.SuspendLayout();
+        tabScene.SuspendLayout();
+        tabGame.SuspendLayout();
         SuspendLayout();
 
         btnOpen.Name = "btnOpen";
@@ -178,14 +185,35 @@ partial class MainForm
         cmbScene.SelectionChangeCommitted += cmbScene_SelectionChangeCommitted;
         Controls.Add(cmbScene);
 
+        tabsViewport.Name = "tabsViewport";
+        tabsViewport.Location = new Point(226, 82);
+        tabsViewport.Size = new Size(610, 459);
+        tabsViewport.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
+        tabsViewport.Controls.Add(tabScene);
+        tabsViewport.Controls.Add(tabGame);
+        tabsViewport.SelectedIndex = 0;
+        Controls.Add(tabsViewport);
+
+        tabScene.Name = "tabScene";
+        tabScene.Text = "Scene";
+        tabScene.Controls.Add(pnlScene);
+
+        tabGame.Name = "tabGame";
+        tabGame.Text = "Game";
+        tabGame.BackColor = Color.FromArgb(18, 22, 30);
+        tabGame.Controls.Add(lblGame);
+
+        lblGame.Name = "lblGame";
+        lblGame.Text = "Open a project to play.";
+        lblGame.Dock = DockStyle.Fill;
+        lblGame.ForeColor = Color.WhiteSmoke;
+        lblGame.TextAlign = ContentAlignment.MiddleCenter;
+
         pnlScene.Name = "pnlScene";
-        pnlScene.Location = new Point(226, 82);
-        pnlScene.Size = new Size(610, 459);
-        pnlScene.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
+        pnlScene.Dock = DockStyle.Fill;
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
         pnlScene.Paint += pnlScene_Paint;
         pnlScene.Resize += pnlScene_Resize;
-        Controls.Add(pnlScene);
 
         btnMinus.Name = "btnMinus";
         btnMinus.Location = new Point(762, 48);
@@ -357,6 +385,9 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).EndInit();
         ((System.ComponentModel.ISupportInitialize)numH).EndInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).EndInit();
+        tabGame.ResumeLayout(false);
+        tabScene.ResumeLayout(false);
+        tabsViewport.ResumeLayout(false);
         ResumeLayout(false);
         PerformLayout();
     }
@@ -377,6 +408,10 @@ partial class MainForm
     private Button btnDelete;
     private Label lblScene;
     private ComboBox cmbScene;
+    private TabControl tabsViewport;
+    private TabPage tabScene;
+    private TabPage tabGame;
+    private Label lblGame;
     private Panel pnlScene;
     private Button btnMinus;
     private Button btnPlus;

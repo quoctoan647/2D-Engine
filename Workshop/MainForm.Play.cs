@@ -8,6 +8,12 @@ public partial class MainForm
     private bool busy;
     private Process? game;
 
+    private void ShowPlayTargets()
+    {
+        if (doc is null) return;
+        lblGame.Text = $"F6   Play Scene     {doc.CurrentSceneId}\r\n\r\nF5   Play Project     {doc.Workspace.Settings.StartupScene}";
+    }
+
     private void CheckClosing(FormClosingEventArgs e)
     {
         if (!busy)
@@ -64,7 +70,8 @@ public partial class MainForm
     {
         busy = true;
         // Restore only controls that were enabled before the operation.
-        var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c is not Label).ToArray();
+        var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c != tabsViewport && c is not Label).ToArray();
+        pnlScene.Enabled = false;
         foreach (Control control in locked) control.Enabled = false;
         return locked;
     }
@@ -72,6 +79,7 @@ public partial class MainForm
     private void UnlockEditor(Control[] locked)
     {
         foreach (Control control in locked) control.Enabled = true;
+        pnlScene.Enabled = true;
         busy = false;
         output.SelectionStart = output.TextLength;
         output.ScrollToCaret();
@@ -133,12 +141,15 @@ public partial class MainForm
         var timer = Stopwatch.StartNew();
         try
         {
+            tabsViewport.SelectedTab = tabGame;
+            lblGame.Text = $"Preparing {projectName} / {sceneId}…";
             output.Text = $"Preparing Debug game in {root}...";
             var build = await PlayService.BuildForPlay(tool, doc, currentScene);
             output.Text = build.Log;
             using var child = Process.Start(build.StartInfo)
                 ?? throw new InvalidOperationException("Cannot start the game.");
             game = child;
+            lblGame.Text = $"{projectName} / {sceneId}\r\n\r\nRunning in a separate window   ·   PID {child.Id}";
             btnStop.Enabled = true;
             output.AppendText($"\r\n{action} — {projectName} / {sceneId}. Click Stop or close the game window.");
             await child.WaitForExitAsync();
@@ -153,6 +164,8 @@ public partial class MainForm
         {
             game = null;
             btnStop.Enabled = false;
+            ShowPlayTargets();
+            tabsViewport.SelectedTab = tabScene;
             UnlockEditor(locked);
         }
     }

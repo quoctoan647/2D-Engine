@@ -164,6 +164,8 @@ public partial class MainForm : Form
     {
         if (doc is null) return;
 
+        tabsViewport.SelectedTab = tabScene;
+        ShowPlayTargets();
         string? selectedId = doc.SelectedId;
         listEntities.DataSource = null;
         listEntities.DisplayMember = nameof(Entity2D.Name);

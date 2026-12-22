@@ -35,6 +35,10 @@ With Workshop focused, **Play Scene** (F6) launches the Debug player with
 Flight Deck. The game uses the scene's active camera, including any applied
 camera position edits. Zooming the editor view has no effect on that camera.
 
+**Scene** shows editable bounds. **Game** shows the launch targets and
+switches to the current play session while the game runs. Stop returns
+to Scene. You can inspect the authored scene during play with editing locked.
+
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
 - MainForm.View.cs draws static bounds. Use the same camera math for picking and rendering. TV3 replaces this helper with GraphicsViewport later.
 - **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.
