@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using Workshop;
 
@@ -41,6 +42,30 @@ try
     Require(log.Contains("Validated Engine2D"), log);
     Console.WriteLine("PASS TV4: Validate a sample in a path with spaces.");
 
+    bool checkPlay = args.Contains("--play-build");
+    var saved = new EditorSession(copy) { SelectedId = "ball" };
+    if (checkPlay)
+    {
+        saved.Move(new Vector2(480, 300));
+        var build = await PlayService.BuildForPlay(cli, saved);
+        Require(!saved.Dirty && new EditorSession(copy).Scene.Entities.Single(e => e.Id == "ball").Position.Y == 300,
+            "Play must save applied changes before building.");
+        string directory = Path.Combine(copy, "Build");
+        Require(build.StartInfo.WorkingDirectory == directory &&
+                build.StartInfo.FileName == Path.Combine(directory, "MyGame.exe"),
+            "Play must launch the game from its own Build folder.");
+        var published = new EditorSession(directory);
+        Require(published.Scene.Entities.Single(e => e.Id == "ball").Position.Y == 300,
+            "The published scene did not include the saved position.");
+        // Use the game's validation entry point without starting a GPU or opening a window.
+        build.StartInfo.ArgumentList.Add("--validate-content");
+        build.StartInfo.CreateNoWindow = true;
+        using var child = Process.Start(build.StartInfo) ?? throw new InvalidOperationException("Launch failed.");
+        await child.WaitForExitAsync();
+        Require(child.ExitCode == 0, "The built game failed its content check.");
+        Console.WriteLine("PASS TV4: Build and run the saved scene at Y = 300 in validation mode.");
+    }
+
     // Remove only the copy's texture. The tracked sample stays intact.
     File.Delete(Path.Combine(copy, "Assets", "Textures", "ball.png"));
     try
@@ -52,6 +77,20 @@ try
                                                ex.Message.Contains("Assets/Textures/ball.png"))
     {
         Console.WriteLine("PASS TV4: Report the missing image path and exit code.");
+    }
+    if (checkPlay)
+    {
+        try
+        {
+            await PlayService.BuildForPlay(cli, saved);
+            throw new InvalidOperationException("Play accepted an old build after a missing texture.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("Exit 1") &&
+                                                   ex.Message.Contains("Assets/Textures/ball.png"))
+        {
+            Require(File.Exists(Path.Combine(copy, "Build", "MyGame.exe")), "Expected the old build to remain.");
+            Console.WriteLine("PASS TV4: A failed publish cannot launch the previous game.");
+        }
     }
     return 0;
 }
