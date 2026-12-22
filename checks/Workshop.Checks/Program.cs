@@ -1,6 +1,33 @@
 using System.Diagnostics;
 using System.Numerics;
+using Engine2D.Core;
+using Engine2D.Runtime;
 using Workshop;
+
+if (args is ["--playback-child"])
+{
+    var scene = new Scene2D
+    {
+        Entities = [new Entity2D { Id = "counter", Script = new ScriptComponent { TypeId = "tick" } }]
+    };
+    using var player = new GameSession2D(scene, new Dictionary<string, Func<IGameScript>> { ["tick"] = () => new Tick() });
+    var controls = new EditorPlayback();
+    EditorPlayback.Reply("running");
+    int frames = 0;
+    while (controls.Poll())
+    {
+        controls.Update(player, player.FixedStepSeconds, new InputSnapshot());
+        if (++frames % 10 == 0) Console.WriteLine($"tick {player.RuntimeScene.Entities[0].Position.X}");
+        Thread.Sleep(5);
+    }
+    return 0;
+}
+
+if (args is ["--playback"])
+{
+    await CheckPlayback();
+    return 0;
+}
 
 string repo = Path.GetFullPath(args.Length == 0 ? "." : args[0]);
 string sample = Path.Combine(repo, "Samples", "BallLab");
@@ -197,4 +224,52 @@ static async Task CheckLaunchModes(string cli, EditorSession level)
 static void Require(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+static async Task CheckPlayback()
+{
+    var start = new ProcessStartInfo("dotnet") { UseShellExecute = false };
+    start.ArgumentList.Add(typeof(Tick).Assembly.Location);
+    start.ArgumentList.Add("--playback-child");
+    PlayService.ConfigurePlayback(start, IntPtr.Zero);
+    using var child = Process.Start(start) ?? throw new InvalidOperationException("Cannot start the IPC check.");
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+    async Task<string> Read(string prefix)
+    {
+        while (await child.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+            if (line.StartsWith(prefix, StringComparison.Ordinal)) return line[prefix.Length..];
+        throw new InvalidOperationException(await child.StandardError.ReadToEndAsync(timeout.Token));
+    }
+    try
+    {
+        await Read("ENGINE2D running");
+        await Read("tick ");
+        child.StandardInput.WriteLine("pause");
+        await Read("ENGINE2D paused");
+        int before = int.Parse(await Read("tick "));
+        Require(int.Parse(await Read("tick ")) == before, "Pause advanced the simulation.");
+        child.StandardInput.WriteLine("step");
+        await Read("ENGINE2D stepped");
+        Require(int.Parse(await Read("tick ")) == before + 1, "Step must advance exactly one tick.");
+        child.StandardInput.WriteLine("resume");
+        await Read("ENGINE2D running");
+        Require(int.Parse(await Read("tick ")) > before + 1, "Resume did not advance the simulation.");
+        child.StandardInput.WriteLine("stop");
+        await child.WaitForExitAsync(timeout.Token);
+        Require(child.ExitCode == 0, "The player did not exit normally.");
+        Console.WriteLine($"PASS T06.7: PID {child.Id} paused at {before}, stepped once, resumed and stopped.");
+    }
+    finally
+    {
+        if (!child.HasExited)
+        {
+            child.Kill();
+            await child.WaitForExitAsync();
+        }
+    }
+}
+
+internal sealed class Tick : IGameScript
+{
+    public void OnUpdate(GameContext context, float deltaTime) => context.Entity.Position += Vector2.UnitX;
 }

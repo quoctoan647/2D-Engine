@@ -59,6 +59,15 @@ public sealed class GameSession2D : IDisposable
         }
     }
 
+    /// <summary>Discard fractional wall time and advance the paused simulation by one fixed tick.</summary>
+    public void StepOnce(InputSnapshot input)
+    {
+        VerifyUsable();
+        ArgumentNullException.ThrowIfNull(input);
+        _accumulator = 0;
+        Advance(FixedStepSeconds, input);
+    }
+
     public void Advance(float elapsedSeconds, InputSnapshot input)
     {
         VerifyUsable();

@@ -22,6 +22,8 @@ public partial class MainForm : Form
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
+    private void btnPause_Click(object? sender, EventArgs e) => SendPlayback(paused ? "resume" : "pause");
+    private void btnStep_Click(object? sender, EventArgs e) => SendPlayback("step");
     private void MainForm_FormClosing(object? sender, FormClosingEventArgs e) => CheckClosing(e);
     private void pnlScene_Resize(object? sender, EventArgs e) => pnlScene.Invalidate();
     private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);

@@ -22,6 +22,9 @@ partial class MainForm
         btnPlay = new Button();
         btnPlayProject = new Button();
         btnStop = new Button();
+        btnPause = new Button();
+        btnStep = new Button();
+        lblRuntime = new Label();
         lblEntities = new Label();
         listEntities = new ListBox();
         btnAdd = new Button();
@@ -134,6 +137,24 @@ partial class MainForm
         btnStop.Click += btnStop_Click;
         Controls.Add(btnStop);
 
+        btnPause.Name = "btnPause";
+        btnPause.Location = new Point(606, 48);
+        btnPause.Size = new Size(82, 29);
+        btnPause.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnPause.Text = "Pause";
+        btnPause.Enabled = false;
+        btnPause.Click += btnPause_Click;
+        Controls.Add(btnPause);
+
+        btnStep.Name = "btnStep";
+        btnStep.Location = new Point(694, 48);
+        btnStep.Size = new Size(62, 29);
+        btnStep.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnStep.Text = "Step";
+        btnStep.Enabled = false;
+        btnStep.Click += btnStep_Click;
+        Controls.Add(btnStep);
+
         lblEntities.Name = "lblEntities";
         lblEntities.Location = new Point(12, 55);
         lblEntities.Size = new Size(200, 23);
@@ -180,7 +201,7 @@ partial class MainForm
 
         cmbScene.Name = "cmbScene";
         cmbScene.Location = new Point(276, 51);
-        cmbScene.Size = new Size(474, 23);
+        cmbScene.Size = new Size(322, 23);
         cmbScene.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         cmbScene.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbScene.Enabled = false;
@@ -205,6 +226,15 @@ partial class MainForm
         tabGame.BackColor = Color.FromArgb(18, 22, 30);
         tabGame.Controls.Add(pnlGame);
         tabGame.Controls.Add(lblGame);
+        tabGame.Controls.Add(lblRuntime);
+
+        lblRuntime.Name = "lblRuntime";
+        lblRuntime.Dock = DockStyle.Bottom;
+        lblRuntime.Height = 28;
+        lblRuntime.TextAlign = ContentAlignment.MiddleCenter;
+        lblRuntime.AutoEllipsis = true;
+        lblRuntime.ForeColor = Color.WhiteSmoke;
+        lblRuntime.Visible = false;
 
         pnlGame.Name = "pnlGame";
         pnlGame.Dock = DockStyle.Fill;
@@ -415,6 +445,9 @@ partial class MainForm
     private Button btnPlay;
     private Button btnPlayProject;
     private Button btnStop;
+    private Button btnPause;
+    private Button btnStep;
+    private Label lblRuntime;
     private Label lblEntities;
     private ListBox listEntities;
     private Button btnAdd;

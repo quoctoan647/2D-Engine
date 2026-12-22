@@ -7,6 +7,8 @@ public partial class MainForm
     private string? cli;
     private bool busy;
     private Process? game;
+    private bool paused;
+    private bool playerReady;
 
     private void ShowPlayTargets()
     {
@@ -27,14 +29,52 @@ public partial class MainForm
             : "\r\nStop the game before closing Workshop.");
     }
 
+    private void SendPlayback(string command)
+    {
+        if (game is null || game.HasExited) return;
+        try
+        {
+            if (command == "step") tabsViewport.SelectedTab = tabGame;
+            btnPause.Enabled = btnStep.Enabled = false;
+            game.StandardInput.WriteLine(command);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            output.AppendText($"\r\nPlayer command failed: {ex.Message}");
+        }
+    }
+
+    private async Task ReadPlayerAsync(StreamReader stream, bool errors)
+    {
+        while (await stream.ReadLineAsync() is { } line)
+        {
+            if (!errors && line is "ENGINE2D paused" or "ENGINE2D running" or "ENGINE2D stepped")
+            {
+                playerReady = true;
+                paused = line != "ENGINE2D running";
+                btnPause.Text = paused ? "Resume" : "Pause";
+                btnPause.Enabled = true;
+                btnStep.Enabled = paused;
+                tabGame.Text = paused ? "Game (paused)" : "Game";
+            }
+            else if (!errors && line.StartsWith("ENGINE2D status ", StringComparison.Ordinal))
+            {
+                lblRuntime.Text = line["ENGINE2D status ".Length..];
+                lblRuntime.Visible = lblRuntime.Text.Length > 0;
+                continue;
+            }
+            output.AppendText($"\r\n{line}");
+        }
+    }
+
     private void StopGame()
     {
         if (game is null || game.HasExited) return;
         try
         {
-            if (game.StartInfo.RedirectStandardInput)
+            if (playerReady || !chkExternal.Checked)
             {
-                game.StandardInput.WriteLine("stop");
+                SendPlayback("stop");
                 output.AppendText("\r\nRequested game shutdown.");
                 return;
             }
@@ -155,17 +195,16 @@ public partial class MainForm
             if (!chkExternal.Checked)
             {
                 pnlGame.Visible = true;
-                build.StartInfo.Environment["ENGINE2D_HOST"] = $"{Environment.ProcessId}:{pnlGame.Handle.ToInt64()}";
-                build.StartInfo.RedirectStandardInput = true;
-                build.StartInfo.CreateNoWindow = true;
             }
+            PlayService.ConfigurePlayback(build.StartInfo, chkExternal.Checked ? IntPtr.Zero : pnlGame.Handle);
             using var child = Process.Start(build.StartInfo)
                 ?? throw new InvalidOperationException("Cannot start the game.");
             game = child;
             lblGame.Text = $"{projectName} / {sceneId}\r\n\r\nRunning in a separate window   ·   PID {child.Id}";
             btnStop.Enabled = true;
             output.AppendText($"\r\n{action} — {projectName} / {sceneId}. Click Stop to exit.");
-            await child.WaitForExitAsync();
+            await Task.WhenAll(child.WaitForExitAsync(), ReadPlayerAsync(child.StandardOutput, false),
+                ReadPlayerAsync(child.StandardError, true));
             output.AppendText($"\r\nGame exited with code {child.ExitCode}.");
         }
         catch (Exception ex)
@@ -176,6 +215,11 @@ public partial class MainForm
         finally
         {
             game = null;
+            paused = playerReady = false;
+            btnPause.Enabled = btnStep.Enabled = false;
+            btnPause.Text = "Pause";
+            tabGame.Text = "Game";
+            lblRuntime.Visible = false;
             pnlGame.Visible = false;
             btnStop.Enabled = false;
             ShowPlayTargets();

@@ -4,6 +4,17 @@ namespace Workshop;
 
 internal static class PlayService
 {
+    public static void ConfigurePlayback(ProcessStartInfo start, IntPtr host)
+    {
+        if (host != IntPtr.Zero)
+            start.Environment["ENGINE2D_HOST"] = $"{Environment.ProcessId}:{host.ToInt64()}";
+        start.Environment["ENGINE2D_PLAYBACK"] = "1";
+        start.RedirectStandardInput = true;
+        start.RedirectStandardOutput = true;
+        start.RedirectStandardError = true;
+        start.CreateNoWindow = true;
+    }
+
     public static async Task<(ProcessStartInfo StartInfo, string Log)> BuildForPlay(
         string cli, EditorSession session, bool currentScene = false)
     {

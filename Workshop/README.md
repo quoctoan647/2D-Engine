@@ -45,6 +45,22 @@ same camera scale to rendering and pointer input. Selecting Scene suspends
 the hidden player. Select **External window** before Play for standalone use.
 The Release export opens its own window.
 
+**Pause** waits for the player to acknowledge the command. **Step** advances
+one fixed simulation tick while paused. **Resume** continues normally.
+Click the game to restore keyboard focus after using the toolbar.
+The editor owns the process and sends commands through its redirected input.
+The player replies on standard output after applying each command on the
+simulation thread. Closing the input pipe ends the session. Stop discards
+runtime changes and preserves the editor's selection.
+
+The split between authoring data and play state follows Ember Studio's
+`EditorViewModel.Play` and `GameSession.CreateForPlay`. The host and control
+flow adapt the separate player approach described in
+[the Play Mode design notes](https://github.com/trungdangtapcode/2d-engine/issues/27).
+The WinForms panel supplies the parent handle at
+[window creation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createwindowexw).
+No WPF or Stride dependency is required.
+
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
 - MainForm.View.cs draws static bounds. Use the same camera math for picking and rendering. TV3 replaces this helper with GraphicsViewport later.
 - **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.

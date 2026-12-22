@@ -162,7 +162,7 @@ public static class Engine2DGame
             workspace.Settings.Window.Width, workspace.Settings.Window.Height, workspace.Settings.Window.CloseOnEscape,
             GameWindow.ReadHost());
         window.FitHost();
-        Task<string?>? control = window.Embedded ? Task.Run(Console.ReadLine) : null;
+        var control = Environment.GetEnvironmentVariable("ENGINE2D_PLAYBACK") == "1" ? new EditorPlayback() : null;
         (int Width, int Height) size = window.ClientSize;
         using var viewport = new GraphicsViewport(window.Handle, backend, size.Width, size.Height)
         {
@@ -176,13 +176,14 @@ public static class Engine2DGame
         {
             RenderFrame();
             window.Show();
+            if (control != null) EditorPlayback.Reply("running");
             var timer = Stopwatch.StartNew();
             long previousTimestamp = timer.ElapsedTicks;
             while (true)
             {
                 pointerInput.BeginFrame();
                 if (!window.PumpEvents()) break;
-                if (control is { IsCompleted: true }) break;
+                if (control?.Poll() == false) break;
                 window.FitHost();
                 long timestamp = timer.ElapsedTicks;
                 float elapsed = (float)Math.Clamp((timestamp - previousTimestamp) / (double)Stopwatch.Frequency, 0, 0.25);
@@ -201,7 +202,11 @@ public static class Engine2DGame
 
                 PointerSnapshot2D pointer = pointerInput.Capture(PlayerCamera());
                 InputSnapshot input = CaptureInput(window, pointer);
-                try { session.Advance(elapsed, input); }
+                try
+                {
+                    if (control is null) session.Advance(elapsed, input);
+                    else control.Update(session, elapsed, input);
+                }
                 finally { window.ClearKeyTransitions(); }
                 RenderFrame();
                 long remainingTicks = Stopwatch.Frequency / 60 - (timer.ElapsedTicks - timestamp);
@@ -232,6 +237,8 @@ public static class Engine2DGame
                 window.SetTitle(string.IsNullOrWhiteSpace(status)
                     ? workspace.Settings.Window.Title
                     : $"{workspace.Settings.Window.Title} - {status}");
+                if (control != null && window.Embedded)
+                    EditorPlayback.Reply($"status {status?.ReplaceLineEndings(" ")}");
                 displayedStatus = status;
             }
             GraphicsCamera2D camera = PlayerCamera();
