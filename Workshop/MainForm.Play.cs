@@ -36,15 +36,25 @@ public partial class MainForm
             MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
 
         busy = true;
+        string projectName = doc.Workspace.Settings.Name;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         btnOpen.Enabled = btnValidate.Enabled = false;
         output.Text = $"Validating {root}...";
         try
         {
-            output.Text = await PlayService.RunCli(cli, root, "validate");
+            //output.Text = await PlayService.RunCli(cli, root, "validate");
+            string log = await PlayService.RunCli(cli, root, "validate");
+            timer.Stop();
+            output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
+                $"Status: PASS\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
+
         }
         catch (Exception ex)
         {
-            output.Text = ex.Message;
+            //output.Text = ex.Message;
+            timer.Stop();
+            output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
+                $"Status: FAIL\r\nValidation time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         finally
         {
