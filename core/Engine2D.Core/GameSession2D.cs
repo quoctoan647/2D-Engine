@@ -26,6 +26,7 @@ public sealed class GameSession2D : IDisposable
     private bool _disposed;
 
     public Scene2D RuntimeScene { get; private set; }
+    public string? StatusText { get; private set; }
     public float FixedStepSeconds => _authoredScene.Physics.FixedStepSeconds;
     public Func<string, Scene2D>? SceneLoader { private get; init; }
     public double DroppedTimeSeconds { get; private set; }
@@ -153,6 +154,7 @@ public sealed class GameSession2D : IDisposable
         }
         _physics.Dispose();
         _nextSceneId = null;
+        StatusText = null;
         if (nextScene is not null) _authoredScene = nextScene.DeepClone();
         RuntimeScene = _authoredScene.DeepClone();
         _physics = CreatePhysics(RuntimeScene);
@@ -353,6 +355,11 @@ public sealed class GameSession2D : IDisposable
         entity.RotationRadians = rotationRadians;
         _physics.SetTransform(id, position, rotationRadians);
     }
+    internal void SetStatusText(string? text)
+    {
+        VerifyUsable();
+        StatusText = string.IsNullOrWhiteSpace(text) ? null : text.ReplaceLineEndings(" ");
+    }
     internal void RequestReset() => _resetRequested = true;
     internal void RequestScene(string sceneId)
     {
@@ -452,6 +459,8 @@ public class SceneContext
         return entity;
     }
     public void DestroyEntity(string id) => _session.DestroyEntity(id);
+    /// <summary>Show a single line until replaced, cleared with null, or the scene restarts or changes.</summary>
+    public void SetStatusText(string? text) => _session.SetStatusText(text);
     /// <summary>Restarts from the authored scene after the current script-update phase finishes.</summary>
     public void RequestRestart() => _session.RequestReset();
     /// <summary>Loads a project scene by manifest ID after script updates. The first scene request wins over restarts.</summary>

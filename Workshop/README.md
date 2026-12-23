@@ -53,6 +53,18 @@ Use **Add Component** or the first checkbox on each tab. To remove a component, 
 4. Choose **Add Component → Box collider**. In Physics, choose **Static**, check **Is Trigger** and keep **Match sprite size** checked.
 5. Click **Apply**, then **Save**. Reopen the scene and check the green area. A trigger reports overlap without blocking the ball. The win rule belongs to the game script.
 
+### Win and restart Ball Lab (T12)
+
+In `Samples/BallLab`, select **Goal** and check that **Entity Script** shows
+`Goal (lab.goal)`. To reconnect it, choose that script, click **Add Script**
+and **Save**. Leave **Bouncing Ball** bound to `lab.ball`.
+
+Press **Play Scene**. Steer into the green area with **D**. The Game tab shows
+**You win! Press R**. Press **R** to restart and clear the message.
+For a second check, move Goal to X = 180, Apply and Save. The old position
+on the right should stay silent. Steer left with **A** to win. **Build**
+exports the same behavior with the message in the standalone window title.
+
 ## Scene hierarchy (T20)
 
 Open a fresh Ball Lab. The scene node is the top of the tree. Old scenes start with every entity directly under it.

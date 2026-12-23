@@ -49,7 +49,8 @@
       "position": { "x": 800, "y": 440 }, "size": { "x": 100, "y": 88 },
       "sprite": { "assetPath": "", "tint": { "x": 0.1, "y": 0.8, "z": 0.4, "w": 0.65 }, "layer": 1 },
       "rigidbody": { "bodyType": "static" },
-      "boxCollider": { "isTrigger": true }
+      "boxCollider": { "isTrigger": true },
+      "script": { "typeId": "lab.goal", "properties": {} }
     }
   ]
 }
