@@ -78,6 +78,10 @@ partial class MainForm
         lblOffset = new Label();
         numOffsetX = new NumericUpDown();
         numOffsetY = new NumericUpDown();
+        colliderRows = new FlowLayoutPanel();
+        boxFields = new Panel();
+        circleFields = new Panel();
+        materialFields = new Panel();
         chkAutoBox = new CheckBox();
         lblBox = new Label();
         numBoxX = new NumericUpDown();
@@ -160,6 +164,10 @@ partial class MainForm
         tabTransform.SuspendLayout();
         tabSprite.SuspendLayout();
         tabPhysics.SuspendLayout();
+        colliderRows.SuspendLayout();
+        boxFields.SuspendLayout();
+        circleFields.SuspendLayout();
+        materialFields.SuspendLayout();
         tabCamera.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numX).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numY).BeginInit();
@@ -982,96 +990,119 @@ partial class MainForm
         numOffsetY.Increment = 0.1M;
         tabPhysics.Controls.Add(numOffsetY);
 
+        colliderRows.Name = "colliderRows";
+        colliderRows.Location = new Point(0, 275);
+        colliderRows.AutoSize = true;
+        colliderRows.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        colliderRows.FlowDirection = FlowDirection.TopDown;
+        colliderRows.WrapContents = false;
+        tabPhysics.Controls.Add(colliderRows);
+
+        boxFields.Name = "boxFields";
+        boxFields.Margin = Padding.Empty;
+        boxFields.Size = new Size(204, 60);
+        colliderRows.Controls.Add(boxFields);
+
+        circleFields.Name = "circleFields";
+        circleFields.Margin = Padding.Empty;
+        circleFields.Size = new Size(204, 31);
+        colliderRows.Controls.Add(circleFields);
+
+        materialFields.Name = "materialFields";
+        materialFields.Margin = Padding.Empty;
+        materialFields.Size = new Size(204, 90);
+        colliderRows.Controls.Add(materialFields);
+
         chkAutoBox.Name = "chkAutoBox";
-        chkAutoBox.Location = new Point(6, 275);
+        chkAutoBox.Location = new Point(6, 0);
         chkAutoBox.Size = new Size(198, 23);
         chkAutoBox.Text = "Match sprite size";
         chkAutoBox.CheckedChanged += Component_CheckedChanged;
-        tabPhysics.Controls.Add(chkAutoBox);
+        boxFields.Controls.Add(chkAutoBox);
 
         lblBox.Name = "lblBox";
-        lblBox.Location = new Point(6, 307);
+        lblBox.Location = new Point(6, 32);
         lblBox.Size = new Size(60, 22);
         lblBox.Text = "Size";
-        tabPhysics.Controls.Add(lblBox);
+        boxFields.Controls.Add(lblBox);
 
         numBoxX.Name = "numBoxX";
-        numBoxX.Location = new Point(68, 303);
+        numBoxX.Location = new Point(68, 28);
         numBoxX.Size = new Size(66, 24);
         numBoxX.DecimalPlaces = 3;
         numBoxX.Maximum = 100000M;
         numBoxX.Minimum = 0.001M;
         numBoxX.Increment = 0.1M;
-        tabPhysics.Controls.Add(numBoxX);
+        boxFields.Controls.Add(numBoxX);
 
         numBoxY.Name = "numBoxY";
-        numBoxY.Location = new Point(137, 303);
+        numBoxY.Location = new Point(137, 28);
         numBoxY.Size = new Size(66, 24);
         numBoxY.DecimalPlaces = 3;
         numBoxY.Maximum = 100000M;
         numBoxY.Minimum = 0.001M;
         numBoxY.Increment = 0.1M;
-        tabPhysics.Controls.Add(numBoxY);
+        boxFields.Controls.Add(numBoxY);
 
         lblRadius.Name = "lblRadius";
-        lblRadius.Location = new Point(6, 279);
+        lblRadius.Location = new Point(6, 4);
         lblRadius.Size = new Size(87, 22);
         lblRadius.Text = "Radius";
-        tabPhysics.Controls.Add(lblRadius);
+        circleFields.Controls.Add(lblRadius);
 
         numRadius.Name = "numRadius";
-        numRadius.Location = new Point(95, 275);
+        numRadius.Location = new Point(95, 0);
         numRadius.Size = new Size(108, 24);
         numRadius.DecimalPlaces = 3;
         numRadius.Maximum = 100000M;
         numRadius.Minimum = 0.001M;
         numRadius.Increment = 0.1M;
-        tabPhysics.Controls.Add(numRadius);
+        circleFields.Controls.Add(numRadius);
 
         lblDensity.Name = "lblDensity";
-        lblDensity.Location = new Point(6, 339);
+        lblDensity.Location = new Point(6, 4);
         lblDensity.Size = new Size(87, 22);
         lblDensity.Text = "Density";
-        tabPhysics.Controls.Add(lblDensity);
+        materialFields.Controls.Add(lblDensity);
 
         numDensity.Name = "numDensity";
-        numDensity.Location = new Point(95, 335);
+        numDensity.Location = new Point(95, 0);
         numDensity.Size = new Size(108, 24);
         numDensity.DecimalPlaces = 3;
         numDensity.Maximum = 100000M;
         numDensity.Minimum = 0M;
         numDensity.Increment = 0.1M;
-        tabPhysics.Controls.Add(numDensity);
+        materialFields.Controls.Add(numDensity);
 
         lblFriction.Name = "lblFriction";
-        lblFriction.Location = new Point(6, 370);
+        lblFriction.Location = new Point(6, 35);
         lblFriction.Size = new Size(87, 22);
         lblFriction.Text = "Friction";
-        tabPhysics.Controls.Add(lblFriction);
+        materialFields.Controls.Add(lblFriction);
 
         numFriction.Name = "numFriction";
-        numFriction.Location = new Point(95, 366);
+        numFriction.Location = new Point(95, 31);
         numFriction.Size = new Size(108, 24);
         numFriction.DecimalPlaces = 3;
         numFriction.Maximum = 100000M;
         numFriction.Minimum = 0M;
         numFriction.Increment = 0.1M;
-        tabPhysics.Controls.Add(numFriction);
+        materialFields.Controls.Add(numFriction);
 
         lblBounce.Name = "lblBounce";
-        lblBounce.Location = new Point(6, 401);
+        lblBounce.Location = new Point(6, 66);
         lblBounce.Size = new Size(87, 22);
         lblBounce.Text = "Restitution";
-        tabPhysics.Controls.Add(lblBounce);
+        materialFields.Controls.Add(lblBounce);
 
         numBounce.Name = "numBounce";
-        numBounce.Location = new Point(95, 397);
+        numBounce.Location = new Point(95, 62);
         numBounce.Size = new Size(108, 24);
         numBounce.DecimalPlaces = 3;
         numBounce.Maximum = 1M;
         numBounce.Minimum = 0M;
         numBounce.Increment = 0.05M;
-        tabPhysics.Controls.Add(numBounce);
+        materialFields.Controls.Add(numBounce);
 
         chkCamera.Name = "chkCamera";
         chkCamera.Location = new Point(6, 6);
@@ -1285,7 +1316,12 @@ partial class MainForm
         Deactivate += MainForm_Deactivate;
         FormClosed += MainForm_FormClosed;
         tabCamera.ResumeLayout(false);
+        materialFields.ResumeLayout(false);
+        circleFields.ResumeLayout(false);
+        boxFields.ResumeLayout(false);
+        colliderRows.ResumeLayout(false);
         tabPhysics.ResumeLayout(false);
+        tabPhysics.PerformLayout();
         tabSprite.ResumeLayout(false);
         tabTransform.ResumeLayout(false);
         tabsInspector.ResumeLayout(false);
@@ -1381,6 +1417,10 @@ partial class MainForm
     private Label lblOffset;
     private NumericUpDown numOffsetX;
     private NumericUpDown numOffsetY;
+    private FlowLayoutPanel colliderRows;
+    private Panel boxFields;
+    private Panel circleFields;
+    private Panel materialFields;
     private CheckBox chkAutoBox;
     private Label lblBox;
     private NumericUpDown numBoxX;
