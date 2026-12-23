@@ -147,6 +147,15 @@ partial class MainForm
         txtName = new TextBox();
         lblOutput = new Label();
         output = new TextBox();
+        lblScripts = new Label();
+        btnCreateScript = new Button();
+        btnRefreshScripts = new Button();
+        listScripts = new ListBox();
+        lblBinding = new Label();
+        cmbScript = new ComboBox();
+        btnAttachScript = new Button();
+        btnEditScript = new Button();
+        btnRemoveScript = new Button();
         tabsInspector.SuspendLayout();
         tabTransform.SuspendLayout();
         tabSprite.SuspendLayout();
@@ -1161,23 +1170,109 @@ partial class MainForm
         btnApply.Enabled = false;
         Controls.Add(btnApply);
 
+        lblScripts.Name = "lblScripts";
+        lblScripts.Location = new Point(12, 555);
+        lblScripts.Size = new Size(65, 22);
+        lblScripts.Text = "Scripts";
+        lblScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        Controls.Add(lblScripts);
+
+        btnCreateScript.Name = "btnCreateScript";
+        btnCreateScript.Location = new Point(80, 547);
+        btnCreateScript.Size = new Size(108, 27);
+        btnCreateScript.Text = "Create Script...";
+        btnCreateScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnCreateScript.Enabled = false;
+        btnCreateScript.Click += btnCreateScript_Click;
+        Controls.Add(btnCreateScript);
+
+        btnRefreshScripts.Name = "btnRefreshScripts";
+        btnRefreshScripts.Location = new Point(192, 547);
+        btnRefreshScripts.Size = new Size(70, 27);
+        btnRefreshScripts.Text = "Refresh";
+        btnRefreshScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnRefreshScripts.Enabled = false;
+        btnRefreshScripts.Click += btnRefreshScripts_Click;
+        Controls.Add(btnRefreshScripts);
+
+        listScripts.Name = "listScripts";
+        listScripts.AccessibleName = "Script files";
+        listScripts.Location = new Point(12, 578);
+        listScripts.Size = new Size(250, 110);
+        listScripts.IntegralHeight = false;
+        listScripts.HorizontalScrollbar = true;
+        listScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        listScripts.Enabled = false;
+        listScripts.MouseDoubleClick += listScripts_MouseDoubleClick;
+        listScripts.KeyDown += listScripts_KeyDown;
+        cameraHelp.SetToolTip(listScripts, "Double-click a file or press Enter to open it in Visual Studio.");
+        Controls.Add(listScripts);
+
         lblOutput.Name = "lblOutput";
-        lblOutput.Location = new Point(12, 552);
-        lblOutput.Size = new Size(180, 22);
+        lblOutput.Location = new Point(275, 555);
+        lblOutput.Size = new Size(550, 22);
         lblOutput.Text = "Output";
         lblOutput.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         Controls.Add(lblOutput);
 
         output.Name = "output";
-        output.Location = new Point(12, 578);
-        output.Size = new Size(1076, 110);
+        output.Location = new Point(275, 578);
+        output.Size = new Size(561, 110);
         output.Text = "Open a game folder containing project.engine2d.json.";
         output.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         output.Multiline = true;
         output.ReadOnly = true;
         output.ScrollBars = ScrollBars.Vertical;
         output.BackColor = SystemColors.Window;
+        output.MouseDoubleClick += output_MouseDoubleClick;
+        cameraHelp.SetToolTip(output, "Double-click a C# error or warning to open the source line in Visual Studio.");
         Controls.Add(output);
+
+        lblBinding.Name = "lblBinding";
+        lblBinding.Text = "Script";
+        lblBinding.AutoEllipsis = true;
+        lblBinding.Location = new Point(850, 555);
+        lblBinding.Size = new Size(238, 22);
+        lblBinding.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        Controls.Add(lblBinding);
+
+        cmbScript.Name = "cmbScript";
+        cmbScript.AccessibleName = "Available scripts for this selection";
+        cmbScript.Location = new Point(850, 578);
+        cmbScript.Size = new Size(238, 25);
+        cmbScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        cmbScript.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbScript.DropDownWidth = 365;
+        cmbScript.Enabled = false;
+        cmbScript.SelectedIndexChanged += cmbScript_SelectedIndexChanged;
+        Controls.Add(cmbScript);
+
+        btnAttachScript.Name = "btnAttachScript";
+        btnAttachScript.Text = "Add Script";
+        btnAttachScript.Location = new Point(850, 612);
+        btnAttachScript.Size = new Size(238, 31);
+        btnAttachScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        btnAttachScript.Enabled = false;
+        btnAttachScript.Click += btnAttachScript_Click;
+        Controls.Add(btnAttachScript);
+
+        btnEditScript.Name = "btnEditScript";
+        btnEditScript.Text = "Edit Script";
+        btnEditScript.Location = new Point(850, 650);
+        btnEditScript.Size = new Size(109, 31);
+        btnEditScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        btnEditScript.Enabled = false;
+        btnEditScript.Click += btnEditScript_Click;
+        Controls.Add(btnEditScript);
+
+        btnRemoveScript.Name = "btnRemoveScript";
+        btnRemoveScript.Text = "Remove Script";
+        btnRemoveScript.Location = new Point(965, 650);
+        btnRemoveScript.Size = new Size(123, 31);
+        btnRemoveScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        btnRemoveScript.Enabled = false;
+        btnRemoveScript.Click += btnRemoveScript_Click;
+        Controls.Add(btnRemoveScript);
 
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
@@ -1360,4 +1455,13 @@ partial class MainForm
     private TextBox txtName;
     private Label lblOutput;
     private TextBox output;
+    private Label lblScripts;
+    private Button btnCreateScript;
+    private Button btnRefreshScripts;
+    private ListBox listScripts;
+    private Label lblBinding;
+    private ComboBox cmbScript;
+    private Button btnAttachScript;
+    private Button btnEditScript;
+    private Button btnRemoveScript;
 }

@@ -5,9 +5,28 @@
 1. Clone https://github.com/trungdangtapcode/2d-engine.git on Windows x64. The default branch **main** includes Workshop and Ball Lab. Use Visual Studio Community 2026 with **.NET desktop development** and the SDK in [global.json](../global.json).
 2. Open **2D-Engine.sln**, press Ctrl+Alt+L, then right-click **Workshop → Set as Startup Project**.
 3. Press **F5**. Visual Studio builds the project and opens the editor. No scripts are required.
-4. Click **Open...** and choose **Samples/BallLab**. On a fresh copy, expect five entities and a stationary basketball between two walls above the floor. Select **Bouncing Ball** in Hierarchy. Check the gold outline, X 480, Y 150, width and height 56, and radius 28.
+4. Click **Open...** and choose **Samples/BallLab**. On a fresh copy, expect six entities, including a green Goal and a stationary basketball. Select **Bouncing Ball** in Hierarchy. Check the gold outline, X 480, Y 150, width and height 56, and radius 28.
 5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
 6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
+
+## Scene and entity scripts (T18)
+
+Use a copy of Ball Lab under `Practice/Ball Lab T18` to keep the sample project reference at the same depth. Only open trusted game projects in Visual Studio.
+
+| Select in Hierarchy | Inspector | Example |
+| --- | --- | --- |
+| **Main**, the scene root | Scene Script · `ISceneScript` | Set up a round with `OnEnter`. Use `OnUpdate` for the timer and `OnExit` for cleanup. |
+| **Bouncing Ball**, **Main Camera** or another entity | Entity Script · `IGameScript` | **Edit Script** on Bouncing Ball opens `Scripts/BallController.cs` in the game's `MyGame.csproj`. |
+
+1. Select **Main → Create Script...**. Keep **Scene**, enter class **RoundTimer** and ID **round.timer**, then press **Create**. This writes `Scripts/RoundTimer.cs` and opens it in Visual Studio. The game stays outside the engine solution.
+2. Put `System.Console.WriteLine("Round started");` inside `OnEnter`. Save the source in Visual Studio with **Ctrl+S**.
+3. In Workshop, select **RoundTimer (round.timer) → Add Script → Save**. Reopen the project and click **Main** to check the binding. **Play Scene** compiles the game. Look for the message in Output.
+4. Select **Floor**, create an **Entity** script and attach it the same way. The picker filters scripts by the selection. **Remove Script** leaves the file on disk. Undo restores the binding and its saved properties.
+5. To test navigation, temporarily add `#error T18_check` at the top of a script, save and click **Play Scene**. Double-click the CS1029 line in Output. Remove the directive, save and retry.
+
+**Refresh** rescans `Scripts/` and its subfolders. Double-click a file in Scripts to edit it, including helper files. Discovery reads C# syntax without compiling the game. Use a literal `[GameScript("id")]` on a public concrete class directly implementing the appropriate interface with a public parameterless constructor. Duplicate IDs are excluded. A missing binding stays in the scene until you explicitly remove or replace it.
+
+**Save** writes the current scene's JSON. The root stores `script` for the scene, and each entity can store its own `script`. The stable ID connects the binding to its class. Editing existing exported values in the Inspector is tracked separately in #45. See the [runtime lifecycle](../core/ENGINE2D.md#one-script-for-a-scene).
 
 ## Inspector and components (T24)
 
