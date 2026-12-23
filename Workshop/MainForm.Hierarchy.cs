@@ -100,6 +100,7 @@ public partial class MainForm
     private void ShowTransform()
     {
         ShowCenter();
+        ShowFollowOffset();
         var item = doc?.Selected;
         numAngle.Enabled = numScale.Enabled = item != null;
         ShowValue(numAngle, item == null ? null :

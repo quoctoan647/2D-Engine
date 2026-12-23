@@ -74,6 +74,32 @@ public sealed partial class Scene2D
                     return $"{current.Name}: a camera cannot follow its own descendant.";
             }
         }
+        // A camera may depend on another camera through a mix of follow and parent links.
+        // Remove independent nodes first so long follow chains cannot overflow the stack.
+        if (index.Values.Any(e => e.Camera?.FollowEntityId is { Length: > 0 }))
+        {
+            var remaining = new Dictionary<Entity2D, int>();
+            var dependents = new Dictionary<Entity2D, List<Entity2D>>();
+            var ready = new Queue<Entity2D>();
+            foreach (var item in index.Values)
+            {
+                int count = 0;
+                foreach (var id in new[] { item.ParentId, item.Camera?.FollowEntityId })
+                {
+                    if (string.IsNullOrEmpty(id) || !index.TryGetValue(id, out var target)) continue;
+                    if (!dependents.TryGetValue(target, out var list)) dependents[target] = list = [];
+                    list.Add(item);
+                    count++;
+                }
+                remaining[item] = count;
+                if (count == 0) ready.Enqueue(item);
+            }
+            while (ready.TryDequeue(out var next))
+                if (dependents.TryGetValue(next, out var children))
+                    foreach (var child in children)
+                        if (--remaining[child] == 0) ready.Enqueue(child);
+            if (remaining.Values.Any(n => n > 0)) return "Camera follow cycle. Choose another target.";
+        }
         foreach (var item in index.Values)
             item.Attach(item.ParentId is { } id ? index[id] : null);
         return null;

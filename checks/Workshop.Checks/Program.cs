@@ -43,6 +43,7 @@ try
 
     CheckEntityEdits(sample);
     CheckPngImport(sample, Path.Combine(repo, "tutorial", "assets", "basketball.png"), copy);
+    ComponentChecks.Run(sample, copy);
     CheckHierarchy(sample);
     CheckScenePreview(sample);
     CheckSpritePicking(sample);

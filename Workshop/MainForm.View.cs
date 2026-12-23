@@ -209,6 +209,7 @@ public partial class MainForm
     private void RefreshPosition()
     {
         ShowCenter();
+        ShowFollowOffset();
         RefreshPreview();
     }
 
