@@ -1,6 +1,7 @@
 using System.Numerics;
 using Engine2D.Core;
 using Engine2D.Graphics;
+using Engine2D.Runtime;
 
 namespace Workshop;
 
@@ -11,6 +12,14 @@ internal static class Preview
         float scale = MathF.Min(width / scene.Size.X, height / scene.Size.Y);
         return new(scene.Size / 2, scale * zoom);
     }
+
+    public static Entity2D? Pick(Scene2D scene, Vector2 world) =>
+        SceneSprites.InDrawOrder(scene).LastOrDefault(item =>
+        {
+            // Undo the sprite rotation before comparing with its local rectangle.
+            var local = Vector2.Transform(world - item.Position, Matrix3x2.CreateRotation(-item.RotationRadians));
+            return MathF.Abs(local.X) <= item.Size.X / 2 && MathF.Abs(local.Y) <= item.Size.Y / 2;
+        });
 
     public static SpriteDraw[] Outline(Entity2D item, TextureHandle white, float scale)
     {
