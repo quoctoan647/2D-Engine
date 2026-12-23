@@ -34,6 +34,12 @@ partial class MainForm
         cmbScene = new ComboBox();
         tabsViewport = new TabControl();
         tabScene = new TabPage();
+        cameraBar = new TableLayoutPanel();
+        cmbView = new ComboBox();
+        chkLockCamera = new CheckBox();
+        btnAlignCamera = new Button();
+        components = new System.ComponentModel.Container();
+        cameraHelp = new ToolTip(components);
         tabGame = new TabPage();
         pnlGame = new Panel();
         chkExternal = new CheckBox();
@@ -56,6 +62,10 @@ partial class MainForm
         numH = new NumericUpDown();
         lblRadius = new Label();
         numRadius = new NumericUpDown();
+        lblCameraZoom = new Label();
+        numCameraZoom = new NumericUpDown();
+        lblCameraPreview = new Label();
+        pnlCameraPreview = new Panel();
         btnApply = new Button();
         btnImport = new Button();
         lblOutput = new Label();
@@ -65,6 +75,7 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numCameraZoom).BeginInit();
         tabsViewport.SuspendLayout();
         tabScene.SuspendLayout();
         tabGame.SuspendLayout();
@@ -227,6 +238,46 @@ partial class MainForm
         tabScene.Name = "tabScene";
         tabScene.Text = "Scene";
         tabScene.Controls.Add(pnlScene);
+        tabScene.Controls.Add(cameraBar);
+
+        cameraBar.Name = "cameraBar";
+        cameraBar.Dock = DockStyle.Top;
+        cameraBar.Size = new Size(602, 34);
+        cameraBar.ColumnCount = 3;
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        cameraBar.RowCount = 1;
+        cameraBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        cameraBar.Controls.Add(cmbView, 0, 0);
+        cameraBar.Controls.Add(chkLockCamera, 1, 0);
+        cameraBar.Controls.Add(btnAlignCamera, 2, 0);
+
+        cmbView.Name = "cmbView";
+        cmbView.AccessibleName = "Scene view camera";
+        cmbView.Margin = new Padding(0, 2, 6, 2);
+        cmbView.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        cmbView.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbView.Enabled = false;
+        cmbView.SelectionChangeCommitted += cmbView_SelectionChangeCommitted;
+        cameraHelp.SetToolTip(cmbView, "Free View: middle-drag to pan, wheel to zoom, F to frame selection, Home to fit. Choose a camera to look through it.");
+
+        chkLockCamera.Name = "chkLockCamera";
+        chkLockCamera.Text = "Lock Camera to View";
+        chkLockCamera.AutoSize = true;
+        chkLockCamera.Anchor = AnchorStyles.Left;
+        chkLockCamera.Enabled = false;
+        chkLockCamera.CheckedChanged += chkLockCamera_CheckedChanged;
+        cameraHelp.SetToolTip(chkLockCamera, "Middle-drag and zoom now edit the viewed camera. Undo restores the previous pose.");
+
+        btnAlignCamera.Name = "btnAlignCamera";
+        btnAlignCamera.Text = "Align Camera to View";
+        btnAlignCamera.Margin = new Padding(6, 2, 0, 2);
+        btnAlignCamera.Size = new Size(165, 28);
+        btnAlignCamera.Anchor = AnchorStyles.Right;
+        btnAlignCamera.Enabled = false;
+        btnAlignCamera.Click += btnAlignCamera_Click;
+        cameraHelp.SetToolTip(btnAlignCamera, "Select a camera in Hierarchy, then copy the center and scale of Free View to that camera.");
 
         tabGame.Name = "tabGame";
         tabGame.Text = "Game";
@@ -265,6 +316,7 @@ partial class MainForm
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
         pnlScene.Controls.Add(lblSceneStatus);
         pnlScene.Resize += pnlScene_Resize;
+        pnlScene.MouseWheel += pnlScene_MouseWheel;
         pnlScene.VisibleChanged += pnlScene_VisibleChanged;
         pnlScene.LostFocus += pnlScene_LostFocus;
         pnlScene.HandleCreated += pnlScene_HandleCreated;
@@ -410,8 +462,45 @@ partial class MainForm
         numRadius.Enabled = false;
         Controls.Add(numRadius);
 
+        lblCameraZoom.Name = "lblCameraZoom";
+        lblCameraZoom.Location = new Point(850, 306);
+        lblCameraZoom.Size = new Size(84, 23);
+        lblCameraZoom.Text = "Lens zoom";
+        lblCameraZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        lblCameraZoom.Visible = false;
+        Controls.Add(lblCameraZoom);
+
+        numCameraZoom.Name = "numCameraZoom";
+        numCameraZoom.Location = new Point(934, 303);
+        numCameraZoom.Size = new Size(154, 27);
+        numCameraZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numCameraZoom.DecimalPlaces = 3;
+        numCameraZoom.Maximum = 1000M;
+        numCameraZoom.Minimum = 0.001M;
+        numCameraZoom.Increment = 0.1M;
+        numCameraZoom.Visible = false;
+        Controls.Add(numCameraZoom);
+
+        lblCameraPreview.Name = "lblCameraPreview";
+        lblCameraPreview.Location = new Point(850, 372);
+        lblCameraPreview.Size = new Size(238, 21);
+        lblCameraPreview.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        lblCameraPreview.Text = "Camera Preview";
+        lblCameraPreview.Visible = false;
+        Controls.Add(lblCameraPreview);
+
+        pnlCameraPreview.Name = "pnlCameraPreview";
+        pnlCameraPreview.Location = new Point(850, 396);
+        pnlCameraPreview.Size = new Size(238, 144);
+        pnlCameraPreview.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
+        pnlCameraPreview.BackColor = Color.Black;
+        pnlCameraPreview.Visible = false;
+        pnlCameraPreview.Resize += pnlCameraPreview_Resize;
+        pnlCameraPreview.HandleDestroyed += pnlCameraPreview_HandleDestroyed;
+        Controls.Add(pnlCameraPreview);
+
         btnApply.Name = "btnApply";
-        btnApply.Location = new Point(850, 316);
+        btnApply.Location = new Point(850, 333);
         btnApply.Size = new Size(238, 32);
         btnApply.Text = "Apply";
         btnApply.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -420,7 +509,7 @@ partial class MainForm
         Controls.Add(btnApply);
 
         btnImport.Name = "btnImport";
-        btnImport.Location = new Point(850, 357);
+        btnImport.Location = new Point(850, 374);
         btnImport.Size = new Size(238, 32);
         btnImport.Text = "Import PNG...";
         btnImport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -460,6 +549,7 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).EndInit();
         ((System.ComponentModel.ISupportInitialize)numH).EndInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numCameraZoom).EndInit();
         tabGame.ResumeLayout(false);
         tabScene.ResumeLayout(false);
         tabsViewport.ResumeLayout(false);
@@ -488,6 +578,11 @@ partial class MainForm
     private ComboBox cmbScene;
     private TabControl tabsViewport;
     private TabPage tabScene;
+    private TableLayoutPanel cameraBar;
+    private ComboBox cmbView;
+    private CheckBox chkLockCamera;
+    private Button btnAlignCamera;
+    private ToolTip cameraHelp;
     private TabPage tabGame;
     private Panel pnlGame;
     private CheckBox chkExternal;
@@ -510,6 +605,10 @@ partial class MainForm
     private NumericUpDown numH;
     private Label lblRadius;
     private NumericUpDown numRadius;
+    private NumericUpDown numCameraZoom;
+    private Label lblCameraZoom;
+    private Label lblCameraPreview;
+    private Panel pnlCameraPreview;
     private Button btnApply;
     private Button btnImport;
     private Label lblOutput;

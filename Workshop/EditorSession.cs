@@ -14,7 +14,20 @@ public sealed class EditorSession
     public bool Dirty { get; private set; }
     public bool CanUndo => undo.Count > 0;
     public bool CanRedo => redo.Count > 0;
-    private record Change(string Id, Vector2 From, Vector2 To);
+    private record Change(string Id, Pose From, Pose To);
+    internal readonly record struct Pose(Vector2 Position, float Zoom, Vector2 Offset)
+    {
+        public static Pose Read(Entity2D item) =>
+            new(item.Position, item.Camera?.Zoom ?? 1, item.Camera?.FollowOffset ?? default);
+
+        public void Restore(Entity2D item)
+        {
+            item.Position = Position;
+            if (item.Camera is not { } camera) return;
+            camera.Zoom = Zoom;
+            camera.FollowOffset = Offset;
+        }
+    }
     private readonly Stack<Change> undo = new();
     private readonly Stack<Change> redo = new();
 
@@ -32,29 +45,64 @@ public sealed class EditorSession
     // Keep selection, undo and unsaved edits on the old document until the form accepts the switch.
     public EditorSession OpenScene(string sceneId) => new(Workspace, sceneId);
 
+    public Vector2 GameSize => new(Workspace.Settings.Window.Width, Workspace.Settings.Window.Height);
+
+    private Entity2D? Target(Entity2D item) => item.Camera?.FollowEntityId is { Length: > 0 } id
+        ? Scene.Entities.FirstOrDefault(e => e.Id == id) : null;
+
+    public Vector2 Center(Entity2D item) =>
+        Target(item) is { } target ? target.Position + item.Camera!.FollowOffset : item.Position;
+
+    internal void SetCenter(Entity2D item, Vector2 point)
+    {
+        if (Target(item) is { } target) item.Camera!.FollowOffset = point - target.Position;
+        item.Position = point;
+    }
+
     public void FinishMove(Vector2 start)
     {
-        if (Selected is not { } e || e.Position == start) return;
-        undo.Push(new(e.Id, start, e.Position));
+        if (Selected is { } e) FinishEdit(e, Pose.Read(e) with { Position = start });
+    }
+
+    internal void FinishEdit(Entity2D e, Pose start)
+    {
+        var end = Pose.Read(e);
+        if (start == end) return;
+        undo.Push(new(e.Id, start, end));
         redo.Clear();
         Dirty = true;
     }
 
-    public void Move(Vector2 point)
+    internal void SetCameraView(Entity2D item, SceneView next)
     {
-        if (Selected is not { } item || item.Position == point) return;
-        var start = item.Position;
-        item.Position = point;
-        FinishMove(start);
+        if (item.Camera is null || !Scene.Entities.Contains(item) ||
+            !float.IsFinite(next.Zoom) || next.Zoom <= 0 ||
+            !float.IsFinite(next.Center.X) || !float.IsFinite(next.Center.Y))
+            throw new ArgumentException("Choose a valid scene camera and a positive zoom.");
+        var start = Pose.Read(item);
+        if (Center(item) != next.Center) SetCenter(item, next.Center);
+        item.Camera.Zoom = next.Zoom;
+        FinishEdit(item, start);
     }
 
-    public void Edit(string name, Vector2 pos, Vector2 size, float radius)
+    public void Move(Vector2 point)
+    {
+        if (Selected is not { } item || Center(item) == point) return;
+        var start = Pose.Read(item);
+        SetCenter(item, point);
+        FinishEdit(item, start);
+    }
+
+    public void Edit(string name, Vector2 pos, Vector2 size, float radius, float? zoom = null)
     {
         if (Selected is not { } e) return;
 
         if (string.IsNullOrWhiteSpace(name) || size.X <= 0 || size.Y <= 0 || radius <= 0)
             throw new ArgumentException("Check name and size");
 
+        if (zoom.HasValue && (!float.IsFinite(zoom.Value) || zoom.Value <= 0))
+            throw new ArgumentException("Camera zoom must be positive.");
+        var start = Pose.Read(e);
         e.Name = name.Trim();
         e.Size = size;
 
@@ -64,7 +112,9 @@ public sealed class EditorSession
         if (e.BoxCollider != null)
             e.BoxCollider.Size = size;
 
-        Move(pos);
+        if (Center(e) != pos) SetCenter(e, pos);
+        if (e.Camera is not null && zoom.HasValue) e.Camera.Zoom = zoom.Value;
+        FinishEdit(e, start);
         Dirty = true;
     }
 
@@ -118,7 +168,7 @@ public sealed class EditorSession
         if (!source.TryPop(out var edit)) return;
         var item = Scene.Entities.FirstOrDefault(entity => entity.Id == edit.Id);
         if (item is null) return;
-        item.Position = forward ? edit.To : edit.From;
+        (forward ? edit.To : edit.From).Restore(item);
         SelectedId = item.Id;
         (forward ? undo : redo).Push(edit);
         Dirty = true;

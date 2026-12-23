@@ -24,9 +24,12 @@ public partial class MainForm : Form
     private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
     private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
-    private void btnMinus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: false));
-    private void btnZoom_Click(object? sender, EventArgs e) => SetZoom(1);
-    private void btnPlus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: true));
+    private void btnMinus_Click(object? sender, EventArgs e) => SetZoom(ZoomStep(zoomIn: false));
+    private void btnZoom_Click(object? sender, EventArgs e) => FrameScene(selected: false);
+    private void btnPlus_Click(object? sender, EventArgs e) => SetZoom(ZoomStep(zoomIn: true));
+    private void cmbView_SelectionChangeCommitted(object? sender, EventArgs e) => BindCamera();
+    private void chkLockCamera_CheckedChanged(object? sender, EventArgs e) => UpdateZoomButtons();
+    private void btnAlignCamera_Click(object? sender, EventArgs e) => AlignCamera();
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
@@ -42,7 +45,10 @@ public partial class MainForm : Form
     private void MainForm_FormClosed(object? sender, FormClosedEventArgs e) => DisposePreview();
     private void pnlScene_HandleCreated(object? sender, EventArgs e) => RefreshPreview();
     private void pnlScene_HandleDestroyed(object? sender, EventArgs e) => DisposePreview();
+    private void pnlCameraPreview_HandleDestroyed(object? sender, EventArgs e) => DisposeCameraPreview();
+    private void pnlCameraPreview_Resize(object? sender, EventArgs e) => RefreshPreview();
     private void pnlScene_Resize(object? sender, EventArgs e) => UpdateViewport();
+    private void pnlScene_MouseWheel(object? sender, MouseEventArgs e) => ZoomAtPointer(e);
     private void pnlScene_VisibleChanged(object? sender, EventArgs e) => UpdateViewport();
     private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
 
@@ -88,7 +94,9 @@ public partial class MainForm : Form
     {
         DisposePreview();
         doc = next;
-        zoom = 1;
+        boundCamera = null;
+        chkLockCamera.Checked = false;
+        freeView = SceneView.Fit(next.Scene.Size);
         previewFailed = false;
         output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
         BindList();
@@ -149,11 +157,15 @@ public partial class MainForm : Form
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
-        ShowValue(numX, item?.Position.X);
-        ShowValue(numY, item?.Position.Y);
+        ShowCenter();
+        bool camera = item?.Camera is not null;
+        lblCameraZoom.Visible = numCameraZoom.Visible = camera;
+        btnImport.Visible = !camera;
+        if (camera) ShowValue(numCameraZoom, item!.Camera!.Zoom);
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
         ShowValue(numRadius, item?.CircleCollider?.Radius);
+        UpdateZoomButtons();
         RefreshPreview();
     }
 
@@ -165,7 +177,7 @@ public partial class MainForm : Form
             return;
         }
         box.Value = (decimal)Math.Clamp(value.Value, (float)box.Minimum, (float)box.Maximum);
-        box.Text = box.Value.ToString("F2");
+        box.Text = box.Value.ToString($"F{box.DecimalPlaces}");
     }
 
     private void Apply(EditorSession session)
@@ -175,7 +187,8 @@ public partial class MainForm : Form
         var position = new Vector2((float)numX.Value, (float)numY.Value);
         var size = new Vector2((float)numW.Value, (float)numH.Value);
         float radius = session.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
-        session.Edit(txtName.Text, position, size, radius);
+        session.Edit(txtName.Text, position, size, radius,
+            session.Selected.Camera is null ? null : (float)numCameraZoom.Value);
     }
 
     private void TryEdit(Action action)
@@ -194,6 +207,7 @@ public partial class MainForm : Form
     {
         if (doc is null) return;
 
+        RefreshCameraChoices();
         tabsViewport.SelectedTab = tabScene;
         ShowPlayTargets();
         string? selectedId = doc.SelectedId;

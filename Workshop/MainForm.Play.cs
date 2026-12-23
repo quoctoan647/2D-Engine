@@ -118,6 +118,7 @@ public partial class MainForm
         // Restore only controls that were enabled before the operation.
         var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c != tabsViewport && c is not Label).ToArray();
         pnlScene.Enabled = false;
+        cameraBar.Enabled = false;
         foreach (Control control in locked) control.Enabled = false;
         return locked;
     }
@@ -126,6 +127,7 @@ public partial class MainForm
     {
         foreach (Control control in locked) control.Enabled = true;
         pnlScene.Enabled = true;
+        cameraBar.Enabled = true;
         busy = false;
         UpdateZoomButtons();
         output.SelectionStart = output.TextLength;
@@ -166,9 +168,15 @@ public partial class MainForm
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (drag is not null && keyData == Keys.Escape)
+        if (Navigating && keyData == Keys.Escape)
         {
             CancelDrag();
+            return true;
+        }
+        if (!busy && pnlScene.Visible && (pnlScene.ContainsFocus || listEntities.Focused)
+            && keyData is Keys.F or Keys.Home)
+        {
+            FrameScene(selected: keyData == Keys.F);
             return true;
         }
         if (!busy && doc is not null && keyData is Keys.F5 or Keys.F6)

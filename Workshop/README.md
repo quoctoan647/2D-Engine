@@ -37,7 +37,20 @@ To trace a click in Visual Studio, set a breakpoint in `MainForm.View.cs → Vie
 3. Click **+** to reach 125% and repeat. Use **–** to zoom out or click the percentage to fit the room. The range is 25% to 400%. This changes only the Scene view and leaves the game camera untouched.
 4. Press **Esc** during a drag to cancel it. Switching away from Workshop also cancels it. A normal release outside the panel commits the move, even beyond the room. Use **Undo** to bring the sprite back.
 
-In Visual Studio, put breakpoints in `SceneDrag.Move` and `EditorSession.FinishMove`. Each move uses the displacement from the initial press in room coordinates. Only a completed drag with a changed position adds an Undo entry. Use **Save** to persist the change.
+In Visual Studio, put breakpoints in `SceneDrag.Move` and `EditorSession.FinishEdit`. Each move uses the displacement from the initial press in room coordinates. Only a completed drag with a changed position adds an Undo entry. Use **Save** to persist the change.
+
+## Navigate and edit cameras (T08+)
+
+Open **Samples/BallLab** and stay on the **Scene** tab. The list above the viewport starts in **Free View**. This view belongs to the editor. Middle-drag pans and the wheel zooms around the pointer. Focus the scene or Hierarchy and press **F** to frame the selection or **Home** to fit the room. Both shortcuts return to Free View.
+
+1. Select **Main Camera** in Hierarchy or drag its camera icon above the small crosshair. The crosshair marks the center. The frame shows the game window at the current lens zoom. For a following camera, moving it edits the offset from its target.
+2. Set **Lens zoom** to 1.5 and click **Apply**. The yellow rectangle shrinks to 640 × 360 room units for a 960 × 540 game. **Camera Preview** in Inspector shows the contents. It renders the authored scene without running gameplay scripts.
+3. To compose a shot using the editor, pan and zoom in Free View. With a camera selected, click **Align Camera to View**. This copies the center and screen scale in one Undo step. The game aspect ratio defines the crop.
+4. Choose a camera in the view list. The viewport shows its framing with black bars where needed. The camera marked **(active)** still controls Play. Selecting another view never changes that assignment.
+5. Turn on **Lock Camera to View** to edit the viewed camera with middle-drag, wheel or the zoom buttons. Release to commit a pan, or press **Esc** to cancel it. Each wheel event changes the lens and center together. **Undo** and **Redo** restore both. **Save** writes applied edits.
+6. Select **Free View** to restore your earlier editor view. Switching scenes resets the view and lock.
+
+The navigation math follows Ember's `EditorViewModel.PanByPixels` and `ChangeCameraZoom`. Workshop uses a room-relative scale for free navigation and shares `CameraProjection.Fit` with the embedded player. Scene guides and the Inspector preview use Direct3D 11 through `GraphicsViewport`. Each viewport owns its texture handles.
 
 ## How the files cooperate
 
@@ -79,7 +92,7 @@ The WinForms panel supplies the parent handle at
 No WPF or Stride dependency is required.
 
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
-- MainForm.View.cs owns the Scene panel's GPU viewport. The editor and player share SceneSprites for texture loading and layer order. Preview.Fit centers the room independently of the game camera. At 480 × 270 the default ball center projects to (240, 75). At 600 × 270 it projects to (300, 75).
+  - MainForm.View.cs owns the Scene panel's GPU viewport. The editor and player share SceneSprites for texture loading and layer order. SceneView.Fit centers the room independently of the game camera. At 480 × 270 the default ball center projects to (240, 75). At 600 × 270 it projects to (300, 75).
 - Open Star Relay, switch scenes, then reopen Ball Lab. Check that the textures and selection belong to the current scene. If the preview fails, read the error in Output and reopen the project to retry.
 - **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.
 - **Build** saves applied changes and publishes a Release to `Build/MyGame.exe` without launching it. **Validate** checks the project on disk. Click Apply and Save first to include Inspector changes.
