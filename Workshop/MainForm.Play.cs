@@ -127,6 +127,7 @@ public partial class MainForm
         foreach (Control control in locked) control.Enabled = true;
         pnlScene.Enabled = true;
         busy = false;
+        UpdateZoomButtons();
         output.SelectionStart = output.TextLength;
         output.ScrollToCaret();
     }
@@ -165,8 +166,14 @@ public partial class MainForm
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (drag is not null && keyData == Keys.Escape)
+        {
+            CancelDrag();
+            return true;
+        }
         if (!busy && doc is not null && keyData is Keys.F5 or Keys.F6)
         {
+            CancelDrag();
             (keyData == Keys.F6 ? btnPlay : btnPlayProject).PerformClick();
             return true;
         }
