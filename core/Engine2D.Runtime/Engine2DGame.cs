@@ -242,7 +242,7 @@ public static class Engine2DGame
                 displayedStatus = status;
             }
             GraphicsCamera2D camera = PlayerCamera();
-            SpriteDraw[] draws = BuildDrawList(workspace, session.RuntimeScene, textures, viewport);
+            SpriteDraw[] draws = SceneSprites.BuildDrawList(workspace, session.RuntimeScene, textures, viewport);
             viewport.Render(camera, draws);
         }
     }
@@ -280,31 +280,6 @@ public static class Engine2DGame
             foreach (TextureHandle texture in textures.Values) viewport.DestroyTexture(texture);
             throw;
         }
-    }
-
-    private static SpriteDraw[] BuildDrawList(Engine2DWorkspace workspace, Scene2D scene,
-        Dictionary<string, TextureHandle> textures, GraphicsViewport viewport)
-    {
-        return scene.Entities
-            .Select((entity, order) => (entity, order))
-            .Where(pair => pair.entity.Enabled && pair.entity.Sprite is not null)
-            .OrderBy(pair => pair.entity.Sprite!.Layer)
-            .ThenBy(pair => pair.order)
-            .Select(pair =>
-            {
-                Entity2D entity = pair.entity;
-                Sprite2D sprite = entity.Sprite!;
-                TextureHandle texture = viewport.WhiteTexture;
-                if (!string.IsNullOrWhiteSpace(sprite.AssetPath) &&
-                    !textures.TryGetValue(sprite.AssetPath, out texture))
-                {
-                    string path = workspace.ResolveAssetPath(sprite.AssetPath);
-                    texture = viewport.CreateTexture(PngTextureLoader.Load(path));
-                    textures.Add(sprite.AssetPath, texture);
-                }
-                return new SpriteDraw(texture, entity.Position, entity.Size, entity.RotationRadians,
-                    sprite.Tint, new Vector4(0, 0, 1, 1));
-            }).ToArray();
     }
 
     private static GraphicsCamera2D ResolveCamera(Scene2D scene)

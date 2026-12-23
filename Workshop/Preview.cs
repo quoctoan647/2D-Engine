@@ -1,4 +1,6 @@
+using System.Numerics;
 using Engine2D.Core;
+using Engine2D.Graphics;
 
 namespace Workshop;
 
@@ -8,5 +10,19 @@ internal static class Preview
     {
         float scale = MathF.Min(width / scene.Size.X, height / scene.Size.Y);
         return new(scene.Size / 2, scale * zoom);
+    }
+
+    public static SpriteDraw[] Outline(Entity2D item, TextureHandle white, float scale)
+    {
+        float stroke = 2 / scale;
+        var rotation = Matrix3x2.CreateRotation(item.RotationRadians);
+        SpriteDraw Edge(Vector2 offset, Vector2 size) =>
+            new(white, item.Position + Vector2.Transform(offset, rotation), size, item.RotationRadians,
+                new(1, 0.84f, 0, 1), new(0, 0, 1, 1));
+        var horizontal = new Vector2(item.Size.X + stroke, stroke);
+        var vertical = new Vector2(stroke, item.Size.Y + stroke);
+        var x = new Vector2(item.Size.X / 2, 0);
+        var y = new Vector2(0, item.Size.Y / 2);
+        return [Edge(-y, horizontal), Edge(y, horizontal), Edge(-x, vertical), Edge(x, vertical)];
     }
 }

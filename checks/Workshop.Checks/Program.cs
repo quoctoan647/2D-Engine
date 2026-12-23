@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using Engine2D.Core;
+using Engine2D.Graphics;
 using Engine2D.Runtime;
 using Workshop;
 
@@ -41,6 +42,7 @@ try
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
     CheckEntityEdits(sample);
+    CheckScenePreview(sample);
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -55,11 +57,6 @@ try
     doc.SelectedId = "missing";
     Require(doc.Selected is null, "Unknown IDs must clear selection.");
     Console.WriteLine("PASS TV1/TV2: Open Ball Lab and resolve the selection by ID.");
-
-    var camera = Preview.Fit(doc.Scene, 480, 270);
-    var pixel = camera.WorldToScreen(new Vector2(480, 150), 480, 270);
-    Require(pixel == new Vector2(240, 75), $"Expected (240, 75), got {pixel}.");
-    Console.WriteLine("PASS TV3: Fit the ball to a 480 x 270 panel.");
 
     foreach (var relative in new[]
     {
@@ -152,6 +149,53 @@ catch (Exception ex)
 finally
 {
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
+}
+
+static void CheckScenePreview(string sample)
+{
+    var doc = new EditorSession(sample);
+    var scene = doc.Scene;
+    var ball = scene.Entities.Single(e => e.Id == "ball");
+    ball.Position = new(480, 150);
+    foreach (var (width, height, center) in new[] { (480, 270, new Vector2(240, 75)),
+                 (600, 270, new Vector2(300, 75)), (480, 400, new Vector2(240, 140)) })
+    {
+        var camera = Preview.Fit(scene, width, height);
+        Require(camera.WorldToScreen(ball.Position, width, height) == center &&
+            camera.Zoom == 0.5f, $"Incorrect scene fit at {width} x {height}.");
+    }
+
+    var white = new TextureHandle(Guid.NewGuid(), 1);
+    var image = new TextureHandle(white.Owner, 2);
+    var textures = new Dictionary<string, TextureHandle>(StringComparer.OrdinalIgnoreCase);
+    int uploads = 0;
+    TextureHandle Upload(TextureData data)
+    {
+        data.Validate();
+        uploads++;
+        return image;
+    }
+    SpriteDraw[] Frame() => SceneSprites.BuildDrawList(doc.Workspace, scene, textures, white, Upload);
+    var first = Frame();
+    Require(first.Length == 4 && first.Take(3).All(sprite => sprite.Texture == white) &&
+        first[3].Texture == image && first[3].Position == ball.Position, "Incorrect Ball Lab sprites.");
+    Require(first.SequenceEqual(Frame()) && uploads == 1 && !doc.Dirty, "Preview changed or reloaded the scene.");
+    var copy = ball.DeepClone();
+    copy.Id = "second";
+    copy.Position += new Vector2(20, 10);
+    copy.RotationRadians = MathF.PI / 2;
+    copy.Size = new(80, 20);
+    scene.Entities.Add(copy);
+    var frame = Frame();
+    Require(frame.Length == 5 && frame[4].Position == copy.Position && frame[4].Rotation == copy.RotationRadians &&
+        uploads == 1, "Layer ties must preserve scene order and share the texture.");
+    var edges = Preview.Outline(copy, white, 0.5f);
+    Require(edges.Length == 4 && edges[0].Size.Y == 4 &&
+        Vector2.Distance(edges[0].Position, copy.Position + new Vector2(10, 0)) < 0.001f,
+        "Incorrect rotated selection outline.");
+    copy.Enabled = false;
+    Require(first.SequenceEqual(Frame()), "Disabled sprite was drawn.");
+    Console.WriteLine("PASS T03: Scene fit, stable sprite order, PNG cache and selection outline (CPU checks).");
 }
 
 static void CheckEntityEdits(string sample)
