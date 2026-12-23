@@ -237,7 +237,7 @@ public static class Engine2DGame
 
         void RenderFrame()
         {
-            string? status = statusText?.Invoke();
+            string? status = session.StatusText ?? statusText?.Invoke();
             if (!string.Equals(displayedStatus, status, StringComparison.Ordinal))
             {
                 window.SetTitle(string.IsNullOrWhiteSpace(status)

@@ -9,6 +9,7 @@ var checks = new (string Name, Action Run)[]
 {
     ("scene schema serializes components and active camera", SceneRoundTrip),
     ("scene scripts bind, enter, update and exit across restart and scene changes", SceneScriptLifecycle),
+    ("script status is local to one session and clears on restart and transition", ScriptStatus),
     ("exported script properties bind and reject invalid values", ScriptProperties),
     ("Box2D dynamic circle rebounds from a static floor", Box2DRebound),
     ("Box2D reports manifold contacts and sensor overlaps", Box2DContactAndSensor),
@@ -285,6 +286,25 @@ void SceneScriptLifecycle()
     catch (InvalidOperationException error) when (error.Message.Contains("checks.player")) { }
     loaded.Script.TypeId = " ";
     Check(loaded.Validate().Count > 0, "Empty scene script ID accepted.");
+}
+
+void ScriptStatus()
+{
+    var scene = new Scene2D { Entities = [new Entity2D { Id = "notice", Script = new() { TypeId = "notice" } }] };
+    var scripts = new Dictionary<string, Func<IGameScript>> { ["notice"] = () => new NoticeScript() };
+    using var game = new GameSession2D(scene, scripts) { SceneLoader = _ => new Scene2D() };
+    using var other = new GameSession2D(scene, scripts);
+    void Step(params GameKey2D[] keys) => game.StepOnce(new InputSnapshot(keys));
+
+    Step(GameKey2D.A);
+    Step();
+    Check(game.StatusText == "New round" && other.StatusText is null, "Status must persist in the writing session only.");
+    Step(GameKey2D.C);
+    Check(game.StatusText is null, "Explicit clear failed.");
+    Step(GameKey2D.A, GameKey2D.R);
+    Check(game.StatusText is null, "Restart kept the previous status.");
+    Step(GameKey2D.A, GameKey2D.Enter);
+    Check(game.StatusText is null && game.RuntimeScene.Entities.Count == 0, "Scene change kept the previous status.");
 }
 
 void ScriptLifecycle()
@@ -723,6 +743,17 @@ public sealed class RoundScript : ISceneScript
         if (context.Input.WasPressed(GameKey2D.Enter)) context.RequestScene("next");
     }
     public void OnExit(SceneContext context) => Events.Add(context.Scene.Name + "-");
+}
+
+public sealed class NoticeScript : IGameScript
+{
+    public void OnUpdate(GameContext context, float deltaTime)
+    {
+        if (context.Input.IsDown(GameKey2D.A)) context.SetStatusText("New\r\nround");
+        if (context.Input.IsDown(GameKey2D.C)) context.SetStatusText(null);
+        if (context.Input.IsDown(GameKey2D.R)) context.RequestRestart();
+        if (context.Input.IsDown(GameKey2D.Enter)) context.RequestScene("next");
+    }
 }
 
 public sealed class RouteScript : IGameScript

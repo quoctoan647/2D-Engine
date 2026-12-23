@@ -146,6 +146,15 @@ On the first fixed tick, `OnEnter` runs once before `OnUpdate`. The scene update
 
 `SceneContext` exposes the runtime scene, input, entity lookup, creation and removal, camera follow and transitions. `GameContext` extends it with the current entity and its physics operations.
 
+### Gameplay status
+
+Both scene and entity scripts can call `context.SetStatusText("Checkpoint reached")`.
+Workshop shows the message in embedded Play. A standalone player appends it to
+the window title. The last message stays visible until a script replaces it,
+calls `context.SetStatusText(null)` or the scene restarts or changes. When the
+script message clears, the optional `Engine2DGame.Run` status callback resumes.
+The message belongs to the running session and is never saved in a scene.
+
 ## Runtime and graphics boundary
 
 The CPU-only workspace and session entry points are:
