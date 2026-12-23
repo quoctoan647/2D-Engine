@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="85" height="28" viewBox="0 0 85 28" role="img" aria-label="OpenGL">
+  <title>OpenGL</title>
+  <rect x=".5" y=".5" width="84" height="27" rx="6" fill="#111d31" stroke="#334761"/>
+  <g transform="translate(7 5) scale(.9)" fill="none" stroke="#75ccff" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="6.3"/><ellipse cx="10" cy="10" rx="9.5" ry="3.2" transform="rotate(-30 10 10)"/><path d="M10 3.7q-5 6.3 0 12.6"/>
+  </g>
+  <text x="31" y="18.5" fill="#f2f6fc" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">OpenGL</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="79" height="28" viewBox="0 0 79 28" role="img" aria-label="Veldrid">
+  <title>Veldrid</title>
+  <rect x=".5" y=".5" width="78" height="27" rx="6" fill="#111d31" stroke="#334761"/>
+  <g transform="translate(7 5) scale(.9)" fill="none" stroke="#54dfc9" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m1.5 6 8.5-4 8.5 4-8.5 4Zm0 4 8.5 4 8.5-4m-17 4 8.5 4 8.5-4"/>
+  </g>
+  <text x="31" y="18.5" fill="#f2f6fc" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Veldrid</text>
+</svg>
