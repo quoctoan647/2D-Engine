@@ -1,11 +1,7 @@
 using System.Numerics;
 using Engine2D.Core;
 using Engine2D.Graphics;
-
-using System.Drawing;  
-
 using Engine2D.Runtime;
-
 
 namespace Workshop;
 
@@ -22,31 +18,6 @@ internal static class Preview
         return new SceneView(scene.Size / 2, zoom).Project(scene.Size, new(width, height));
     }
 
-    public static TextureData Decode(string file)
-    {
-        using var bmp = new Bitmap(file);
-        int w = bmp.Width;
-        int h = bmp.Height;
-
-        if (w > 8192 || h > 8192)
-            throw new InvalidDataException();
-
-        byte[] bytes = new byte[checked(w * h * 4)];
-        int i = 0;
-
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                Color c = bmp.GetPixel(x, y);
-                bytes[i++] = c.R;
-                bytes[i++] = c.G;
-                bytes[i++] = c.B;
-                bytes[i++] = c.A;
-            }
-        }
-        return new TextureData(w, h, bytes);
-    }
     public static Entity2D? Pick(Scene2D scene, Vector2 world) =>
         SceneSprites.InDrawOrder(scene).LastOrDefault(item =>
         {
@@ -67,6 +38,5 @@ internal static class Preview
         var x = new Vector2(item.WorldSize.X / 2, 0);
         var y = new Vector2(0, item.WorldSize.Y / 2);
         return [Edge(-y, horizontal), Edge(y, horizontal), Edge(-x, vertical), Edge(x, vertical)];
-
     }
 }

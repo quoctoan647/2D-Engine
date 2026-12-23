@@ -119,10 +119,18 @@ public partial class MainForm : Form
 
     private void btnImport_Click(object? sender, EventArgs e)
     {
-        Change(Import);
+        if (busy || doc?.Selected?.Sprite is not { } sprite) return;
+        using var file = new OpenFileDialog { Filter = "PNG images (*.png)|*.png" };
+        if (file.ShowDialog(this) != DialogResult.OK) return;
+
+        TryEdit(() =>
+        {
+            var texture = doc.ImportPng(file.FileName);
+            output.Text = $"Imported {Path.GetFileName(file.FileName)} into {sprite.AssetPath}";
+            if (view != null) textures.Add(sprite.AssetPath, view.CreateTexture(texture));
+            RefreshPreview();
+        });
     }
-
-
 
     private void OpenDocument(EditorSession next)
     {
@@ -230,19 +238,6 @@ public partial class MainForm : Form
             e.Camera is null ? null : (float)numCameraZoom.Value,
             (float)numAngle.Value == float.RadiansToDegrees(angle) ? null : float.DegreesToRadians((float)numAngle.Value),
             (float)numScale.Value == scale ? null : (float)numScale.Value, LocalSpace);
-    }
-
-    private void Import(EditorSession session)
-    {
-        if (session.Selected?.Sprite == null) return;
-
-        using var file = new OpenFileDialog();
-        file.Filter = "PNG|*.png";
-
-        if (file.ShowDialog(this) != DialogResult.OK) return;
-
-        _ = Preview.Decode(file.FileName);
-        session.ImportPng(file.FileName);
     }
 
     private void TryEdit(Action action)

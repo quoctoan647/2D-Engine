@@ -6,7 +6,7 @@ using Engine2D.Graphics;
 namespace Engine2D.Runtime;
 
 /// <summary>Decodes PNG files into the RGBA byte format consumed by the existing Veldrid renderer.</summary>
-internal static class PngTextureLoader
+public static class PngTextureLoader
 {
     public static TextureData Load(string path)
     {
@@ -14,7 +14,15 @@ internal static class PngTextureLoader
         if (!string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Only PNG sprite textures are supported by Engine2D v1.");
 
-        using Image source = Image.FromFile(path, useEmbeddedColorManagement: false);
+        using var stream = File.OpenRead(path);
+        return Load(stream);
+    }
+
+    public static TextureData Load(Stream stream)
+    {
+        using Image source = Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: true);
+        if (source.RawFormat.Guid != ImageFormat.Png.Guid)
+            throw new InvalidDataException("The selected file is not a PNG image.");
         if (source.Width is < 1 or > 8192 || source.Height is < 1 or > 8192)
             throw new InvalidDataException("PNG dimensions must be between 1 and 8192 pixels.");
         using var bitmap = new Bitmap(source.Width, source.Height, PixelFormat.Format32bppArgb);
