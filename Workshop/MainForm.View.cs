@@ -9,6 +9,9 @@ public partial class MainForm
     private GraphicsViewport? view;
     private readonly Dictionary<string, TextureHandle> textures = new(StringComparer.OrdinalIgnoreCase);
     private bool previewFailed;
+    private RendererBackend? previewOverride;
+    private RendererBackend PreviewBackend => previewOverride ??
+        Enum.Parse<RendererBackend>(doc!.Workspace.Settings.Graphics.Backend);
     private SceneView freeView;
     private float zoom => CurrentView.Zoom;
     private Vector2 Pixels => new(view!.Width, view.Height);
@@ -138,7 +141,7 @@ public partial class MainForm
         {
             if (view is null)
             {
-                view = new GraphicsViewport(pnlScene.Handle, RendererBackend.Direct3D11, size.Width, size.Height);
+                view = new GraphicsViewport(pnlScene.Handle, PreviewBackend, size.Width, size.Height);
                 var color = doc.Workspace.Settings.Graphics.ClearColor!;
                 view.ClearColor = new(color[0], color[1], color[2], color[3]);
                 view.PointerButtonChanged += ViewPointerButtonChanged;
@@ -148,6 +151,7 @@ public partial class MainForm
                 view.EnablePointerCapture();
                 UpdateZoomButtons();
                 lblSceneStatus.Visible = false;
+                previewMenu.Text = $"Preview · {view.Backend}";
                 output.AppendText($"\r\nScene · {view.DeviceDescription}");
             }
             else if (view.Width != size.Width || view.Height != size.Height)
@@ -182,9 +186,10 @@ public partial class MainForm
             previewFailed = true;
             DisposePreview();
             UpdateZoomButtons();
-            lblSceneStatus.Text = "Scene preview failed. Check Output and reopen the project to retry.";
+            previewMenu.Text = "Preview · Failed";
+            lblSceneStatus.Text = "Scene preview failed. Choose another renderer in Preview to retry.";
             lblSceneStatus.Visible = true;
-            output.AppendText($"\r\nDirect3D 11 scene preview failed. {ex.Message}");
+            output.AppendText($"\r\n{PreviewBackend} scene preview failed. {ex.Message}");
         }
     }
 
@@ -365,6 +370,10 @@ public partial class MainForm
         previous.PointerMoved -= ViewPointerMoved;
         previous.PointerLeft -= ViewPointerLeft;
         textures.Clear();
-        previous.Dispose();
+        try { previous.Dispose(); }
+        catch (Exception error)
+        {
+            output.AppendText($"\r\nCould not release the {previous.Backend} preview. {error.Message}");
+        }
     }
 }
