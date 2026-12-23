@@ -8,6 +8,7 @@ Directory.CreateDirectory(scratch);
 var checks = new (string Name, Action Run)[]
 {
     ("scene schema serializes components and active camera", SceneRoundTrip),
+    ("scene scripts bind, enter, update and exit across restart and scene changes", SceneScriptLifecycle),
     ("exported script properties bind and reject invalid values", ScriptProperties),
     ("Box2D dynamic circle rebounds from a static floor", Box2DRebound),
     ("Box2D reports manifold contacts and sensor overlaps", Box2DContactAndSensor),
@@ -250,6 +251,40 @@ void CameraFollow()
     Entity2D camera = session.RuntimeScene.Entities.Single(entity => entity.Id == "camera");
     Check(player.Position.X > 100, "test player did not move");
     Check(camera.Position == player.Position + camera.Camera!.FollowOffset, "camera entity did not follow its target");
+}
+
+void SceneScriptLifecycle()
+{
+    var scene = new Scene2D { Name = "A", Script = new() { TypeId = "checks.round" } };
+    scene.Script.Properties["score"] = JsonSerializer.SerializeToElement(7);
+    string path = Path.Combine(scratch, "round.scene.json");
+    scene.Save(path);
+    var loaded = Scene2D.Load(path);
+    var scripts = ScriptRegistry.FromAssembly(typeof(RoundScript).Assembly);
+    RoundScript.Events.Clear();
+    using (var session = new GameSession2D(loaded, scripts)
+    {
+        SceneLoader = id => id == "next" ? new Scene2D { Name = "B", Script = new() { TypeId = "checks.round" } }
+            : throw new InvalidOperationException(id)
+    })
+    {
+        Check(RoundScript.Events.Count == 0, "Construction must not run gameplay.");
+        session.StepOnce(new InputSnapshot());
+        session.StepOnce(new InputSnapshot([GameKey2D.R]));
+        session.StepOnce(new InputSnapshot([GameKey2D.Enter]));
+        session.StepOnce(new InputSnapshot());
+        Check(loaded.Entities.Count == 0 && session.RuntimeScene.Entities.Count == 1, "Scene edits leaked into the authored scene.");
+    }
+    Check(string.Join(" ", RoundScript.Events) == "A+ 7 8 A- A+ 7 A- B+ 0 B-", "Incorrect scene lifecycle or property reset.");
+    loaded.Script!.TypeId = "checks.player";
+    try
+    {
+        using var wrong = new GameSession2D(loaded, scripts);
+        throw new Exception("An entity script was allowed on a scene.");
+    }
+    catch (InvalidOperationException error) when (error.Message.Contains("checks.player")) { }
+    loaded.Script.TypeId = " ";
+    Check(loaded.Validate().Count > 0, "Empty scene script ID accepted.");
 }
 
 void ScriptLifecycle()
@@ -669,6 +704,25 @@ static InputActionMap2D VirtualKeyActionMap(string action, int virtualKey) =>
 static void Check(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+[GameScript("checks.round")]
+public sealed class RoundScript : ISceneScript
+{
+    public static readonly List<string> Events = [];
+    [SceneProperty] public int Score { get; set; }
+    public void OnEnter(SceneContext context)
+    {
+        Events.Add(context.Scene.Name + "+");
+        context.CreateEntity("Scoreboard");
+    }
+    public void OnUpdate(SceneContext context, float deltaTime)
+    {
+        Events.Add((Score++).ToString());
+        if (context.Input.WasPressed(GameKey2D.R)) context.RequestRestart();
+        if (context.Input.WasPressed(GameKey2D.Enter)) context.RequestScene("next");
+    }
+    public void OnExit(SceneContext context) => Events.Add(context.Scene.Name + "-");
 }
 
 public sealed class RouteScript : IGameScript

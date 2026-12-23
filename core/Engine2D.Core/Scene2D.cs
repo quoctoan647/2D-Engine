@@ -10,6 +10,8 @@ public sealed partial class Scene2D
     public string Name { get; set; } = "Untitled";
     public Vector2 Size { get; set; } = new(1280, 720);
     public string? ActiveCameraEntityId { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ScriptComponent? Script { get; set; }
     public PhysicsSettings2D Physics { get; set; } = new();
     public List<Entity2D> Entities { get; set; } = [];
 
@@ -49,6 +51,7 @@ public sealed partial class Scene2D
         if (SchemaVersion != 1) errors.Add($"Unsupported scene schema version {SchemaVersion}; expected 1.");
         if (string.IsNullOrWhiteSpace(Name)) errors.Add("Scene name is required.");
         if (!SceneMath.IsFinite(Size) || Size.X <= 0 || Size.Y <= 0) errors.Add("Scene size must be finite and positive.");
+        Script?.Validate("Scene", errors);
         if (Physics is null) errors.Add("Physics settings are required.");
         else errors.AddRange(Physics.Validate());
         if (Entities is null) { errors.Add("Entity list is required."); return errors; }
@@ -100,11 +103,7 @@ public sealed partial class Scene2D
                 errors.Add($"{prefix}: use one collider shape per entity.");
             if (entity.Rigidbody is null && (entity.BoxCollider is not null || entity.CircleCollider is not null))
                 errors.Add($"{prefix}: a collider needs a rigidbody. Use a static body for fixed geometry and triggers.");
-            if (entity.Script is { } script)
-            {
-                if (string.IsNullOrWhiteSpace(script.TypeId)) errors.Add($"{prefix}: script type ID is required.");
-                if (script.Properties is null) errors.Add($"{prefix}: script properties cannot be null.");
-            }
+            entity.Script?.Validate(prefix, errors);
         }
         if (ActiveCameraEntityId is { Length: > 0 } cameraId &&
             !Entities.Any(entity => entity is { Enabled: true } && entity.Id == cameraId && entity.Camera is not null))
@@ -210,6 +209,12 @@ public sealed class ScriptComponent
 {
     public string TypeId { get; set; } = "";
     public Dictionary<string, JsonElement> Properties { get; set; } = new(StringComparer.Ordinal);
+
+    internal void Validate(string owner, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(TypeId)) errors.Add($"{owner}: script type ID is required.");
+        if (Properties is null) errors.Add($"{owner}: script properties cannot be null.");
+    }
 }
 
 internal static class SceneMath
