@@ -105,8 +105,11 @@ try
         await child.WaitForExitAsync();
         Require(child.ExitCode == 0, "The built game failed its content check.");
         Console.WriteLine("PASS TV4: Build and run the saved scene at Y = 300 in validation mode.");
-        await PlayService.RunCli(cli, copy, "build");
-        Require(File.Exists(Path.Combine(copy, "Build", "MyGame.exe")), "Release export missing.");
+        string release = Path.Combine(copy, "Build");
+        string executable = Path.Combine(release, "MyGame.exe");
+        float ExportedY() => new EditorSession(release).Scene.Entities.Single(e => e.Id == "ball").Position.Y;
+        string exportLog = await PlayService.RunCli(cli, copy, "build");
+        Require(exportLog.Contains(executable) && File.Exists(executable) && ExportedY() == 300, "Release export missing.");
         Console.WriteLine("PASS T06.2: Only Release export writes Build/MyGame.exe.");
         string brokenScript = Path.Combine(copy, "Scripts", "Broken.cs");
         File.WriteAllText(brokenScript, "#error Test invalid script");
@@ -119,7 +122,21 @@ try
         {
             Console.WriteLine("PASS T06.2: A compiler error blocks launch.");
         }
+        saved.Move(new Vector2(480, 200));
+        saved.Save();
+        try
+        {
+            await PlayService.RunCli(cli, copy, "build");
+            throw new InvalidOperationException("Release export accepted a broken script.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("CS1029") && ex.Message.Contains("Broken.cs"))
+        {
+            Require(File.Exists(executable) && ExportedY() == 300, "Failed export replaced the previous build.");
+        }
         File.Delete(brokenScript);
+        await PlayService.RunCli(cli, copy, "build");
+        Require(File.Exists(executable) && ExportedY() == 200, "Retry did not export the updated scene.");
+        Console.WriteLine("PASS T11: Failed export preserves the previous build and retry publishes the saved scene.");
     }
 
     // Remove only the copy's texture. The tracked sample stays intact.

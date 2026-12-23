@@ -137,7 +137,15 @@ public partial class MainForm
     private async Task RunProjectCommandAsync(bool export)
     {
         if (busy || doc is null) return;
+        if (export && HasPendingEdits(doc))
+        {
+            var apply = doc.Selected is null ? btnGravity : btnApply;
+            output.Text = $"Unapplied changes. Click {apply.Text}, then click Build again.";
+            apply.Focus();
+            return;
+        }
         string root = doc.Workspace.RootDirectory;
+        string destination = Path.Combine(root, "Build");
         string action = export ? "Release build" : "Validation";
         string? tool = ConfirmCli(export && doc.Dirty ? "Save applied changes and export Release" : action, root);
         if (tool is null) return;
@@ -151,7 +159,7 @@ public partial class MainForm
             output.Text = $"{action} in {root}...";
             string log = await PlayService.RunCli(tool, root, export ? "build" : "validate");
             timer.Stop();
-            output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
+            output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {(export ? destination : root)}\r\n" +
                 $"Status: PASS\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         catch (Exception ex)
@@ -159,6 +167,8 @@ public partial class MainForm
             timer.Stop();
             output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
                 $"Status: FAIL\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
+            if (export && File.Exists(Path.Combine(destination, "MyGame.exe")))
+                output.AppendText($"\r\nPrevious build in {destination} may be out of date. Fix the error and build again.");
         }
         finally
         {
