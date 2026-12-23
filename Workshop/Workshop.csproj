@@ -4,7 +4,9 @@
     <InternalsVisibleTo Include="Workshop.Checks" />
     <Compile Update="MainForm.cs" SubType="Form" />
     <Compile Update="MainForm.Play.cs" SubType="Code" DependentUpon="MainForm.cs" />
+    <Compile Update="MainForm.Hierarchy.cs" SubType="Code" DependentUpon="MainForm.cs" />
     <Compile Update="MainForm.View.cs" SubType="Code" DependentUpon="MainForm.cs" />
+    <Compile Update="MainForm.Camera.cs" SubType="Code" DependentUpon="MainForm.cs" />
     <ProjectReference Include="..\core\Engine2D.Core\Engine2D.Core.csproj" />
     <ProjectReference Include="..\core\Engine2D.Graphics\Engine2D.Graphics.csproj" />
     <ProjectReference Include="..\core\Engine2D.Runtime\Engine2D.Runtime.csproj" />

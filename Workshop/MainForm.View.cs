@@ -1,3 +1,4 @@
+using System.Numerics;
 using Engine2D.Graphics;
 using Engine2D.Runtime;
 
@@ -8,6 +9,81 @@ public partial class MainForm
     private GraphicsViewport? view;
     private readonly Dictionary<string, TextureHandle> textures = new(StringComparer.OrdinalIgnoreCase);
     private bool previewFailed;
+    private SceneView freeView;
+    private float zoom => CurrentView.Zoom;
+    private Vector2 Pixels => new(view!.Width, view.Height);
+    private Camera2D SceneCamera => CurrentView.Project(boundCamera is null ? doc!.Scene.Size : doc!.GameSize, Pixels);
+    private (SceneView Start, Vector2 Press)? pan;
+    private bool Navigating => drag is not null || pan is not null;
+    private SceneDrag? drag;
+
+    private void FrameScene(bool selected)
+    {
+        if (busy || doc is null || view is null || Navigating) return;
+        if (selected && doc.Selected is null) return;
+        if (boundCamera is not null)
+        {
+            cmbView.SelectedIndex = 0;
+            BindCamera();
+        }
+        if (selected)
+        {
+            if (doc.Selected is not { } item) return;
+            float c = MathF.Abs(MathF.Cos(item.RotationRadians)), s = MathF.Abs(MathF.Sin(item.RotationRadians));
+            var bounds = c * item.WorldSize + s * new Vector2(item.WorldSize.Y, item.WorldSize.X);
+            if (item.Camera is not null) bounds = doc.GameSize / item.Camera.Zoom;
+            freeView = SceneView.Frame(doc.Center(item), bounds, doc.Scene.Size, Pixels);
+        }
+        else freeView = SceneView.Fit(doc.Scene.Size);
+        UpdateZoomButtons();
+        RefreshPreview();
+    }
+
+    private void ZoomAtPointer(MouseEventArgs e)
+    {
+        if (e is HandledMouseEventArgs args) args.Handled = true;
+        if (view is null || !pnlScene.ClientRectangle.Contains(e.Location)) return;
+        float value = Math.Clamp(zoom * MathF.Pow(1.25f, e.Delta / 120f), ZoomFloor, ZoomCeiling);
+        SetZoom(value, new Vector2(e.X, e.Y) - Pixels / 2);
+    }
+
+    private float ZoomFloor => boundCamera is null ? Preview.MinZoom : (float)numCameraZoom.Minimum;
+    private float ZoomCeiling => boundCamera is null ? Preview.MaxZoom : (float)numCameraZoom.Maximum;
+    private float ZoomStep(bool zoomIn) => Preview.ZoomStep(zoom, zoomIn, ZoomFloor, ZoomCeiling);
+
+    private void SetZoom(float value, Vector2 offset = default)
+    {
+        if (busy || doc is null || view is null || Navigating || !CanNavigate || zoom == value) return;
+        ApplyNavigation(CurrentView.ZoomAt(value, offset, SceneCamera.Zoom));
+    }
+
+    private void PanTo(Vector2 pixel)
+    {
+        if (pan is not { } gesture) return;
+        panPreview = gesture.Start.Pan(pixel - gesture.Press, SceneCamera.Zoom);
+        RefreshPreview();
+    }
+
+    private void UpdateZoomButtons()
+    {
+        bool enabled = !busy && view is not null && pnlScene.Visible;
+        cmbView.Enabled = enabled && cmbView.Items.Count > 1;
+        chkLockCamera.Enabled = enabled && boundCamera is not null;
+        btnAlignCamera.Enabled = enabled && boundCamera is null && doc?.Selected is { Enabled: true, Camera: not null };
+        btnMinus.Enabled = enabled && CanNavigate && zoom > ZoomFloor;
+        btnPlus.Enabled = enabled && CanNavigate && zoom < ZoomCeiling;
+        btnZoom.Enabled = enabled && doc is not null && (boundCamera is not null || freeView != SceneView.Fit(doc.Scene.Size));
+        btnZoom.Text = $"{zoom * 100:0}%";
+    }
+
+    private void UpdateViewport()
+    {
+        CancelDrag();
+        if (!pnlScene.Visible)
+            lblCameraPreview.Visible = pnlCameraPreview.Visible = false;
+        RefreshPreview();
+        UpdateZoomButtons();
+    }
 
     private void RefreshPreview()
     {
@@ -23,23 +99,41 @@ public partial class MainForm
                 var color = doc.Workspace.Settings.Graphics.ClearColor!;
                 view.ClearColor = new(color[0], color[1], color[2], color[3]);
                 view.PointerButtonChanged += ViewPointerButtonChanged;
+                view.PointerDragged += ViewPointerDragged;
                 view.EnablePointerCapture();
+                UpdateZoomButtons();
                 lblSceneStatus.Visible = false;
                 output.AppendText($"\r\nScene · {view.DeviceDescription}");
             }
             else if (view.Width != size.Width || view.Height != size.Height)
                 view.Resize(size.Width, size.Height);
 
-            var camera = Preview.Fit(doc.Scene, view.Width, view.Height);
+            var camera = SceneCamera;
             var sprites = SceneSprites.BuildDrawList(doc.Workspace, doc.Scene, textures, view);
-            if (doc.Selected is { Enabled: true, Sprite: not null } item)
-                sprites = [.. sprites, .. Preview.Outline(item, view.WhiteTexture, camera.Zoom)];
+            if (boundCamera is not null)
+                sprites = CameraGuides.WithBars(sprites, view.WhiteTexture, camera, doc.GameSize, Pixels);
+            else
+            {
+                if (doc.Selected is { Enabled: true, Sprite: not null } item)
+                    sprites = [.. sprites, .. Preview.Outline(item, view.WhiteTexture, camera.Zoom)];
+                sprites = [.. sprites, .. CameraGuides.Draw(doc, view.WhiteTexture, camera.Zoom)];
+            }
             view.Render(camera, sprites);
+            try { RenderCameraPreview(); }
+            catch (Exception error)
+            {
+                DisposeCameraPreview();
+                pnlCameraPreview.Visible = false;
+                lblCameraPreview.Text = "Camera preview unavailable";
+                output.AppendText($"\r\nCamera preview failed. {error.Message}");
+                cameraPreviewFailed = true;
+            }
         }
         catch (Exception ex)
         {
             previewFailed = true;
             DisposePreview();
+            UpdateZoomButtons();
             lblSceneStatus.Text = "Scene preview failed. Check Output and reopen the project to retry.";
             lblSceneStatus.Visible = true;
             output.AppendText($"\r\nDirect3D 11 scene preview failed. {ex.Message}");
@@ -48,23 +142,108 @@ public partial class MainForm
 
     private void ViewPointerButtonChanged(object? sender, ViewportPointerButtonEventArgs e)
     {
-        if (!e.IsDown || e.Button != 1 || busy || doc is null || view is null ||
-            sender != view || !pnlScene.Visible || !pnlScene.Enabled) return;
+        if (e.Button is not (1 or 3) || sender != view || view is null || doc is null) return;
+        if (e.IsCanceled || busy || !pnlScene.Visible || !pnlScene.Enabled)
+        {
+            CancelDrag();
+            return;
+        }
 
-        // The native child already reports client pixels. Let the list update the Inspector.
-        var camera = Preview.Fit(doc.Scene, view.Width, view.Height);
+        if (e.Button == 3)
+        {
+            if (e.IsDown && !Navigating && CanNavigate) pan = (CurrentView, new(e.X, e.Y));
+            else if (!e.IsDown && pan is { } gesture)
+            {
+                var next = gesture.Start.Pan(new Vector2(e.X, e.Y) - gesture.Press, SceneCamera.Zoom);
+                pan = null;
+                panPreview = null;
+                ApplyNavigation(next);
+            }
+            return;
+        }
+        if (pan is not null || boundCamera is not null) return;
+        var camera = SceneCamera;
         var world = camera.ScreenToWorld(new(e.X, e.Y), view.Width, view.Height);
-        var item = Preview.Pick(doc.Scene, world);
-        if (item is null) listEntities.ClearSelected();
-        else listEntities.SelectedItem = item;
+        if (!e.IsDown)
+        {
+            // The last real release can arrive after the last mouse move.
+            if (drag is null) return;
+            bool moved = drag.Move(world);
+            drag.End(commit: true);
+            drag = null;
+            btnUndo.Enabled = doc.CanUndo;
+            btnRedo.Enabled = doc.CanRedo;
+            if (moved) RefreshPosition();
+            return;
+        }
+
+        var item = CameraGuides.Pick(doc, world, camera.Zoom) ?? Preview.Pick(doc.Scene, world);
+        if (item is null) SelectNode(null);
+        else
+        {
+            SelectNode(item);
+            if (sender == view && doc.Selected == item)
+                drag = new SceneDrag(doc, item, world);
+        }
+    }
+
+    private void ViewPointerDragged(object? sender, Vector2 pixel)
+    {
+        if (doc is null || view is null || sender != view || busy) return;
+        if (pan is not null) { PanTo(pixel); return; }
+        if (drag is null) return;
+        var camera = SceneCamera;
+        if (drag.Move(camera.ScreenToWorld(pixel, view.Width, view.Height)))
+            RefreshPosition();
+    }
+
+    private void ShowCenter()
+    {
+        Vector2? center = doc?.Selected is { } item ? doc.Center(item) : null;
+        if (LocalSpace && center.HasValue && doc?.Selected?.Parent is { } parent)
+            center = parent.InverseTransformPoint(center.Value);
+        ShowValue(numX, center?.X);
+        ShowValue(numY, center?.Y);
+    }
+
+    private void RefreshPosition()
+    {
+        ShowCenter();
+        RefreshPreview();
+    }
+
+    private void CancelDrag()
+    {
+        if (pan is not null)
+        {
+            pan = null;
+            panPreview = null;
+            view?.ReleasePointerCapture();
+            UpdateZoomButtons();
+            RefreshPreview();
+            return;
+        }
+        if (drag is null) return;
+        drag.End(commit: false);
+        drag = null;
+        // Releasing capture can synchronously raise a canceled button event.
+        view?.ReleasePointerCapture();
+        RefreshPosition();
     }
 
     private void DisposePreview()
     {
+        DisposeCameraPreview();
+        cameraPreviewFailed = false;
         if (view is null) return;
         var previous = view;
         view = null;
+        pan = null;
+        panPreview = null;
+        drag?.End(commit: false);
+        drag = null;
         previous.PointerButtonChanged -= ViewPointerButtonChanged;
+        previous.PointerDragged -= ViewPointerDragged;
         textures.Clear();
         previous.Dispose();
     }

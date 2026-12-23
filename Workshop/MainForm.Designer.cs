@@ -26,7 +26,14 @@ partial class MainForm
         btnStep = new Button();
         lblRuntime = new Label();
         lblEntities = new Label();
-        listEntities = new ListBox();
+        treeEntities = new TreeView();
+        lblParent = new Label();
+        cmbParent = new ComboBox();
+        cmbSpace = new ComboBox();
+        lblAngle = new Label();
+        numAngle = new NumericUpDown();
+        lblScale = new Label();
+        numScale = new NumericUpDown();
         btnAdd = new Button();
         btnCopy = new Button();
         btnDelete = new Button();
@@ -34,6 +41,12 @@ partial class MainForm
         cmbScene = new ComboBox();
         tabsViewport = new TabControl();
         tabScene = new TabPage();
+        cameraBar = new TableLayoutPanel();
+        cmbView = new ComboBox();
+        chkLockCamera = new CheckBox();
+        btnAlignCamera = new Button();
+        components = new System.ComponentModel.Container();
+        cameraHelp = new ToolTip(components);
         tabGame = new TabPage();
         pnlGame = new Panel();
         chkExternal = new CheckBox();
@@ -41,6 +54,7 @@ partial class MainForm
         pnlScene = new Panel();
         lblSceneStatus = new Label();
         btnMinus = new Button();
+        btnZoom = new Button();
         btnPlus = new Button();
         lblInspector = new Label();
         lblName = new Label();
@@ -55,6 +69,10 @@ partial class MainForm
         numH = new NumericUpDown();
         lblRadius = new Label();
         numRadius = new NumericUpDown();
+        lblCameraZoom = new Label();
+        numCameraZoom = new NumericUpDown();
+        lblCameraPreview = new Label();
+        pnlCameraPreview = new Panel();
         btnApply = new Button();
         btnImport = new Button();
         lblOutput = new Label();
@@ -64,6 +82,9 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numCameraZoom).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numAngle).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numScale).BeginInit();
         tabsViewport.SuspendLayout();
         tabScene.SuspendLayout();
         tabGame.SuspendLayout();
@@ -141,7 +162,7 @@ partial class MainForm
         Controls.Add(btnStop);
 
         btnPause.Name = "btnPause";
-        btnPause.Location = new Point(606, 48);
+        btnPause.Location = new Point(542, 48);
         btnPause.Size = new Size(82, 29);
         btnPause.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPause.Text = "Pause";
@@ -150,7 +171,7 @@ partial class MainForm
         Controls.Add(btnPause);
 
         btnStep.Name = "btnStep";
-        btnStep.Location = new Point(694, 48);
+        btnStep.Location = new Point(630, 48);
         btnStep.Size = new Size(62, 29);
         btnStep.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnStep.Text = "Step";
@@ -164,13 +185,40 @@ partial class MainForm
         lblEntities.Text = "Hierarchy";
         Controls.Add(lblEntities);
 
-        listEntities.Name = "listEntities";
-        listEntities.Location = new Point(12, 82);
-        listEntities.Size = new Size(200, 422);
-        listEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
-        listEntities.IntegralHeight = false;
-        listEntities.SelectedIndexChanged += listEntities_SelectedIndexChanged;
-        Controls.Add(listEntities);
+        treeEntities.Name = "treeEntities";
+        treeEntities.Location = new Point(12, 82);
+        treeEntities.Size = new Size(200, 387);
+        treeEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
+        treeEntities.HideSelection = false;
+        treeEntities.AllowDrop = true;
+        treeEntities.ShowNodeToolTips = true;
+        treeEntities.FullRowSelect = true;
+        treeEntities.ShowLines = false;
+        treeEntities.ItemHeight = 23;
+        treeEntities.AfterSelect += treeEntities_AfterSelect;
+        treeEntities.ItemDrag += treeEntities_ItemDrag;
+        treeEntities.DragEnter += treeEntities_DragOver;
+        treeEntities.DragOver += treeEntities_DragOver;
+        treeEntities.DragDrop += treeEntities_DragDrop;
+        cameraHelp.SetToolTip(treeEntities, "Drag onto a parent, or onto the scene to detach.");
+        Controls.Add(treeEntities);
+
+        lblParent.Name = "lblParent";
+        lblParent.Text = "Parent";
+        lblParent.Location = new Point(12, 479);
+        lblParent.Size = new Size(52, 22);
+        lblParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        Controls.Add(lblParent);
+
+        cmbParent.Name = "cmbParent";
+        cmbParent.Location = new Point(64, 475);
+        cmbParent.Size = new Size(148, 27);
+        cmbParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        cmbParent.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbParent.DropDownWidth = 245;
+        cmbParent.Enabled = false;
+        cmbParent.SelectionChangeCommitted += cmbParent_SelectionChangeCommitted;
+        Controls.Add(cmbParent);
 
         btnAdd.Name = "btnAdd";
         btnAdd.Location = new Point(12, 510);
@@ -207,7 +255,7 @@ partial class MainForm
 
         cmbScene.Name = "cmbScene";
         cmbScene.Location = new Point(276, 51);
-        cmbScene.Size = new Size(322, 23);
+        cmbScene.Size = new Size(258, 23);
         cmbScene.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         cmbScene.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbScene.Enabled = false;
@@ -226,6 +274,46 @@ partial class MainForm
         tabScene.Name = "tabScene";
         tabScene.Text = "Scene";
         tabScene.Controls.Add(pnlScene);
+        tabScene.Controls.Add(cameraBar);
+
+        cameraBar.Name = "cameraBar";
+        cameraBar.Dock = DockStyle.Top;
+        cameraBar.Size = new Size(602, 34);
+        cameraBar.ColumnCount = 3;
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        cameraBar.RowCount = 1;
+        cameraBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        cameraBar.Controls.Add(cmbView, 0, 0);
+        cameraBar.Controls.Add(chkLockCamera, 1, 0);
+        cameraBar.Controls.Add(btnAlignCamera, 2, 0);
+
+        cmbView.Name = "cmbView";
+        cmbView.AccessibleName = "Scene view camera";
+        cmbView.Margin = new Padding(0, 2, 6, 2);
+        cmbView.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        cmbView.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbView.Enabled = false;
+        cmbView.SelectionChangeCommitted += cmbView_SelectionChangeCommitted;
+        cameraHelp.SetToolTip(cmbView, "Free View: middle-drag to pan, wheel to zoom, F to frame selection, Home to fit. Choose a camera to look through it.");
+
+        chkLockCamera.Name = "chkLockCamera";
+        chkLockCamera.Text = "Lock Camera to View";
+        chkLockCamera.AutoSize = true;
+        chkLockCamera.Anchor = AnchorStyles.Left;
+        chkLockCamera.Enabled = false;
+        chkLockCamera.CheckedChanged += chkLockCamera_CheckedChanged;
+        cameraHelp.SetToolTip(chkLockCamera, "Middle-drag and zoom now edit the viewed camera. Undo restores the previous pose.");
+
+        btnAlignCamera.Name = "btnAlignCamera";
+        btnAlignCamera.Text = "Align Camera to View";
+        btnAlignCamera.Margin = new Padding(6, 2, 0, 2);
+        btnAlignCamera.Size = new Size(165, 28);
+        btnAlignCamera.Anchor = AnchorStyles.Right;
+        btnAlignCamera.Enabled = false;
+        btnAlignCamera.Click += btnAlignCamera_Click;
+        cameraHelp.SetToolTip(btnAlignCamera, "Select a camera in Hierarchy, then copy the center and scale of Free View to that camera.");
 
         tabGame.Name = "tabGame";
         tabGame.Text = "Game";
@@ -264,7 +352,9 @@ partial class MainForm
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
         pnlScene.Controls.Add(lblSceneStatus);
         pnlScene.Resize += pnlScene_Resize;
+        pnlScene.MouseWheel += pnlScene_MouseWheel;
         pnlScene.VisibleChanged += pnlScene_VisibleChanged;
+        pnlScene.LostFocus += pnlScene_LostFocus;
         pnlScene.HandleCreated += pnlScene_HandleCreated;
         pnlScene.HandleDestroyed += pnlScene_HandleDestroyed;
 
@@ -275,12 +365,23 @@ partial class MainForm
         lblSceneStatus.Text = "Open a project to preview its scene.";
 
         btnMinus.Name = "btnMinus";
-        btnMinus.Location = new Point(762, 48);
+        btnMinus.Location = new Point(698, 48);
         btnMinus.Size = new Size(34, 29);
         btnMinus.Text = "–";
         btnMinus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnMinus.Enabled = false;
+        btnMinus.Click += btnMinus_Click;
         Controls.Add(btnMinus);
+
+        btnZoom.Name = "btnZoom";
+        btnZoom.Location = new Point(738, 48);
+        btnZoom.Size = new Size(58, 29);
+        btnZoom.Text = "100%";
+        btnZoom.AccessibleName = "Fit scene to viewport";
+        btnZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnZoom.Enabled = false;
+        btnZoom.Click += btnZoom_Click;
+        Controls.Add(btnZoom);
 
         btnPlus.Name = "btnPlus";
         btnPlus.Location = new Point(802, 48);
@@ -288,11 +389,21 @@ partial class MainForm
         btnPlus.Text = "+";
         btnPlus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPlus.Enabled = false;
+        btnPlus.Click += btnPlus_Click;
         Controls.Add(btnPlus);
 
         lblInspector.Name = "lblInspector";
         lblInspector.Location = new Point(850, 55);
-        lblInspector.Size = new Size(238, 23);
+        lblInspector.Size = new Size(80, 23);
+        cmbSpace.Name = "cmbSpace";
+        cmbSpace.Location = new Point(934, 51);
+        cmbSpace.Size = new Size(154, 26);
+        cmbSpace.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbSpace.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        cmbSpace.Items.AddRange(new object[] { "World", "Local" });
+        cmbSpace.SelectionChangeCommitted += cmbSpace_SelectionChangeCommitted;
+        cameraHelp.SetToolTip(cmbSpace, "Position, angle and scale relative to the scene or parent. Dimensions are always local.");
+        Controls.Add(cmbSpace);
         lblInspector.Text = "Inspector";
         lblInspector.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblInspector);
@@ -312,14 +423,14 @@ partial class MainForm
         Controls.Add(txtName);
 
         lblX.Name = "lblX";
-        lblX.Location = new Point(850, 126);
+        lblX.Location = new Point(850, 115);
         lblX.Size = new Size(82, 24);
         lblX.Text = "X";
         lblX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblX);
 
         numX.Name = "numX";
-        numX.Location = new Point(934, 123);
+        numX.Location = new Point(934, 112);
         numX.Size = new Size(154, 27);
         numX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numX.DecimalPlaces = 2;
@@ -329,14 +440,14 @@ partial class MainForm
         Controls.Add(numX);
 
         lblY.Name = "lblY";
-        lblY.Location = new Point(850, 163);
+        lblY.Location = new Point(850, 146);
         lblY.Size = new Size(82, 24);
         lblY.Text = "Y";
         lblY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblY);
 
         numY.Name = "numY";
-        numY.Location = new Point(934, 160);
+        numY.Location = new Point(934, 143);
         numY.Size = new Size(154, 27);
         numY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numY.DecimalPlaces = 2;
@@ -346,14 +457,14 @@ partial class MainForm
         Controls.Add(numY);
 
         lblW.Name = "lblW";
-        lblW.Location = new Point(850, 200);
+        lblW.Location = new Point(850, 177);
         lblW.Size = new Size(82, 24);
         lblW.Text = "Width";
         lblW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblW);
 
         numW.Name = "numW";
-        numW.Location = new Point(934, 197);
+        numW.Location = new Point(934, 174);
         numW.Size = new Size(154, 27);
         numW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numW.DecimalPlaces = 2;
@@ -363,14 +474,14 @@ partial class MainForm
         Controls.Add(numW);
 
         lblH.Name = "lblH";
-        lblH.Location = new Point(850, 237);
+        lblH.Location = new Point(850, 208);
         lblH.Size = new Size(82, 24);
         lblH.Text = "Height";
         lblH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblH);
 
         numH.Name = "numH";
-        numH.Location = new Point(934, 234);
+        numH.Location = new Point(934, 205);
         numH.Size = new Size(154, 27);
         numH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numH.DecimalPlaces = 2;
@@ -380,14 +491,14 @@ partial class MainForm
         Controls.Add(numH);
 
         lblRadius.Name = "lblRadius";
-        lblRadius.Location = new Point(850, 274);
+        lblRadius.Location = new Point(850, 239);
         lblRadius.Size = new Size(82, 24);
         lblRadius.Text = "Radius";
         lblRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblRadius);
 
         numRadius.Name = "numRadius";
-        numRadius.Location = new Point(934, 271);
+        numRadius.Location = new Point(934, 236);
         numRadius.Size = new Size(154, 27);
         numRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numRadius.DecimalPlaces = 2;
@@ -396,8 +507,81 @@ partial class MainForm
         numRadius.Enabled = false;
         Controls.Add(numRadius);
 
+        lblAngle.Name = "lblAngle";
+        lblAngle.Text = "Deg";
+        lblAngle.Location = new Point(850, 271);
+        lblAngle.Size = new Size(32, 23);
+        lblAngle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblAngle);
+
+        numAngle.Name = "numAngle";
+        numAngle.Location = new Point(883, 267);
+        numAngle.Size = new Size(82, 27);
+        numAngle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numAngle.DecimalPlaces = 2;
+        numAngle.Maximum = 10000M;
+        numAngle.Minimum = -10000M;
+        numAngle.Increment = 1M;
+        numAngle.Enabled = false;
+        Controls.Add(numAngle);
+
+        lblScale.Name = "lblScale";
+        lblScale.Text = "Scale";
+        lblScale.Location = new Point(969, 271);
+        lblScale.Size = new Size(42, 23);
+        lblScale.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblScale);
+
+        numScale.Name = "numScale";
+        numScale.Location = new Point(1013, 267);
+        numScale.Size = new Size(75, 27);
+        numScale.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numScale.DecimalPlaces = 3;
+        numScale.Maximum = 10000M;
+        numScale.Minimum = 0.001M;
+        numScale.Increment = 0.1M;
+        numScale.Enabled = false;
+        Controls.Add(numScale);
+
+        lblCameraZoom.Name = "lblCameraZoom";
+        lblCameraZoom.Location = new Point(850, 306);
+        lblCameraZoom.Size = new Size(84, 23);
+        lblCameraZoom.Text = "Lens zoom";
+        lblCameraZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        lblCameraZoom.Visible = false;
+        Controls.Add(lblCameraZoom);
+
+        numCameraZoom.Name = "numCameraZoom";
+        numCameraZoom.Location = new Point(934, 303);
+        numCameraZoom.Size = new Size(154, 27);
+        numCameraZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numCameraZoom.DecimalPlaces = 3;
+        numCameraZoom.Maximum = 1000M;
+        numCameraZoom.Minimum = 0.001M;
+        numCameraZoom.Increment = 0.1M;
+        numCameraZoom.Visible = false;
+        Controls.Add(numCameraZoom);
+
+        lblCameraPreview.Name = "lblCameraPreview";
+        lblCameraPreview.Location = new Point(850, 372);
+        lblCameraPreview.Size = new Size(238, 21);
+        lblCameraPreview.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        lblCameraPreview.Text = "Camera Preview";
+        lblCameraPreview.Visible = false;
+        Controls.Add(lblCameraPreview);
+
+        pnlCameraPreview.Name = "pnlCameraPreview";
+        pnlCameraPreview.Location = new Point(850, 396);
+        pnlCameraPreview.Size = new Size(238, 144);
+        pnlCameraPreview.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
+        pnlCameraPreview.BackColor = Color.Black;
+        pnlCameraPreview.Visible = false;
+        pnlCameraPreview.Resize += pnlCameraPreview_Resize;
+        pnlCameraPreview.HandleDestroyed += pnlCameraPreview_HandleDestroyed;
+        Controls.Add(pnlCameraPreview);
+
         btnApply.Name = "btnApply";
-        btnApply.Location = new Point(850, 316);
+        btnApply.Location = new Point(850, 333);
         btnApply.Size = new Size(238, 32);
         btnApply.Text = "Apply";
         btnApply.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -406,7 +590,7 @@ partial class MainForm
         Controls.Add(btnApply);
 
         btnImport.Name = "btnImport";
-        btnImport.Location = new Point(850, 357);
+        btnImport.Location = new Point(850, 374);
         btnImport.Size = new Size(238, 32);
         btnImport.Text = "Import PNG...";
         btnImport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -440,12 +624,16 @@ partial class MainForm
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Workshop";
         FormClosing += MainForm_FormClosing;
+        Deactivate += MainForm_Deactivate;
         FormClosed += MainForm_FormClosed;
         ((System.ComponentModel.ISupportInitialize)numX).EndInit();
         ((System.ComponentModel.ISupportInitialize)numY).EndInit();
         ((System.ComponentModel.ISupportInitialize)numW).EndInit();
         ((System.ComponentModel.ISupportInitialize)numH).EndInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numCameraZoom).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numAngle).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numScale).EndInit();
         tabGame.ResumeLayout(false);
         tabScene.ResumeLayout(false);
         tabsViewport.ResumeLayout(false);
@@ -466,7 +654,14 @@ partial class MainForm
     private Button btnStep;
     private Label lblRuntime;
     private Label lblEntities;
-    private ListBox listEntities;
+    private TreeView treeEntities;
+    private Label lblParent;
+    private ComboBox cmbParent;
+    private ComboBox cmbSpace;
+    private Label lblAngle;
+    private NumericUpDown numAngle;
+    private Label lblScale;
+    private NumericUpDown numScale;
     private Button btnAdd;
     private Button btnCopy;
     private Button btnDelete;
@@ -474,6 +669,11 @@ partial class MainForm
     private ComboBox cmbScene;
     private TabControl tabsViewport;
     private TabPage tabScene;
+    private TableLayoutPanel cameraBar;
+    private ComboBox cmbView;
+    private CheckBox chkLockCamera;
+    private Button btnAlignCamera;
+    private ToolTip cameraHelp;
     private TabPage tabGame;
     private Panel pnlGame;
     private CheckBox chkExternal;
@@ -481,6 +681,7 @@ partial class MainForm
     private Panel pnlScene;
     private Label lblSceneStatus;
     private Button btnMinus;
+    private Button btnZoom;
     private Button btnPlus;
     private Label lblInspector;
     private Label lblName;
@@ -495,6 +696,10 @@ partial class MainForm
     private NumericUpDown numH;
     private Label lblRadius;
     private NumericUpDown numRadius;
+    private NumericUpDown numCameraZoom;
+    private Label lblCameraZoom;
+    private Label lblCameraPreview;
+    private Panel pnlCameraPreview;
     private Button btnApply;
     private Button btnImport;
     private Label lblOutput;

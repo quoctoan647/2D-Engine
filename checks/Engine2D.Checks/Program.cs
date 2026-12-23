@@ -19,6 +19,8 @@ var checks = new (string Name, Action Run)[]
     ("runtime action-map rebinding baselines held controls and discards stale edges", RuntimeActionRebinding),
     ("raw virtual-key input supports OEM, F5, numpad, taps, and validation", RawVirtualKeys),
     ("camera entity follows its target after fixed update", CameraFollow),
+    ("hierarchy round-trip, world transforms and invalid parents", Hierarchy),
+    ("scaled Box2D colliders, camera and child follow the simulated pose", HierarchyPhysics),
     ("script lifecycle runs start, update, and stop", ScriptLifecycle)
 };
 
@@ -89,6 +91,62 @@ void ScriptProperties()
         ["speed"] = JsonDocument.Parse("true").RootElement.Clone()
     };
     Check(ScriptPropertyBinder.Validate(typeof(MoveScript), wrongType).Count > 0, "a value with the wrong JSON type was accepted");
+}
+
+void Hierarchy()
+{
+    var parent = new Entity2D { Id = "rig", Position = new(50, 50), RotationRadians = MathF.PI / 2, LocalScale = 2 };
+    var child = new Entity2D { Id = "child", Position = new(50, 70), Size = new(5, 8) };
+    var leaf = new Entity2D { Id = "leaf", Position = new(60, 70) };
+    var scene = new Scene2D { Entities = [leaf, child, parent] };
+    scene.Reparent(leaf, child);
+    scene.Reparent(child, parent);
+    Check(Vector2.Distance(child.LocalPosition, new(10, 0)) < .001f && child.LocalScale == .5f &&
+        leaf.Position == new Vector2(60, 70) && leaf.RotationRadians == 0, "reparent changed world pose");
+    try { scene.Reparent(parent, leaf); throw new Exception("cycle accepted"); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("cycle")) { }
+    Check(parent.Parent == null && leaf.Parent == child, "cycle mutated the hierarchy");
+    parent.LocalScale = 4;
+    parent.RotationRadians = MathF.PI;
+    parent.Position = new(100, 100);
+    Check(Vector2.Distance(leaf.Position, new(60, 120)) < .001f &&
+        child.WorldSize == new Vector2(10, 16), "ancestor transforms did not propagate");
+    string file = Path.Combine(scratch, "nested.scene.json");
+    scene.Save(file);
+    var loaded = Scene2D.Load(file);
+    Check(loaded.Entities[0].Parent == loaded.Entities[1] && loaded.Entities[1].Parent == loaded.Entities[2] &&
+        loaded.Entities[0].Position == leaf.Position, "forward parent IDs were lost");
+    scene.Reparent(child, null);
+    Check(child.ParentId == null && child.WorldScale == 2 && Vector2.Distance(leaf.Position, new(60, 120)) < .001f,
+        "detaching changed the world transform");
+    foreach (string invalid in new[] { "missing", "leaf" })
+    {
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"parentId\": \"rig\"", $"\"parentId\": \"{invalid}\""));
+        try { Scene2D.Load(file); throw new Exception("invalid parent accepted"); }
+        catch (InvalidDataException) { }
+        loaded.Save(file);
+    }
+}
+
+void HierarchyPhysics()
+{
+    var rig = new Entity2D { Id = "rig" };
+    var ball = new Entity2D { Id = "ball", Position = new(100, 50), Rigidbody = new(), CircleCollider = new() { Radius = 10 } };
+    var marker = new Entity2D { Id = "marker", Position = new(100, 45) };
+    var camera = new Entity2D { Id = "cam", Camera = new() { FollowEntityId = "marker" } };
+    var floor = new Entity2D { Id = "floor", Position = new(100, 150), Rigidbody = new() { BodyType = BodyType2D.Static },
+        BoxCollider = new() { Size = new Vector2(100, 20) } };
+    var scene = new Scene2D { Entities = [camera, marker, ball, floor, rig], ActiveCameraEntityId = camera.Id };
+    scene.Reparent(ball, rig);
+    scene.Reparent(floor, rig);
+    scene.Reparent(marker, ball);
+    rig.LocalScale = 2;
+    using var game = new GameSession2D(scene, new Dictionary<string, Func<IGameScript>>());
+    for (int i = 0; i < 180; i++) game.Advance(1f / 60, new InputSnapshot());
+    var items = game.RuntimeScene.Entities;
+    Check(Math.Abs(items[2].Position.Y - 260) < 2, $"scaled floor or ball mismatch: {items[2].Position}");
+    Check(items[0].Position == items[1].Position && Math.Abs(items[1].Position.Y - 250) < 2, "camera lost simulated child");
+    Check(ball.Position.Y == 100 && items[2].Parent == items[4], "runtime leaked references to authored hierarchy");
 }
 
 void Box2DRebound()

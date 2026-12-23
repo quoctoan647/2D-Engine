@@ -224,9 +224,8 @@ public static class Engine2DGame
         {
             var camera = ResolveCamera(session.RuntimeScene);
             if (!window.Embedded) return camera;
-            float scale = MathF.Min((float)viewport.Width / workspace.Settings.Window.Width,
-                (float)viewport.Height / workspace.Settings.Window.Height);
-            return camera with { Zoom = camera.Zoom * scale };
+            var design = workspace.Settings.Window;
+            return CameraProjection.Fit(camera, new(design.Width, design.Height), new(viewport.Width, viewport.Height));
         }
 
         void RenderFrame()

@@ -302,7 +302,12 @@ public sealed class GameSession2D : IDisposable
     internal void DestroyEntity(string id)
     {
         try { StopScript(id); }
-        finally { RuntimeScene.Entities.RemoveAll(entity => entity.Id == id); }
+        finally
+        {
+            foreach (var child in RuntimeScene.Entities.Where(e => e.ParentId == id))
+                RuntimeScene.Reparent(child, null);
+            RuntimeScene.Entities.RemoveAll(entity => entity.Id == id);
+        }
     }
     internal void ApplyForce(string id, Vector2 force) => _physics.ApplyForce(id, force);
     internal void ApplyImpulse(string id, Vector2 impulse) => _physics.ApplyImpulse(id, impulse);
@@ -339,30 +344,42 @@ public sealed class GameSession2D : IDisposable
         Entity2D? entity = Find(cameraId);
         if (entity?.Camera is null) throw new InvalidOperationException($"'{cameraId}' is not a camera entity.");
         if (targetId is not null && Find(targetId) is null) throw new KeyNotFoundException($"Entity '{targetId}' does not exist.");
+        for (var target = targetId is null ? null : Find(targetId); target != null; target = target.Parent)
+            if (target == entity) throw new InvalidOperationException("A camera cannot follow itself or its descendants.");
         entity.Camera.FollowEntityId = targetId;
     }
 
     private static bool Intersects(Entity2D left, Entity2D right)
     {
-        Vector2 leftOffset = left.BoxCollider?.Offset ?? left.CircleCollider?.Offset ?? Vector2.Zero;
-        Vector2 rightOffset = right.BoxCollider?.Offset ?? right.CircleCollider?.Offset ?? Vector2.Zero;
-        Vector2 a = left.Position + leftOffset, b = right.Position + rightOffset;
+        static Vector2 Center(Entity2D e) =>
+            e.Position + Vector2.Transform(e.ColliderOffset, Matrix3x2.CreateRotation(e.RotationRadians));
+        Vector2 a = Center(left), b = Center(right);
         bool leftCircle = left.CircleCollider is not null, rightCircle = right.CircleCollider is not null;
         if (leftCircle && rightCircle)
         {
-            float sum = left.CircleCollider!.Radius + right.CircleCollider!.Radius;
+            float sum = left.CircleRadius + right.CircleRadius;
             return Vector2.DistanceSquared(a, b) <= sum * sum;
         }
-        Vector2 leftSize = left.BoxCollider?.Size ?? left.Size;
-        Vector2 rightSize = right.BoxCollider?.Size ?? right.Size;
         if (!leftCircle && !rightCircle)
-            return MathF.Abs(a.X - b.X) * 2 <= leftSize.X + rightSize.X && MathF.Abs(a.Y - b.Y) * 2 <= leftSize.Y + rightSize.Y;
+        {
+            // Test the two local axes of each oriented box.
+            static bool OnAxes(Entity2D box, Entity2D other, Vector2 delta)
+            {
+                var distance = Vector2.Abs(Vector2.Transform(delta, Matrix3x2.CreateRotation(-box.RotationRadians)));
+                float angle = other.RotationRadians - box.RotationRadians;
+                var size = other.BoxSize;
+                var extent = box.BoxSize + MathF.Abs(MathF.Cos(angle)) * size +
+                    MathF.Abs(MathF.Sin(angle)) * new Vector2(size.Y, size.X);
+                return distance.X * 2 <= extent.X && distance.Y * 2 <= extent.Y;
+            }
+            return OnAxes(left, right, b - a) && OnAxes(right, left, a - b);
+        }
         Entity2D circle = leftCircle ? left : right;
         Entity2D box = leftCircle ? right : left;
         Vector2 circleCenter = leftCircle ? a : b, boxCenter = leftCircle ? b : a;
-        Vector2 boxSize = box.BoxCollider?.Size ?? box.Size;
-        Vector2 closest = Vector2.Clamp(circleCenter, boxCenter - boxSize * .5f, boxCenter + boxSize * .5f);
-        return Vector2.DistanceSquared(circleCenter, closest) <= circle.CircleCollider!.Radius * circle.CircleCollider.Radius;
+        var point = Vector2.Transform(circleCenter - boxCenter, Matrix3x2.CreateRotation(-box.RotationRadians));
+        var half = box.BoxSize * .5f;
+        return Vector2.DistanceSquared(point, Vector2.Clamp(point, -half, half)) <= circle.CircleRadius * circle.CircleRadius;
     }
 
     private static Box2DWorld2D CreatePhysics(Scene2D scene) =>

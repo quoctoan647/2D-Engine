@@ -42,8 +42,13 @@ try
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
     CheckEntityEdits(sample);
+    CheckHierarchy(sample);
     CheckScenePreview(sample);
     CheckSpritePicking(sample);
+    CheckSceneDrag(sample);
+    CheckNavigation();
+    CheckCameraEditing(sample);
+    CheckCameraBinding(sample);
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -232,6 +237,167 @@ static void CheckSpritePicking(string sample)
     Console.WriteLine("PASS T07: Picking after resize, empty space, edges, overlapping layers and rotation.");
 }
 
+static void CheckCameraBinding(string sample)
+{
+    var doc = new EditorSession(sample);
+    var active = doc.Scene.ActiveCameraEntityId;
+    doc.SelectedId = active;
+    doc.Add(copy: true);
+    var second = doc.Selected!;
+    var original = EditorSession.Pose.Read(second);
+    var free = new SceneView(new(665, 123), 2);
+    Vector2 room = new(1920, 1080), panel = new(621, 489);
+    var aligned = free.Align(room, doc.GameSize, panel);
+    Require(aligned.Center == free.Center && Math.Abs(aligned.Zoom - 1) < .0001f &&
+        aligned.Project(doc.GameSize, panel) == free.Project(room, panel), "Alignment changed the free view scale.");
+    doc.SetCameraView(second, aligned);
+    doc.History(false);
+    Require(original == EditorSession.Pose.Read(second) && !doc.CanUndo, "Align must undo in one step.");
+    doc.History(true);
+    Require(doc.Center(second) == aligned.Center && doc.Scene.ActiveCameraEntityId == active,
+        "Viewing a second camera changed the game camera.");
+    Console.WriteLine("PASS T08.3: Align at different room/window sizes, two cameras and one-step history.");
+}
+
+static void CheckCameraEditing(string sample)
+{
+    var doc = new EditorSession(sample);
+    var camera = doc.Scene.Entities.Single(e => e.Id == doc.Scene.ActiveCameraEntityId);
+    doc.SelectedId = camera.Id;
+    camera.Camera!.Zoom = 1;
+    var start = camera.Position;
+    Vector2 press = start - new Vector2(0, 11);
+    Require(CameraGuides.Pick(doc, press, 2) == camera && CameraGuides.Pick(doc, start, 2) == null,
+        "Camera handle should leave the focus point clear.");
+    var drag = new SceneDrag(doc, camera, press);
+    drag.Move(press + Vector2.One);
+    drag.End(false);
+    Require(camera.Position == start && !doc.CanUndo, "Camera cancel changed history.");
+    doc.Edit(camera.Name, start + Vector2.One, camera.Size, 1, 2);
+    doc.History(false);
+    Require(camera.Position == start && camera.Camera!.Zoom == 1, "Camera Undo lost lens or position.");
+    doc.History(true);
+    Require(camera.Position == start + Vector2.One && camera.Camera!.Zoom == 2, "Camera Redo failed.");
+    var ball = doc.Scene.Entities.Single(e => e.Id == "ball");
+    camera.Camera!.FollowEntityId = ball.Id;
+    var move = new SceneDrag(doc, camera, ball.Position);
+    move.Move(ball.Position + new Vector2(40, 20));
+    move.End(true);
+    Require(camera.Camera.FollowOffset == new Vector2(40, 20), "Follow lost authored offset.");
+    doc.History(false);
+    Require(doc.Center(camera) == ball.Position, "Camera undo changed the follow target.");
+    var lens = CameraProjection.Fit(new(start, 2), doc.GameSize, new(800, 600));
+    Require(Math.Abs(lens.Zoom - 2 * 800f / 960) < .001f, "Camera preview distorted the game.");
+    Console.WriteLine("PASS T08.2: Camera picking, lens history, follow offset and projection.");
+}
+
+static void CheckNavigation()
+{
+    Vector2 room = new(960, 540), pixels = new(600, 270), pointer = new(185, 125);
+    var initial = SceneView.Fit(room);
+    var camera = initial.Project(room, pixels);
+    var moved = initial.Pan(new(20, -40), camera.Zoom);
+    Require(moved.Center == new Vector2(440, 350), "Pan ignored room scale.");
+    var zoomed = moved.ZoomAt(1.25f, pointer - pixels / 2, camera.Zoom);
+    var before = moved.Project(room, pixels).ScreenToWorld(pointer, 600, 270);
+    var after = zoomed.Project(room, pixels).ScreenToWorld(pointer, 600, 270);
+    Require(Vector2.Distance(before, after) < 0.001f, "Wheel zoom moved the cursor anchor.");
+    var framed = SceneView.Frame(before, new(56, 56), room, pixels);
+    Require(framed.Center == before && framed.Zoom == 4, "Selection frame failed.");
+    Console.WriteLine("PASS T08.1: Pan, wheel anchor and frame selection.");
+}
+
+static void CheckSceneDrag(string sample)
+{
+    float low = 1, high = 1;
+    for (int i = 0; i < 12; i++)
+    {
+        low = Preview.ZoomStep(low, zoomIn: false);
+        high = Preview.ZoomStep(high, zoomIn: true);
+    }
+    Require(low == 0.25f && high == 4 && Preview.ZoomStep(1, false) == 0.8f, "Zoom limits or step changed.");
+    foreach (float zoom in new[] { 1f, Preview.ZoomStep(1, true) })
+    {
+        var doc = new EditorSession(sample) { SelectedId = "ball" };
+        var ball = doc.Selected!;
+        var start = ball.Position = new Vector2(480, 150);
+        var gameCamera = doc.Scene.Entities.Single(e => e.Id == doc.Scene.ActiveCameraEntityId);
+        var originalCamera = (gameCamera.Position, gameCamera.Camera!.Zoom);
+        var camera = Preview.Fit(doc.Scene, 960, 540, zoom);
+        Require(camera.Zoom == zoom, "Fit ignored editor zoom.");
+        Vector2 World(Vector2 pixel) => camera.ScreenToWorld(pixel, 960, 540);
+        var press = camera.WorldToScreen(new(490, 154), 960, 540);
+        var release = camera.WorldToScreen(new(530, 204), 960, 540);
+        Require(Preview.Pick(doc.Scene, World(press)) == ball, "Offset press missed ball.");
+        var click = new SceneDrag(doc, ball, World(press));
+        click.Move(World(press));
+        click.End(commit: true);
+        Require(!doc.Dirty && !doc.CanUndo, "Click created a history entry.");
+        var interrupted = new SceneDrag(doc, ball, World(press));
+        interrupted.Move(World(release));
+        doc.SelectedId = gameCamera.Id;
+        interrupted.End(commit: true);
+        Require(ball.Position == start && !doc.Dirty && !doc.CanUndo, "Selection change kept an unfinished move.");
+        doc.SelectedId = ball.Id;
+
+        var drag = new SceneDrag(doc, ball, World(press));
+        for (int i = 1; i <= 50; i++)
+            drag.Move(World(Vector2.Lerp(press, release, i / 50f)));
+        var end = new Vector2(520, 200);
+        Require(ball.Position == end && !doc.CanUndo && !doc.Dirty, "Drag lost offset or committed early.");
+        drag.End(commit: true);
+        drag.End(commit: true);
+        Require(doc.Dirty && !drag.Move(Vector2.Zero) && ball.Position == end, "Ended drag still active.");
+        doc.SelectedId = gameCamera.Id;
+        doc.History(forward: false);
+        Require(doc.Selected == ball && ball.Position == start && !doc.CanUndo, "Drag must undo in one step.");
+        doc.History(forward: true);
+        Require(ball.Position == end && !doc.CanRedo, "Redo lost endpoint.");
+        doc.History(forward: false);
+        var canceled = new SceneDrag(doc, ball, World(press));
+        canceled.Move(World(new(-20, 80)));
+        canceled.End(commit: false);
+        Require(ball.Position == start && !doc.CanUndo && doc.CanRedo, "Cancel changed history.");
+        var next = new SceneDrag(doc, ball, World(press));
+        next.Move(World(press) + Vector2.UnitX);
+        next.End(commit: true);
+        Require(!doc.CanRedo && ball.Position == start + Vector2.UnitX, "New drag retained redo.");
+        Require(originalCamera == (gameCamera.Position, gameCamera.Camera.Zoom), "Editor moved the game camera.");
+        Console.WriteLine($"PASS T08 K02 at {zoom * 100}%: {start} -> {end}, Undo, Redo, cancel and branch.");
+    }
+}
+
+static void CheckHierarchy(string sample)
+{
+    var doc = new EditorSession(sample);
+    doc.Add(false);
+    var rig = doc.Selected!;
+    var start = rig.Position;
+    doc.SelectedId = "ball";
+    var ball = doc.Selected!;
+    ball.Position = start + new Vector2(20, 0);
+    doc.Reparent(rig);
+    Require(ball.LocalPosition == new Vector2(20, 0), "Reparent lost world position.");
+    doc.SelectedId = rig.Id;
+    try { doc.Delete(); throw new Exception("Deleted a parent."); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("children")) { }
+    doc.Edit("Rig", start, rig.Size, 1, angle: MathF.PI / 2, scale: 2);
+    Require(Vector2.Distance(ball.Position, start + new Vector2(0, 40)) < .001f &&
+        Preview.Pick(doc.Scene, ball.Position) == ball, "Transformed child cannot be picked.");
+    doc.History(false);
+    doc.History(false);
+    Require(ball.Parent == null && doc.Selected == ball && ball.Position == start + new Vector2(20, 0), "Hierarchy undo.");
+    doc.History(true);
+    doc.History(true);
+    Require(ball.Parent == rig && rig.LocalScale == 2, "Hierarchy redo.");
+    doc.SelectedId = ball.Id;
+    doc.Edit(ball.Name, new(30, 0), ball.Size, ball.CircleCollider!.Radius, local: true);
+    Require(Vector2.Distance(ball.Position, start + new Vector2(0, 60)) < .001f, "Local Apply failed.");
+    doc.Add(true);
+    Require(doc.Selected!.Parent == rig && doc.Selected.Id != ball.Id, "Copy lost parent.");
+    Console.WriteLine("PASS T20: Reparent, protected delete, picking, history, local Apply and copy.");
+}
+
 static void CheckEntityEdits(string sample)
 {
     var doc = new EditorSession(sample);
@@ -305,8 +471,15 @@ static EditorSession CheckScenes(string source, string folder)
     }
     catch (KeyNotFoundException) { }
     Require(level.Dirty && level.Selected?.Position.X == 215, "Failed switch discarded edits.");
+    var gameCamera = level.Scene.Entities.Single(e => e.Id == level.Scene.ActiveCameraEntityId);
+    var shot = new SceneView(new(450, 275), 1.25f);
+    level.SetCameraView(gameCamera, shot);
     level.Save();
     var reopened = menu.OpenScene("level2");
+    var restored = reopened.Scene.Entities.Single(e => e.Id == gameCamera.Id);
+    Require(reopened.Center(restored) == shot.Center && restored.Camera?.Zoom == shot.Zoom &&
+        reopened.Scene.ActiveCameraEntityId == gameCamera.Id, "Save lost the camera or its framing.");
+    Console.WriteLine("PASS T08.3: Saved and reopened camera position, lens and active ID.");
     Require(!level.Dirty && reopened.Scene.Entities.Single(e => e.Id == "player").Position.X == 215,
         "Saved changes missing from level 2.");
     Require(File.ReadAllText(menu.CurrentScenePath) == menuText &&
@@ -326,11 +499,12 @@ static async Task CheckLaunchModes(string cli, EditorSession level)
         using var session = Engine2DGame.CreateSession(workspace, Engine2DGame.LaunchSceneId());
         var scene = session.RuntimeScene;
         var camera = scene.Entities.Single(e => e.Id == scene.ActiveCameraEntityId);
-        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}");
+        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}/{camera.Parent?.Id}");
         return 0;
         """);
     level.SelectedId = "camera";
     level.Move(new Vector2(420, 270));
+    level.Reparent(level.Scene.Entities.Single(e => e.Id == "player"));
     foreach (bool current in new[] { true, false })
     {
         var build = await PlayService.BuildForPlay(cli, level, current);
@@ -339,7 +513,7 @@ static async Task CheckLaunchModes(string cli, EditorSession level)
         using var child = Process.Start(start) ?? throw new InvalidOperationException("Launch failed.");
         await child.WaitForExitAsync();
         string result = File.ReadAllText(Path.Combine(start.WorkingDirectory, "scene.txt"));
-        Require(child.ExitCode == 0 && result == (current ? "The Rift/420" : "Flight Deck/480"),
+        Require(child.ExitCode == 0 && result == (current ? "The Rift/420/player" : "Flight Deck/480/"),
             $"Incorrect play target or camera: {result}");
         Require(level.CurrentSceneId == "level2" && !level.Dirty, "Play changed the editor document.");
         Console.WriteLine($"PASS T06.4: {(current ? "Play Scene" : "Play Project")} launched {result}.");
