@@ -117,6 +117,21 @@ public partial class MainForm : Form
         }
     }
 
+    private void btnImport_Click(object? sender, EventArgs e)
+    {
+        if (busy || doc?.Selected?.Sprite is not { } sprite) return;
+        using var file = new OpenFileDialog { Filter = "PNG images (*.png)|*.png" };
+        if (file.ShowDialog(this) != DialogResult.OK) return;
+
+        TryEdit(() =>
+        {
+            var texture = doc.ImportPng(file.FileName);
+            output.Text = $"Imported {Path.GetFileName(file.FileName)} into {sprite.AssetPath}";
+            if (view != null) textures.Add(sprite.AssetPath, view.CreateTexture(texture));
+            RefreshPreview();
+        });
+    }
+
     private void OpenDocument(EditorSession next)
     {
         DisposePreview();
@@ -182,6 +197,7 @@ public partial class MainForm : Form
         btnCopy.Enabled = btnDelete.Enabled = item != null && !busy;
         btnUndo.Enabled = doc.CanUndo && !busy;
         btnRedo.Enabled = doc.CanRedo && !busy;
+        btnImport.Enabled = item?.Sprite != null && !busy;
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";

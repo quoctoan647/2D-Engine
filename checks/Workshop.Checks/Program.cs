@@ -42,6 +42,7 @@ try
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
     CheckEntityEdits(sample);
+    CheckPngImport(sample, Path.Combine(repo, "tutorial", "assets", "basketball.png"), copy);
     CheckHierarchy(sample);
     CheckScenePreview(sample);
     CheckSpritePicking(sample);
@@ -155,6 +156,52 @@ catch (Exception ex)
 finally
 {
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
+}
+
+static void CheckPngImport(string sample, string png, string scratch)
+{
+    string root = Path.Combine(scratch, "K03");
+    foreach (string relative in new[] { "project.engine2d.json", "Scenes/Main.scene.json", "Assets/Textures/ball.png" })
+    {
+        string dest = Path.Combine(root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+        File.Copy(Path.Combine(sample, relative), dest);
+    }
+
+    var session = new EditorSession(root) { SelectedId = "ball" };
+    var ball = session.Selected!;
+    string original = ball.Sprite!.AssetPath;
+    string bad = Path.Combine(scratch, "bad.png");
+    File.WriteAllText(bad, "broken");
+    RejectInvalidImage();
+    using (var bitmap = new System.Drawing.Bitmap(2, 2))
+        bitmap.Save(bad, System.Drawing.Imaging.ImageFormat.Bmp);
+    RejectInvalidImage();
+
+    void RejectInvalidImage()
+    {
+        try { session.ImportPng(bad); throw new Exception("Invalid PNG accepted."); }
+        catch (InvalidDataException) { }
+        Require(!session.Dirty && ball.Sprite!.AssetPath == original &&
+            !Directory.EnumerateFiles(session.Workspace.AssetRootPath).Any(), "Invalid import changed the game.");
+    }
+
+    session.ImportPng(png).Validate();
+    string first = ball.Sprite.AssetPath;
+    session.ImportPng(png).Validate();
+    string second = ball.Sprite.AssetPath;
+    Require(first != second && second.StartsWith("Assets/") && !second.Contains('\\') &&
+        File.Exists(session.Workspace.ResolveAssetPath(first)) && session.Dirty, "Expected two distinct relative PNGs.");
+    session.Edit(ball.Name, ball.Position, new(80, 80), 40);
+    session.Save();
+    string moved = Path.Combine(scratch, "K03 moved");
+    Directory.Move(root, moved);
+    var reopened = new EditorSession(moved) { SelectedId = "ball" };
+    var saved = reopened.Selected!;
+    Require(saved.Sprite?.AssetPath == second && saved.Size == new Vector2(80) && saved.CircleCollider?.Radius == 40 &&
+        saved.Script?.TypeId == ball.Script?.TypeId && File.ReadAllBytes(png).SequenceEqual(
+            File.ReadAllBytes(reopened.Workspace.ResolveAssetPath(second))), "Moved sample lost its sprite or collider.");
+    Console.WriteLine("PASS T10 K03: invalid images, unique PNG imports, size and radius after move/reopen.");
 }
 
 static void CheckScenePreview(string sample)

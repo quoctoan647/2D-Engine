@@ -595,6 +595,7 @@ partial class MainForm
         btnImport.Text = "Import PNG...";
         btnImport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnImport.Enabled = false;
+        btnImport.Click += btnImport_Click;
         Controls.Add(btnImport);
 
         lblOutput.Name = "lblOutput";

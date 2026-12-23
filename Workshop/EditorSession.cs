@@ -1,4 +1,5 @@
 using Engine2D.Core;
+using Engine2D.Graphics;
 using Engine2D.Runtime;
 using System.Numerics;
 
@@ -208,5 +209,41 @@ public sealed class EditorSession
         SelectedId = item.Id;
         (forward ? undo : redo).Push(edit);
         Dirty = true;
+    }
+
+    public TextureData ImportPng(string file)
+    {
+        if (Selected?.Sprite is not { } sprite)
+            throw new InvalidOperationException("Select an entity with a sprite.");
+        if (!string.Equals(Path.GetExtension(file), ".png", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Choose a PNG file.");
+
+        // Decode and copy the same open file. An invalid image must leave the scene untouched.
+        using var source = File.OpenRead(file);
+        TextureData texture;
+        try { texture = PngTextureLoader.Load(source); }
+        catch (ArgumentException error)
+        {
+            throw new InvalidDataException($"Cannot decode '{Path.GetFileName(file)}' as PNG.", error);
+        }
+        source.Position = 0;
+
+        string dest = Path.Combine(Workspace.AssetRootPath, Guid.NewGuid().ToString("N") + ".png");
+        Directory.CreateDirectory(Workspace.AssetRootPath);
+        using (var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write))
+        {
+            try { source.CopyTo(output); }
+            catch
+            {
+                output.Dispose();
+                File.Delete(dest);
+                throw;
+            }
+        }
+
+        sprite.AssetPath = Path.GetRelativePath(Workspace.RootDirectory, dest).Replace('\\', '/');
+
+        Dirty = true;
+        return texture;
     }
 }
