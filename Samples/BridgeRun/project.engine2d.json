@@ -18,5 +18,11 @@
   "graphics": {
     "backend": "Direct3D11",
     "clearColor": [0.035, 0.055, 0.085, 1.0]
+  },
+  "inputActions": {
+    "left": { "keys": ["A", "Left"] },
+    "right": { "keys": ["D", "Right"] },
+    "jump": { "keys": ["Space"] },
+    "restart": { "keys": ["R"] }
   }
 }
