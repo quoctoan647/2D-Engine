@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace Engine2D.Core;
 
-public sealed class Scene2D
+public sealed partial class Scene2D
 {
     public int SchemaVersion { get; set; } = 1;
     public string Name { get; set; } = "Untitled";
@@ -52,6 +52,7 @@ public sealed class Scene2D
         if (Physics is null) errors.Add("Physics settings are required.");
         else errors.AddRange(Physics.Validate());
         if (Entities is null) { errors.Add("Entity list is required."); return errors; }
+        if (HierarchyError() is { } error) errors.Add(error);
         HashSet<string> ids = new(StringComparer.Ordinal);
         foreach (Entity2D? entity in Entities)
         {
@@ -59,8 +60,10 @@ public sealed class Scene2D
             string prefix = string.IsNullOrWhiteSpace(entity.Name) ? "Entity" : entity.Name;
             if (string.IsNullOrWhiteSpace(entity.Id)) errors.Add($"{prefix}: ID is required.");
             else if (!ids.Add(entity.Id)) errors.Add($"{prefix}: duplicate entity ID '{entity.Id}'.");
-            if (!SceneMath.IsFinite(entity.Position) || !SceneMath.IsFinite(entity.Size) || entity.Size.X <= 0 || entity.Size.Y <= 0)
+            if (!SceneMath.IsFinite(entity.Position) || !SceneMath.IsFinite(entity.WorldSize) || entity.Size.X <= 0 || entity.Size.Y <= 0)
                 errors.Add($"{prefix}: position must be finite and size must be finite and positive.");
+            if (!float.IsFinite(entity.WorldScale) || entity.WorldScale <= 0)
+                errors.Add($"{prefix}: scale must be finite and positive.");
             if (!float.IsFinite(entity.RotationRadians)) errors.Add($"{prefix}: rotation must be finite.");
             if (entity.Sprite is { } sprite)
             {
@@ -109,19 +112,20 @@ public sealed class Scene2D
         return errors;
     }
 
-    public Scene2D DeepClone() => JsonSerializer.Deserialize<Scene2D>(JsonSerializer.Serialize(this, JsonOptions), JsonOptions)!;
+    public Scene2D DeepClone()
+    {
+        var copy = JsonSerializer.Deserialize<Scene2D>(JsonSerializer.Serialize(this, JsonOptions), JsonOptions)!;
+        if (copy.HierarchyError() is { } error) throw new InvalidDataException(error);
+        return copy;
+    }
 }
 
-public sealed class Entity2D
+public sealed partial class Entity2D
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "Entity";
     public bool Enabled { get; set; } = true;
-    /// <summary>World-space center of the entity, in pixels. Positive Y points down.</summary>
-    public Vector2 Position { get; set; }
     public Vector2 Size { get; set; } = new(32, 32);
-    /// <summary>Clockwise radians in the scene's y-down coordinate system.</summary>
-    public float RotationRadians { get; set; }
     public Sprite2D? Sprite { get; set; }
     public Camera2D? Camera { get; set; }
     public Rigidbody2D? Rigidbody { get; set; }
@@ -129,8 +133,13 @@ public sealed class Entity2D
     public CircleCollider2D? CircleCollider { get; set; }
     public ScriptComponent? Script { get; set; }
 
-    public Entity2D DeepClone() => JsonSerializer.Deserialize<Entity2D>(
-        JsonSerializer.SerializeToUtf8Bytes(this, Scene2D.JsonOptions), Scene2D.JsonOptions)!;
+    public Entity2D DeepClone()
+    {
+        var copy = JsonSerializer.Deserialize<Entity2D>(
+            JsonSerializer.SerializeToUtf8Bytes(this, Scene2D.JsonOptions), Scene2D.JsonOptions)!;
+        copy.Attach(Parent);
+        return copy;
+    }
 }
 
 public sealed class Sprite2D
