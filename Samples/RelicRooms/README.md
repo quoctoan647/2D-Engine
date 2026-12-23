@@ -19,7 +19,18 @@ Move with WASD or the arrow keys. Navigate around the stone walls, collect all t
 
 - `project.engine2d.json` selects the startup scene and runtime settings.
 - `Scenes/Main.scene.json` contains the maze, player, camera, relics and exit.
-- `Scripts/RelicRooms.cs` contains the game's behavior; `Program.cs` registers scripts and provides headless verification.
+- `Scripts/RelicRooms.cs` defines the player, pickups and exit. The runtime finds each script by its GameScript ID.
 - `Assets/Textures/player.png` is the project-owned player sprite.
 
-Create the project with `dotnet run --project <path-to-Engine2D.Cli.csproj> -- init <project-folder> topdown`. Run it with `dotnet run --project <path-to-Engine2D.Cli.csproj> -- run <project-folder>`. Use `validate` in place of `run` to check content without opening a game window.
+## Run the game
+
+Open this folder in Workshop and click **Play Project**, or open
+`MyGame.csproj` in Visual Studio Community and press **F5**.
+
+To replay the level without opening a window, run this command from this folder.
+
+```powershell
+dotnet run -c Release -- --verify-gameplay
+```
+
+The replay checks movement, pickups, the win condition and a restart.

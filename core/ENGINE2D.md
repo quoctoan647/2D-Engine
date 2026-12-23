@@ -329,7 +329,7 @@ $game = Join-Path (Get-Location).Path 'Practice\BridgeRun2D'
 dotnet run --project $cli -- init $game bridge
 ```
 
-Use `topdown` instead of `bridge` and choose a separate empty destination to create the second game. Use `empty` to create a generic starter workspace. Each template includes a manifest, scene, C# source, assets when needed, and game project. Open the generated C# project in Visual Studio Community to learn and edit the game code. The source remains independent of the WinForms editor project.
+Use `empty` for a camera-only scene or copy a game with `balllab`, `starrelay`, `bridgerun` (alias `bridge`) or `relicrooms` (alias `topdown`). Choose an empty destination each time. The CLI embeds the [sample sources](../Samples/) at build time and generates a relative reference to Engine2D.Runtime for the destination. Open the resulting folder in Workshop or its `MyGame.csproj` in Visual Studio Community. You can also pass an existing sample folder directly to `validate`, `build` or `run`.
 
 Build and validate a workspace with:
 
@@ -348,10 +348,10 @@ The build output is published beneath the workspace's `Build` directory. Validat
 
 ## Adding a game script
 
-The generated template defines the exact script lifecycle and factory registration. The general workflow is:
+The runtime discovers attributed scripts in the game assembly. The four samples use the same workflow.
 
-1. Add a C# script class to the game project.
-2. Attach its stable type identifier to an entity in the scene JSON.
+1. In Workshop, use **Create Script** to create a public C# class under `Scripts/` with a unique `[GameScript]` ID and a public parameterless constructor.
+2. Select an entity for an `IGameScript` or the scene root for an `ISceneScript`. Attach the script and save the scene.
 3. Mark public typed parameters with `[SceneProperty]` and give them useful defaults.
 4. Enter the matching values in the scene script `properties` object.
 5. Run `validate` to catch missing script types and malformed property values.

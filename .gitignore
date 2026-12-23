@@ -2,6 +2,9 @@
 [Oo]bj/
 .vs/
 **/Build/
+Build.platformer-lock
+Build.platformer-staging-*/
+Build.platformer-backup-*/
 /Practice/
 /artifacts/
 /.codex-tmp/

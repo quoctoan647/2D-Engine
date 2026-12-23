@@ -28,8 +28,10 @@ static int Help(int result)
     Console.WriteLine("""
         Engine2D game workspace tools
           init <workspace> [empty]         Create an empty Engine2D workspace
-          init <workspace> bridge          Create the Bridge Run platformer sample
-          init <workspace> topdown         Create the Relic Rooms top-down sample
+          init <workspace> balllab         Copy Ball Lab
+          init <workspace> starrelay       Copy Star Relay
+          init <workspace> bridgerun       Copy Bridge Run (alias: bridge)
+          init <workspace> relicrooms      Copy Relic Rooms (alias: topdown)
           validate <workspace>             Build and check content without opening a window
           prepare-play <workspace>         Build and validate Debug for Workshop
           run <workspace>                  Build and launch the standalone game

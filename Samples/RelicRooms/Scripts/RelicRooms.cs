@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Engine2D.Core;
 
 public sealed class RelicRoomsState
@@ -6,23 +7,28 @@ public sealed class RelicRoomsState
     public int RelicCount { get; set; }
     public bool Won { get; set; }
 
-    public void Reset()
+    // A restart creates a new runtime scene with its own score.
+    private static readonly ConditionalWeakTable<Scene2D, RelicRoomsState> States = new();
+    public static RelicRoomsState For(Scene2D scene) => States.GetOrCreateValue(scene);
+
+    public void ShowStatus(GameContext context)
     {
-        RelicCount = 0;
-        Won = false;
+        context.SetStatusText(Won ? "All relics delivered. R to restart" :
+            $"Relics {RelicCount}/3 | WASD or arrows to move");
     }
 }
 
 [GameScript("topdown.player")]
-public sealed class TopDownPlayerController(RelicRoomsState state) : IGameScript
+public sealed class TopDownPlayerController : IGameScript
 {
     [SceneProperty(DisplayName = "Move speed", Description = "Free movement speed in world pixels per second.", Min = 0, Max = 800)]
     public float MoveSpeed { get; set; } = 240;
 
-    public void OnStart(GameContext context) => state.Reset();
+    public void OnStart(GameContext context) => RelicRoomsState.For(context.Scene).ShowStatus(context);
 
     public void OnUpdate(GameContext context, float deltaTime)
     {
+        var state = RelicRoomsState.For(context.Scene);
         if (context.Input.WasPressed(GameKey2D.R))
         {
             context.RequestRestart();
@@ -43,7 +49,7 @@ public sealed class TopDownPlayerController(RelicRoomsState state) : IGameScript
 }
 
 [GameScript("topdown.relic")]
-public sealed class RelicPickup(RelicRoomsState state) : IGameScript
+public sealed class RelicPickup : IGameScript
 {
     [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the collecting player.")]
     public string PlayerEntityId { get; set; } = "player";
@@ -53,14 +59,16 @@ public sealed class RelicPickup(RelicRoomsState state) : IGameScript
 
     public void OnUpdate(GameContext context, float deltaTime)
     {
+        var state = RelicRoomsState.For(context.Scene);
         if (state.Won || !context.GetTriggerOverlaps().Contains(PlayerEntityId, StringComparer.Ordinal)) return;
         state.RelicCount += Value;
+        state.ShowStatus(context);
         context.DestroyEntity(context.Entity.Id);
     }
 }
 
 [GameScript("topdown.exit")]
-public sealed class RelicExit(RelicRoomsState state) : IGameScript
+public sealed class RelicExit : IGameScript
 {
     [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the player allowed to use the exit.")]
     public string PlayerEntityId { get; set; } = "player";
@@ -70,9 +78,11 @@ public sealed class RelicExit(RelicRoomsState state) : IGameScript
 
     public void OnUpdate(GameContext context, float deltaTime)
     {
+        var state = RelicRoomsState.For(context.Scene);
         if (state.Won || state.RelicCount < RequiredRelics ||
             !context.GetTriggerOverlaps().Contains(PlayerEntityId, StringComparer.Ordinal)) return;
         state.Won = true;
+        state.ShowStatus(context);
         if (context.Entity.Sprite is { } sprite) sprite.Tint = new Vector4(0.3f, 1, 0.56f, 1);
     }
 }

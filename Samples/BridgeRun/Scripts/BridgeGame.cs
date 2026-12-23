@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Engine2D.Core;
 
 public sealed class BridgeRunState
@@ -8,17 +9,20 @@ public sealed class BridgeRunState
     public bool Lost { get; set; }
     public bool Grounded { get; set; }
 
-    public void Reset()
+    // A restart creates a new runtime scene with its own score.
+    private static readonly ConditionalWeakTable<Scene2D, BridgeRunState> States = new();
+    public static BridgeRunState For(Scene2D scene) => States.GetOrCreateValue(scene);
+
+    public void ShowStatus(GameContext context)
     {
-        BeaconCount = 0;
-        Won = false;
-        Lost = false;
-        Grounded = false;
+        context.SetStatusText(Won ? $"Victory - {BeaconCount}/3 beacons - R restart" :
+            Lost ? "Fell from the bridge - R restart" :
+            $"Beacons {BeaconCount}/3 - A/D move - Space jump - R restart");
     }
 }
 
 [GameScript("bridge.player")]
-public sealed class BridgePlayerController(BridgeRunState state) : IGameScript
+public sealed class BridgePlayerController : IGameScript
 {
     [SceneProperty(DisplayName = "Run speed", Description = "Horizontal speed in world pixels per second.", Min = 0, Max = 800)]
     public float MoveSpeed { get; set; } = 260;
@@ -26,10 +30,11 @@ public sealed class BridgePlayerController(BridgeRunState state) : IGameScript
     [SceneProperty(DisplayName = "Jump speed", Description = "Initial upward velocity in world pixels per second.", Min = 0, Max = 900)]
     public float JumpSpeed { get; set; } = 520;
 
-    public void OnStart(GameContext context) => state.Reset();
+    public void OnStart(GameContext context) => BridgeRunState.For(context.Scene).ShowStatus(context);
 
     public void OnUpdate(GameContext context, float deltaTime)
     {
+        var state = BridgeRunState.For(context.Scene);
         if (context.Input.WasPressed(GameKey2D.R))
         {
             context.RequestRestart();
@@ -53,6 +58,7 @@ public sealed class BridgePlayerController(BridgeRunState state) : IGameScript
         if (context.Entity.Position.Y > context.Scene.Size.Y + 100)
         {
             state.Lost = true;
+            state.ShowStatus(context);
             if (body is not null) body.LinearVelocity = Vector2.Zero;
             if (context.Entity.Sprite is { } sprite) sprite.Tint = new Vector4(1, 0.22f, 0.18f, 1);
         }
@@ -60,7 +66,7 @@ public sealed class BridgePlayerController(BridgeRunState state) : IGameScript
 }
 
 [GameScript("bridge.beacon")]
-public sealed class BridgeBeacon(BridgeRunState state) : IGameScript
+public sealed class BridgeBeacon : IGameScript
 {
     [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the collecting player.")]
     public string PlayerEntityId { get; set; } = "player";
@@ -70,14 +76,16 @@ public sealed class BridgeBeacon(BridgeRunState state) : IGameScript
 
     public void OnUpdate(GameContext context, float deltaTime)
     {
+        var state = BridgeRunState.For(context.Scene);
         if (state.Won || !context.GetTriggerOverlaps().Contains(PlayerEntityId, StringComparer.Ordinal)) return;
         state.BeaconCount += Value;
+        state.ShowStatus(context);
         context.DestroyEntity(context.Entity.Id);
     }
 }
 
 [GameScript("bridge.exit")]
-public sealed class BridgeExit(BridgeRunState state) : IGameScript
+public sealed class BridgeExit : IGameScript
 {
     [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the player that can use the exit.")]
     public string PlayerEntityId { get; set; } = "player";
@@ -87,9 +95,11 @@ public sealed class BridgeExit(BridgeRunState state) : IGameScript
 
     public void OnUpdate(GameContext context, float deltaTime)
     {
+        var state = BridgeRunState.For(context.Scene);
         if (state.Won || state.Lost || state.BeaconCount < RequiredBeacons ||
             !context.GetTriggerOverlaps().Contains(PlayerEntityId, StringComparer.Ordinal)) return;
         state.Won = true;
+        state.ShowStatus(context);
         if (context.Entity.Sprite is { } sprite) sprite.Tint = new Vector4(0.3f, 1, 0.56f, 1);
     }
 }

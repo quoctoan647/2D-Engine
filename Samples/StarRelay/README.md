@@ -7,8 +7,7 @@ the front row reaches your ship. A hit grants a short shield while the ship flas
 ## Run from Visual Studio Community
 
 1. Open `2D-Engine.sln`, set **Workshop** as the startup project, and press **F5**.
-2. In Workshop click **Open** and select the **Samples/StarRelay** folder.
-   The current editor draws sprite outlines. The game window displays the artwork.
+2. In Workshop click **Open** and select the folder containing this README.
 3. Click **Play Project**. If prompted, select `tools/Engine2D.Cli/Engine2D.Cli.csproj`
    in the same repository. Check both paths and confirm. The player opens on the flight deck.
 4. Select a route with W/S or the arrow keys and press Enter. You can also
@@ -18,7 +17,7 @@ the front row reaches your ship. A hit grants a short shield while the ship flas
 6. After a win press Enter for the next sector. After a defeat press Enter
    to retry. After sector 3, Enter returns to the flight deck.
 
-For standalone development open `Samples/StarRelay/MyGame.csproj` directly in
+For standalone development open `MyGame.csproj` directly in
 Visual Studio and press F5. It references Engine2D.Runtime in this repository.
 
 ## Scene files
@@ -47,10 +46,10 @@ bounds for mouse selection. All PNGs are original artwork for this sample.
 
 ## Verify without opening a window
 
-Run from the repository root with the .NET 10 SDK on Windows x64.
+Run from this game folder with the .NET 10 SDK on Windows x64.
 
 ```powershell
-dotnet run --project Samples/StarRelay -c Release -- --verify-gameplay
+dotnet run -c Release -- --verify-gameplay
 ```
 
 The check feeds keyboard and pointer snapshots into real game sessions.

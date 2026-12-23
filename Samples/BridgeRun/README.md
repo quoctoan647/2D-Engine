@@ -19,7 +19,18 @@ Move with A/D or the arrow keys. Press Space to jump across the broken bridge, c
 
 - `project.engine2d.json` selects the startup scene and runtime settings.
 - `Scenes/Main.scene.json` contains the bridge, player, camera, pickups and exit.
-- `Scripts/BridgeGame.cs` contains the game's behavior; `Program.cs` registers scripts and provides headless verification.
+- `Scripts/BridgeGame.cs` defines the player, pickups and exit. The runtime finds each script by its GameScript ID.
 - `Assets/Textures/player.png` is the project-owned player sprite.
 
-Create the project with `dotnet run --project <path-to-Engine2D.Cli.csproj> -- init <project-folder> bridge`. Run it with `dotnet run --project <path-to-Engine2D.Cli.csproj> -- run <project-folder>`. Use `validate` in place of `run` to check files and content without opening a game window.
+## Run the game
+
+Open this folder in Workshop and click **Play Project**, or open
+`MyGame.csproj` in Visual Studio Community and press **F5**.
+
+To replay the level without opening a window, run this command from this folder.
+
+```powershell
+dotnet run -c Release -- --verify-gameplay
+```
+
+The replay checks movement, pickups, the win condition and a restart.

@@ -18,8 +18,15 @@ internal static class Commands
     public static int Init(string workspace, string template = "empty")
     {
         template = template.Trim().ToLowerInvariant();
-        if (template is not ("bridge" or "topdown" or "empty"))
-            throw new ArgumentException("Template must be bridge, topdown, or empty.", nameof(template));
+        string prefix = template switch
+        {
+            "empty" => TemplatePrefix + "Empty.",
+            "balllab" => "Engine2D.Sample.BallLab/",
+            "starrelay" => "Engine2D.Sample.StarRelay/",
+            "bridge" or "bridgerun" => "Engine2D.Sample.BridgeRun/",
+            "topdown" or "relicrooms" => "Engine2D.Sample.RelicRooms/",
+            _ => throw new ArgumentException("Choose empty, balllab, starrelay, bridgerun (bridge) or relicrooms (topdown).", nameof(template))
+        };
 
         string root = Path.GetFullPath(workspace);
         if (File.Exists(root) || Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any())
@@ -27,12 +34,12 @@ internal static class Commands
         RejectLinks(root);
         Directory.CreateDirectory(root);
 
-        string prefix = TemplatePrefix + char.ToUpperInvariant(template[0]) + template[1..] + ".";
         int copied = 0;
-        foreach (string resource in typeof(Commands).Assembly.GetManifestResourceNames()
-                     .Where(name => name.StartsWith(prefix, StringComparison.Ordinal)))
+        foreach (string resource in typeof(Commands).Assembly.GetManifestResourceNames())
         {
-            string relative = resource[prefix.Length..].Replace('\\', '/');
+            string path = resource.Replace('\\', '/');
+            if (!path.StartsWith(prefix, StringComparison.Ordinal)) continue;
+            string relative = path[prefix.Length..];
             string[] segments = relative.Split('/');
             if (segments.Length == 0 || segments.Any(segment => segment is "" or "." or ".." ||
                     segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || segment.EndsWith(' ') || segment.EndsWith('.')))

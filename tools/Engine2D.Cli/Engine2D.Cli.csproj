@@ -9,10 +9,12 @@
     <Compile Remove="Templates/Engine2D/**/*.cs" />
     <EmbeddedResource Include="Templates/gitignore.txt" WithCulture="false"
                       LogicalName="Engine2D.Template.gitignore.txt" />
-    <EmbeddedResource Include="Templates/Engine2D/Bridge/**/*" WithCulture="false"
-                      LogicalName="Engine2D.Template.Bridge.%(RecursiveDir)%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Templates/Engine2D/TopDown/**/*" WithCulture="false"
-                      LogicalName="Engine2D.Template.Topdown.%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Ship game content only. Init generates the project reference for its destination. -->
+    <SampleFile Include="../../Samples/*/Program.cs;../../Samples/*/GameplayCheck.cs;../../Samples/*/README.md;
+                         ../../Samples/*/project.engine2d.json;../../Samples/*/Scenes/**/*.scene.json;
+                         ../../Samples/*/Scripts/**/*.cs;../../Samples/*/Assets/**/*.png;../../Samples/*/Assets/**/*LICENSE*.txt" />
+    <EmbeddedResource Include="@(SampleFile)" WithCulture="false"
+                      LogicalName="Engine2D.Sample.$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)../../Samples', '%(FullPath)'))" />
     <EmbeddedResource Include="Templates/Engine2D/Empty/**/*" WithCulture="false"
                       LogicalName="Engine2D.Template.Empty.%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="Notices/*"

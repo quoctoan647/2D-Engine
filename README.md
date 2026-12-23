@@ -47,14 +47,23 @@ To work on the game alone, open [MyGame.csproj](Samples/StarRelay/MyGame.csproj)
 
 ## Sample games
 
-| Project | Try this | Source |
-| --- | --- | --- |
-| [Star Relay](Samples/StarRelay/) | Pick one of three sectors, dodge incoming fire and clear the fleet. | [Menu controls](Samples/StarRelay/Scripts/FlightDeck.cs) · [Fleet logic](Samples/StarRelay/Scripts/Squadron.cs) |
-| [Ball Lab](Samples/BallLab/) | Click to push the ball, steer into the green trigger and press <kbd>R</kbd> to restart. | [Ball controller](Samples/BallLab/Scripts/BallController.cs) · [Win condition](Samples/BallLab/Scripts/Goal.cs) |
-| [Bridge Run](tools/Engine2D.Cli/Templates/Engine2D/Bridge/) | Jump between platforms, collect three beacons and reach the gate. | CLI preset `bridge` |
-| [Relic Rooms](tools/Engine2D.Cli/Templates/Engine2D/TopDown/) | Navigate a top-down maze, collect the relics and find the exit. | CLI preset `topdown` |
+Open any folder below in Workshop and click **Play Project**. To play directly in Visual Studio, open the folder's `MyGame.csproj` and press <kbd>F5</kbd>.
 
-Open Star Relay and Ball Lab directly in Workshop. To create Bridge Run or Relic Rooms, substitute the matching preset for `empty` in the next section.
+| Project | Try this | Source | CLI preset |
+| --- | --- | --- | --- |
+| [Star Relay](Samples/StarRelay/) | Pick a sector, dodge incoming fire and clear the fleet. | [Menu](Samples/StarRelay/Scripts/FlightDeck.cs) · [Fleet](Samples/StarRelay/Scripts/Squadron.cs) | `starrelay` |
+| [Ball Lab](Samples/BallLab/) | Click to push the ball into the green trigger. Press <kbd>R</kbd> to restart. | [Ball](Samples/BallLab/Scripts/BallController.cs) · [Goal](Samples/BallLab/Scripts/Goal.cs) | `balllab` |
+| [Bridge Run](Samples/BridgeRun/) | Jump between platforms, collect three beacons and reach the gate. | [Movement and triggers](Samples/BridgeRun/Scripts/BridgeGame.cs) | `bridgerun` |
+| [Relic Rooms](Samples/RelicRooms/) | Navigate a top-down maze, collect three relics and find the exit. | [Movement and pickups](Samples/RelicRooms/Scripts/RelicRooms.cs) | `relicrooms` |
+
+The CLI accepts the same folders. From the repository root, run a sample directly or create a separate copy for editing.
+
+```powershell
+dotnet run --project .\tools\Engine2D.Cli -- run .\Samples\BridgeRun
+dotnet run --project .\tools\Engine2D.Cli -- init .\Practice\MyBridge bridgerun
+```
+
+The CLI embeds the sample files when it builds. Changes under `Samples/` will appear in new copies after recompiling the CLI. The original names `bridge` and `topdown` still work for Bridge Run and Relic Rooms.
 
 ## Create a game
 
@@ -134,6 +143,10 @@ The rotation ring shows a 30° turn. Hold <kbd>Ctrl</kbd> while rotating to snap
 
 [![Ball Lab with the basketball rotated 30 degrees and the angle visible in the Inspector](docs/readme/ball-lab.webp)](docs/readme/ball-lab.webp)
 
+| Bridge Run · First jump | Relic Rooms · West corridor |
+| --- | --- |
+| [![Runner in midair after collecting the first beacon](docs/readme/bridge-run.png)](docs/readme/bridge-run.png) | [![Explorer facing the maze with three amber relics in view](docs/readme/relic-rooms.png)](docs/readme/relic-rooms.png) |
+
 ## Team
 
 **IT008 · Visual Programming** · UIT
@@ -149,7 +162,7 @@ The rotation ring shows a 30° turn. Hold <kbd>Ctrl</kbd> while rotating to snap
 
 [Dependencies and notices](REUSE.md) · [Ball texture attribution](Samples/BallLab/Assets/Textures/ASSET-LICENSE.txt) · [Light banner](docs/readme/banner-light.webp) · [Dark banner](docs/readme/banner-dark.webp)
 
-The two banner illustrations were generated with GPT Image. The showcase contains captures from Workshop and the Star Relay player on Windows.
+The two banner illustrations were generated with GPT Image. The showcase contains captures from Workshop and the games running on Windows.
 
 <details>
 <summary>Repository history and compatibility</summary>

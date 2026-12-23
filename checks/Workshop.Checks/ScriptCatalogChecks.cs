@@ -2,6 +2,30 @@ using Workshop;
 
 internal static class ScriptCatalogChecks
 {
+    public static void CheckSamples(string samples)
+    {
+        foreach (string name in new[] { "BallLab", "StarRelay", "BridgeRun", "RelicRooms" })
+        {
+            string root = Path.Combine(samples, name);
+            Require(File.Exists(Path.Combine(root, "MyGame.csproj")), $"Missing game project for {name}.");
+            var session = new EditorSession(root);
+            var catalog = ScriptCatalog.Scan(root);
+            Require(catalog.Errors.Count == 0, $"{name}: {string.Join(Environment.NewLine, catalog.Errors)}");
+            foreach (var entry in session.Workspace.Settings.Scenes)
+            {
+                var scene = session.OpenScene(entry.Id).Scene;
+                if (scene.Script is { } script)
+                    Require(catalog.Scripts.Any(s => s.IsScene && s.TypeId == script.TypeId),
+                        $"{name}/{entry.Id}: missing scene script {script.TypeId}.");
+                foreach (var entity in scene.Entities)
+                    if (entity.Script is { } binding)
+                        Require(catalog.Scripts.Any(s => !s.IsScene && s.TypeId == binding.TypeId),
+                            $"{name}/{entry.Id}/{entity.Id}: missing entity script {binding.TypeId}.");
+            }
+        }
+        Console.WriteLine("PASS Workshop: all sample scenes open and their scripts resolve in the Inspector.");
+    }
+
     public static void Run(string gameRoot)
     {
         ScriptCatalog sample = ScriptCatalog.Scan(gameRoot);
