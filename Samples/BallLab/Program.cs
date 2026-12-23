@@ -10,10 +10,17 @@ try
         return result.IsValid ? 0 : 1;
     }
 
-    return Engine2DGame.Run(workspace);
+    return Engine2DGame.Run(workspace, statusText: GetStatusText);
 }
 catch (Exception error)
 {
     Console.Error.WriteLine(error.Message);
     return 1;
+}
+
+static string? GetStatusText()
+{
+    if (Goal.Won)
+        return "You win! Press R";
+    return null;
 }

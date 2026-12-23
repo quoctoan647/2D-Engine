@@ -197,7 +197,9 @@
         "layer": 1
       },
       "rigidbody": { "bodyType": "static" },
-      "boxCollider": { "isTrigger": true }
-    }
+          "boxCollider": { "isTrigger": true },
+        "script":  {"typeId":  "lab.goal"}
+
+        }
   ]
 }
