@@ -30,6 +30,15 @@ A green baseline alone cannot confirm new button behavior.
 
 To trace a click in Visual Studio, set a breakpoint in `MainForm.View.cs → ViewPointerButtonChanged`. The native viewport reports client pixels. `ScreenToWorld` converts them to room coordinates, `Preview.Pick` finds the sprite and the existing list selection handler updates the Inspector. Selection leaves the scene and Undo history unchanged.
 
+## Move a sprite and check Undo (T08 · K02)
+
+1. In a fresh Ball Lab, grab **Bouncing Ball** near its right edge. Drag it toward the floor. The same point on the ball stays under the pointer. Watch X and Y update in **Inspector**.
+2. Release the left button. Press **Undo** once to return to (480, 150), then **Redo** once to restore the endpoint. Undo again and drag to a different position. Redo should now be disabled.
+3. Click **+** to reach 125% and repeat. Use **–** to zoom out or click the percentage to fit the room. The range is 25% to 400%. This changes only the Scene view and leaves the game camera untouched.
+4. Press **Esc** during a drag to cancel it. Switching away from Workshop also cancels it. A normal release outside the panel commits the move, even beyond the room. Use **Undo** to bring the sprite back.
+
+In Visual Studio, put breakpoints in `SceneDrag.Move` and `EditorSession.FinishMove`. Each move uses the displacement from the initial press in room coordinates. Only a completed drag with a changed position adds an Undo entry. Use **Save** to persist the change.
+
 ## How the files cooperate
 
 Open **Samples/StarRelay**. The **Scene** list shows each manifest name and ID.

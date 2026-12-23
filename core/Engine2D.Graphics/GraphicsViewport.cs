@@ -84,6 +84,9 @@ public sealed class GraphicsViewport : IDisposable
     /// <summary>Raised for pointer button transitions when opt-in pointer capture is enabled.</summary>
     public event EventHandler<ViewportPointerButtonEventArgs>? PointerButtonChanged;
 
+    /// <summary>Client pixels while a button is captured, including moves outside the viewport.</summary>
+    public event EventHandler<System.Numerics.Vector2>? PointerDragged;
+
     /// <summary>
     /// Enables native mouse capture for clients that need button release messages after the
     /// pointer leaves this child window. Existing viewport clients do not capture by default.
@@ -181,7 +184,7 @@ public sealed class GraphicsViewport : IDisposable
         for (int button = 1; button <= 3; button++)
         {
             if ((buttons & (1 << (button - 1))) == 0) continue;
-            try { PointerButtonChanged?.Invoke(this, new(0, 0, button, isDown: false)); }
+            try { PointerButtonChanged?.Invoke(this, new(0, 0, button, isDown: false) { IsCanceled = true }); }
             catch { /* Managed event exceptions must not cross the native WndProc boundary. */ }
         }
     }
@@ -244,6 +247,14 @@ public sealed class GraphicsViewport : IDisposable
                     if (owner._capturedPointerButtons == 0) owner.ReleasePointerCapture();
                 }
             }
+            else if (owner is not null && message == Native.WmMouseMove && owner._capturedPointerButtons != 0)
+            {
+                long packed = lParam.ToInt64();
+                int x = unchecked((short)packed);
+                int y = unchecked((short)(packed >> 16));
+                try { owner.PointerDragged?.Invoke(owner, new(x, y)); }
+                catch { /* Managed event exceptions must not cross the native WndProc boundary. */ }
+            }
             else if (owner is not null && owner._pointerCaptureEnabled && message == Native.WmCancelMode)
             {
                 owner.CancelCapturedButtons();
@@ -270,7 +281,7 @@ public sealed class GraphicsViewport : IDisposable
         internal const int WsClipSiblings = 0x04000000;
         internal const int WsClipChildren = 0x02000000;
         internal const uint SwpNoZOrder = 0x0004, SwpNoActivate = 0x0010, SwpNoOwnerZOrder = 0x0200;
-        internal const uint WmLButtonDown = 0x0201, WmLButtonUp = 0x0202;
+        internal const uint WmMouseMove = 0x0200, WmLButtonDown = 0x0201, WmLButtonUp = 0x0202;
         internal const uint WmRButtonDown = 0x0204, WmRButtonUp = 0x0205;
         internal const uint WmMButtonDown = 0x0207, WmMButtonUp = 0x0208;
         internal const uint WmCancelMode = 0x001F, WmCaptureChanged = 0x0215;
@@ -318,4 +329,6 @@ public sealed class ViewportPointerButtonEventArgs(int x, int y, int button, boo
     /// <summary>1 left, 2 right, 3 middle.</summary>
     public int Button { get; } = button;
     public bool IsDown { get; } = isDown;
+    /// <summary>A synthetic release has no valid position.</summary>
+    public bool IsCanceled { get; init; }
 }

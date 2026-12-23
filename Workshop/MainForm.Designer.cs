@@ -41,6 +41,7 @@ partial class MainForm
         pnlScene = new Panel();
         lblSceneStatus = new Label();
         btnMinus = new Button();
+        btnZoom = new Button();
         btnPlus = new Button();
         lblInspector = new Label();
         lblName = new Label();
@@ -141,7 +142,7 @@ partial class MainForm
         Controls.Add(btnStop);
 
         btnPause.Name = "btnPause";
-        btnPause.Location = new Point(606, 48);
+        btnPause.Location = new Point(542, 48);
         btnPause.Size = new Size(82, 29);
         btnPause.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPause.Text = "Pause";
@@ -150,7 +151,7 @@ partial class MainForm
         Controls.Add(btnPause);
 
         btnStep.Name = "btnStep";
-        btnStep.Location = new Point(694, 48);
+        btnStep.Location = new Point(630, 48);
         btnStep.Size = new Size(62, 29);
         btnStep.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnStep.Text = "Step";
@@ -207,7 +208,7 @@ partial class MainForm
 
         cmbScene.Name = "cmbScene";
         cmbScene.Location = new Point(276, 51);
-        cmbScene.Size = new Size(322, 23);
+        cmbScene.Size = new Size(258, 23);
         cmbScene.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         cmbScene.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbScene.Enabled = false;
@@ -265,6 +266,7 @@ partial class MainForm
         pnlScene.Controls.Add(lblSceneStatus);
         pnlScene.Resize += pnlScene_Resize;
         pnlScene.VisibleChanged += pnlScene_VisibleChanged;
+        pnlScene.LostFocus += pnlScene_LostFocus;
         pnlScene.HandleCreated += pnlScene_HandleCreated;
         pnlScene.HandleDestroyed += pnlScene_HandleDestroyed;
 
@@ -275,12 +277,23 @@ partial class MainForm
         lblSceneStatus.Text = "Open a project to preview its scene.";
 
         btnMinus.Name = "btnMinus";
-        btnMinus.Location = new Point(762, 48);
+        btnMinus.Location = new Point(698, 48);
         btnMinus.Size = new Size(34, 29);
         btnMinus.Text = "–";
         btnMinus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnMinus.Enabled = false;
+        btnMinus.Click += btnMinus_Click;
         Controls.Add(btnMinus);
+
+        btnZoom.Name = "btnZoom";
+        btnZoom.Location = new Point(738, 48);
+        btnZoom.Size = new Size(58, 29);
+        btnZoom.Text = "100%";
+        btnZoom.AccessibleName = "Fit scene to viewport";
+        btnZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnZoom.Enabled = false;
+        btnZoom.Click += btnZoom_Click;
+        Controls.Add(btnZoom);
 
         btnPlus.Name = "btnPlus";
         btnPlus.Location = new Point(802, 48);
@@ -288,6 +301,7 @@ partial class MainForm
         btnPlus.Text = "+";
         btnPlus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPlus.Enabled = false;
+        btnPlus.Click += btnPlus_Click;
         Controls.Add(btnPlus);
 
         lblInspector.Name = "lblInspector";
@@ -439,6 +453,7 @@ partial class MainForm
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Workshop";
         FormClosing += MainForm_FormClosing;
+        Deactivate += MainForm_Deactivate;
         FormClosed += MainForm_FormClosed;
         ((System.ComponentModel.ISupportInitialize)numX).EndInit();
         ((System.ComponentModel.ISupportInitialize)numY).EndInit();
@@ -480,6 +495,7 @@ partial class MainForm
     private Panel pnlScene;
     private Label lblSceneStatus;
     private Button btnMinus;
+    private Button btnZoom;
     private Button btnPlus;
     private Label lblInspector;
     private Label lblName;

@@ -44,6 +44,7 @@ try
     CheckEntityEdits(sample);
     CheckScenePreview(sample);
     CheckSpritePicking(sample);
+    CheckSceneDrag(sample);
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -230,6 +231,66 @@ static void CheckSpritePicking(string sample)
     Require(Preview.Pick(scene, ball.Position + new Vector2(0, 35)) == other &&
         Preview.Pick(scene, ball.Position + new Vector2(35, 0)) is null, "Rotated bounds mismatch.");
     Console.WriteLine("PASS T07: Picking after resize, empty space, edges, overlapping layers and rotation.");
+}
+
+static void CheckSceneDrag(string sample)
+{
+    float low = 1, high = 1;
+    for (int i = 0; i < 12; i++)
+    {
+        low = Preview.ZoomStep(low, zoomIn: false);
+        high = Preview.ZoomStep(high, zoomIn: true);
+    }
+    Require(low == 0.25f && high == 4 && Preview.ZoomStep(1, false) == 0.8f, "Zoom limits or step changed.");
+    foreach (float zoom in new[] { 1f, Preview.ZoomStep(1, true) })
+    {
+        var doc = new EditorSession(sample) { SelectedId = "ball" };
+        var ball = doc.Selected!;
+        var start = ball.Position = new Vector2(480, 150);
+        var gameCamera = doc.Scene.Entities.Single(e => e.Id == doc.Scene.ActiveCameraEntityId);
+        var originalCamera = (gameCamera.Position, gameCamera.Camera!.Zoom);
+        var camera = Preview.Fit(doc.Scene, 960, 540, zoom);
+        Require(camera.Zoom == zoom, "Fit ignored editor zoom.");
+        Vector2 World(Vector2 pixel) => camera.ScreenToWorld(pixel, 960, 540);
+        var press = camera.WorldToScreen(new(490, 154), 960, 540);
+        var release = camera.WorldToScreen(new(530, 204), 960, 540);
+        Require(Preview.Pick(doc.Scene, World(press)) == ball, "Offset press missed ball.");
+        var click = new SceneDrag(doc, ball, World(press));
+        click.Move(World(press));
+        click.End(commit: true);
+        Require(!doc.Dirty && !doc.CanUndo, "Click created a history entry.");
+        var interrupted = new SceneDrag(doc, ball, World(press));
+        interrupted.Move(World(release));
+        doc.SelectedId = gameCamera.Id;
+        interrupted.End(commit: true);
+        Require(ball.Position == start && !doc.Dirty && !doc.CanUndo, "Selection change kept an unfinished move.");
+        doc.SelectedId = ball.Id;
+
+        var drag = new SceneDrag(doc, ball, World(press));
+        for (int i = 1; i <= 50; i++)
+            drag.Move(World(Vector2.Lerp(press, release, i / 50f)));
+        var end = new Vector2(520, 200);
+        Require(ball.Position == end && !doc.CanUndo && !doc.Dirty, "Drag lost offset or committed early.");
+        drag.End(commit: true);
+        drag.End(commit: true);
+        Require(doc.Dirty && !drag.Move(Vector2.Zero) && ball.Position == end, "Ended drag still active.");
+        doc.SelectedId = gameCamera.Id;
+        doc.History(forward: false);
+        Require(doc.Selected == ball && ball.Position == start && !doc.CanUndo, "Drag must undo in one step.");
+        doc.History(forward: true);
+        Require(ball.Position == end && !doc.CanRedo, "Redo lost endpoint.");
+        doc.History(forward: false);
+        var canceled = new SceneDrag(doc, ball, World(press));
+        canceled.Move(World(new(-20, 80)));
+        canceled.End(commit: false);
+        Require(ball.Position == start && !doc.CanUndo && doc.CanRedo, "Cancel changed history.");
+        var next = new SceneDrag(doc, ball, World(press));
+        next.Move(World(press) + Vector2.UnitX);
+        next.End(commit: true);
+        Require(!doc.CanRedo && ball.Position == start + Vector2.UnitX, "New drag retained redo.");
+        Require(originalCamera == (gameCamera.Position, gameCamera.Camera.Zoom), "Editor moved the game camera.");
+        Console.WriteLine($"PASS T08 K02 at {zoom * 100}%: {start} -> {end}, Undo, Redo, cancel and branch.");
+    }
 }
 
 static void CheckEntityEdits(string sample)

@@ -24,17 +24,26 @@ public partial class MainForm : Form
     private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
     private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
+    private void btnMinus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: false));
+    private void btnZoom_Click(object? sender, EventArgs e) => SetZoom(1);
+    private void btnPlus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: true));
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
     private void btnPause_Click(object? sender, EventArgs e) => SendPlayback(paused ? "resume" : "pause");
     private void btnStep_Click(object? sender, EventArgs e) => SendPlayback("step");
-    private void MainForm_FormClosing(object? sender, FormClosingEventArgs e) => CheckClosing(e);
+    private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
+    {
+        CancelDrag();
+        CheckClosing(e);
+    }
+    private void MainForm_Deactivate(object? sender, EventArgs e) => CancelDrag();
+    private void pnlScene_LostFocus(object? sender, EventArgs e) => CancelDrag();
     private void MainForm_FormClosed(object? sender, FormClosedEventArgs e) => DisposePreview();
     private void pnlScene_HandleCreated(object? sender, EventArgs e) => RefreshPreview();
     private void pnlScene_HandleDestroyed(object? sender, EventArgs e) => DisposePreview();
-    private void pnlScene_Resize(object? sender, EventArgs e) => RefreshPreview();
-    private void pnlScene_VisibleChanged(object? sender, EventArgs e) => RefreshPreview();
+    private void pnlScene_Resize(object? sender, EventArgs e) => UpdateViewport();
+    private void pnlScene_VisibleChanged(object? sender, EventArgs e) => UpdateViewport();
     private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
 
     private void btnSave_Click(object? sender, EventArgs e)
@@ -79,6 +88,7 @@ public partial class MainForm : Form
     {
         DisposePreview();
         doc = next;
+        zoom = 1;
         previewFailed = false;
         output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
         BindList();
@@ -122,6 +132,7 @@ public partial class MainForm : Form
     {
         if (doc is null) return;
 
+        CancelDrag();
         doc.SelectedId = (listEntities.SelectedItem as Entity2D)?.Id;
         var item = doc.Selected;
 

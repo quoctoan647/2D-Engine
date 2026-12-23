@@ -7,6 +7,12 @@ namespace Workshop;
 
 internal static class Preview
 {
+    public const float MinZoom = 0.25f;
+    public const float MaxZoom = 4f;
+
+    public static float ZoomStep(float zoom, bool zoomIn) =>
+        Math.Clamp(zoom * (zoomIn ? 1.25f : 0.8f), MinZoom, MaxZoom);
+
     public static Engine2D.Graphics.Camera2D Fit(Scene2D scene, int width, int height, float zoom = 1)
     {
         float scale = MathF.Min(width / scene.Size.X, height / scene.Size.Y);
