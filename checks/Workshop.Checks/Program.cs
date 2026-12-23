@@ -231,8 +231,11 @@ static void CheckScenePreview(string sample)
     }
     SpriteDraw[] Frame() => SceneSprites.BuildDrawList(doc.Workspace, scene, textures, white, Upload);
     var first = Frame();
-    Require(first.Length == 4 && first.Take(3).All(sprite => sprite.Texture == white) &&
-        first[3].Texture == image && first[3].Position == ball.Position, "Incorrect Ball Lab sprites.");
+    var goal = scene.Entities.Single(e => e.Id == "goal");
+    Require(goal.Rigidbody?.BodyType == BodyType2D.Static && goal.BoxCollider?.IsTrigger == true,
+        "The Ball Lab goal must be a static trigger.");
+    Require(first.Length == 5 && first.Take(4).All(sprite => sprite.Texture == white) &&
+        first[3].Position == goal.Position && first[^1].Texture == image && first[^1].Position == ball.Position, "Incorrect Ball Lab sprites.");
     Require(first.SequenceEqual(Frame()) && uploads == 1 && !doc.Dirty, "Preview changed or reloaded the scene.");
     var copy = ball.DeepClone();
     copy.Id = "second";
@@ -241,7 +244,7 @@ static void CheckScenePreview(string sample)
     copy.Size = new(80, 20);
     scene.Entities.Add(copy);
     var frame = Frame();
-    Require(frame.Length == 5 && frame[4].Position == copy.Position && frame[4].Rotation == copy.RotationRadians &&
+    Require(frame.Length == first.Length + 1 && frame[^1].Position == copy.Position && frame[^1].Rotation == copy.RotationRadians &&
         uploads == 1, "Layer ties must preserve scene order and share the texture.");
     var edges = Preview.Outline(copy, white, 0.5f);
     Require(edges.Length == 4 && edges[0].Size.Y == 4 &&
