@@ -21,6 +21,61 @@ public partial class MainForm : Form
         cameraHelp.SetToolTip(chkSprite, "Uncheck and Apply to remove the sprite.");
     }
 
+    private void Button_EnabledChanged(object? sender, EventArgs e)
+    {
+        if (sender is not Button btn) return;
+
+        if (btn.Enabled)
+        {
+            btn.FlatStyle = FlatStyle.Standard;
+            btn.FlatAppearance.BorderColor = Color.White;
+        }
+        else
+        {
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderColor = Color.Gray;
+            btn.FlatAppearance.BorderSize = 1;
+        }
+    }
+
+    private void ApplyInspectorTheme()
+    {
+        Color background = Color.FromArgb(42, 42, 42);
+        Color text = Color.FromArgb(200, 200, 200);
+
+        Label[] labels =
+        {
+        lblX, lblY, lblW, lblH,
+        lblAngle, lblScale, lblSpaceHint
+    };
+
+        foreach (Label label in labels)
+        {
+            label.ForeColor = text;
+            label.BackColor = Color.Transparent;
+        }
+
+        NumericUpDown[] numbers =
+        {
+        numX, numY, numW, numH,
+        numAngle, numScale
+    };
+
+        foreach (NumericUpDown number in numbers)
+        {
+            number.BackColor = background;
+            number.ForeColor = text;
+            number.BorderStyle = BorderStyle.FixedSingle;
+        }
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        ApplyInspectorTheme();
+    }
+
+
     private async void btnValidate_Click(object? sender, EventArgs e)
     {
         await RunProjectCommandAsync(export: false);
