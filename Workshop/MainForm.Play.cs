@@ -166,9 +166,15 @@ public partial class MainForm
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (drag is not null && keyData == Keys.Escape)
+        if (Navigating && keyData == Keys.Escape)
         {
             CancelDrag();
+            return true;
+        }
+        if (!busy && pnlScene.Visible && (pnlScene.ContainsFocus || listEntities.Focused)
+            && keyData is Keys.F or Keys.Home)
+        {
+            FrameScene(selected: keyData == Keys.F);
             return true;
         }
         if (!busy && doc is not null && keyData is Keys.F5 or Keys.F6)

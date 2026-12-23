@@ -15,8 +15,7 @@ internal static class Preview
 
     public static Engine2D.Graphics.Camera2D Fit(Scene2D scene, int width, int height, float zoom = 1)
     {
-        float scale = MathF.Min(width / scene.Size.X, height / scene.Size.Y);
-        return new(scene.Size / 2, scale * zoom);
+        return new SceneView(scene.Size / 2, zoom).Project(scene.Size, new(width, height));
     }
 
     public static Entity2D? Pick(Scene2D scene, Vector2 world) =>

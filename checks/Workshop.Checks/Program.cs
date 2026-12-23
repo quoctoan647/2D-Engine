@@ -45,6 +45,7 @@ try
     CheckScenePreview(sample);
     CheckSpritePicking(sample);
     CheckSceneDrag(sample);
+    CheckNavigation();
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -231,6 +232,22 @@ static void CheckSpritePicking(string sample)
     Require(Preview.Pick(scene, ball.Position + new Vector2(0, 35)) == other &&
         Preview.Pick(scene, ball.Position + new Vector2(35, 0)) is null, "Rotated bounds mismatch.");
     Console.WriteLine("PASS T07: Picking after resize, empty space, edges, overlapping layers and rotation.");
+}
+
+static void CheckNavigation()
+{
+    Vector2 room = new(960, 540), pixels = new(600, 270), pointer = new(185, 125);
+    var initial = SceneView.Fit(room);
+    var camera = initial.Project(room, pixels);
+    var moved = initial.Pan(new(20, -40), camera.Zoom);
+    Require(moved.Center == new Vector2(440, 350), "Pan ignored room scale.");
+    var zoomed = moved.ZoomAt(1.25f, pointer - pixels / 2, camera.Zoom);
+    var before = moved.Project(room, pixels).ScreenToWorld(pointer, 600, 270);
+    var after = zoomed.Project(room, pixels).ScreenToWorld(pointer, 600, 270);
+    Require(Vector2.Distance(before, after) < 0.001f, "Wheel zoom moved the cursor anchor.");
+    var framed = SceneView.Frame(before, new(56, 56), room, pixels);
+    Require(framed.Center == before && framed.Zoom == 4, "Selection frame failed.");
+    Console.WriteLine("PASS T08.1: Pan, wheel anchor and frame selection.");
 }
 
 static void CheckSceneDrag(string sample)

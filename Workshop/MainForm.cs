@@ -25,7 +25,7 @@ public partial class MainForm : Form
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
     private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
     private void btnMinus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: false));
-    private void btnZoom_Click(object? sender, EventArgs e) => SetZoom(1);
+    private void btnZoom_Click(object? sender, EventArgs e) => FrameScene(selected: false);
     private void btnPlus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: true));
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
@@ -43,6 +43,7 @@ public partial class MainForm : Form
     private void pnlScene_HandleCreated(object? sender, EventArgs e) => RefreshPreview();
     private void pnlScene_HandleDestroyed(object? sender, EventArgs e) => DisposePreview();
     private void pnlScene_Resize(object? sender, EventArgs e) => UpdateViewport();
+    private void pnlScene_MouseWheel(object? sender, MouseEventArgs e) => ZoomAtPointer(e);
     private void pnlScene_VisibleChanged(object? sender, EventArgs e) => UpdateViewport();
     private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
 
@@ -88,7 +89,7 @@ public partial class MainForm : Form
     {
         DisposePreview();
         doc = next;
-        zoom = 1;
+        freeView = SceneView.Fit(next.Scene.Size);
         previewFailed = false;
         output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
         BindList();

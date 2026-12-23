@@ -265,6 +265,7 @@ partial class MainForm
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
         pnlScene.Controls.Add(lblSceneStatus);
         pnlScene.Resize += pnlScene_Resize;
+        pnlScene.MouseWheel += pnlScene_MouseWheel;
         pnlScene.VisibleChanged += pnlScene_VisibleChanged;
         pnlScene.LostFocus += pnlScene_LostFocus;
         pnlScene.HandleCreated += pnlScene_HandleCreated;

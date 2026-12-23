@@ -9,13 +9,49 @@ public partial class MainForm
     private GraphicsViewport? view;
     private readonly Dictionary<string, TextureHandle> textures = new(StringComparer.OrdinalIgnoreCase);
     private bool previewFailed;
-    private float zoom = 1;
+    private SceneView freeView;
+    private float zoom => freeView.Zoom;
+    private Vector2 Pixels => new(view!.Width, view.Height);
+    private Camera2D SceneCamera => freeView.Project(doc!.Scene.Size, Pixels);
+    private (SceneView Start, Vector2 Press)? pan;
+    private bool Navigating => drag is not null || pan is not null;
     private SceneDrag? drag;
 
-    private void SetZoom(float value)
+    private void FrameScene(bool selected)
     {
-        if (busy || doc is null || drag is not null || zoom == value) return;
-        zoom = value;
+        if (busy || doc is null || view is null || Navigating) return;
+        if (selected)
+        {
+            if (doc.Selected is not { } item) return;
+            float c = MathF.Abs(MathF.Cos(item.RotationRadians)), s = MathF.Abs(MathF.Sin(item.RotationRadians));
+            var bounds = c * item.Size + s * new Vector2(item.Size.Y, item.Size.X);
+            freeView = SceneView.Frame(item.Position, bounds, doc.Scene.Size, Pixels);
+        }
+        else freeView = SceneView.Fit(doc.Scene.Size);
+        UpdateZoomButtons();
+        RefreshPreview();
+    }
+
+    private void ZoomAtPointer(MouseEventArgs e)
+    {
+        if (e is HandledMouseEventArgs args) args.Handled = true;
+        if (view is null || !pnlScene.ClientRectangle.Contains(e.Location)) return;
+        float value = Math.Clamp(zoom * MathF.Pow(1.25f, e.Delta / 120f), Preview.MinZoom, Preview.MaxZoom);
+        SetZoom(value, new Vector2(e.X, e.Y) - Pixels / 2);
+    }
+
+    private void SetZoom(float value, Vector2 offset = default)
+    {
+        if (busy || doc is null || view is null || Navigating || zoom == value) return;
+        freeView = freeView.ZoomAt(value, offset, SceneCamera.Zoom);
+        UpdateZoomButtons();
+        RefreshPreview();
+    }
+
+    private void PanTo(Vector2 pixel)
+    {
+        if (pan is not { } gesture) return;
+        freeView = gesture.Start.Pan(pixel - gesture.Press, SceneCamera.Zoom);
         UpdateZoomButtons();
         RefreshPreview();
     }
@@ -25,7 +61,7 @@ public partial class MainForm
         bool enabled = !busy && view is not null && pnlScene.Visible;
         btnMinus.Enabled = enabled && zoom > Preview.MinZoom;
         btnPlus.Enabled = enabled && zoom < Preview.MaxZoom;
-        btnZoom.Enabled = enabled && zoom != 1;
+        btnZoom.Enabled = enabled && doc is not null && freeView != SceneView.Fit(doc.Scene.Size);
         btnZoom.Text = $"{zoom * 100:0}%";
     }
 
@@ -59,7 +95,7 @@ public partial class MainForm
             else if (view.Width != size.Width || view.Height != size.Height)
                 view.Resize(size.Width, size.Height);
 
-            var camera = Preview.Fit(doc.Scene, view.Width, view.Height, zoom);
+            var camera = SceneCamera;
             var sprites = SceneSprites.BuildDrawList(doc.Workspace, doc.Scene, textures, view);
             if (doc.Selected is { Enabled: true, Sprite: not null } item)
                 sprites = [.. sprites, .. Preview.Outline(item, view.WhiteTexture, camera.Zoom)];
@@ -78,14 +114,25 @@ public partial class MainForm
 
     private void ViewPointerButtonChanged(object? sender, ViewportPointerButtonEventArgs e)
     {
-        if (e.Button != 1 || sender != view || view is null || doc is null) return;
+        if (e.Button is not (1 or 3) || sender != view || view is null || doc is null) return;
         if (e.IsCanceled || busy || !pnlScene.Visible || !pnlScene.Enabled)
         {
             CancelDrag();
             return;
         }
 
-        var camera = Preview.Fit(doc.Scene, view.Width, view.Height, zoom);
+        if (e.Button == 3)
+        {
+            if (e.IsDown && !Navigating) pan = (freeView, new(e.X, e.Y));
+            else if (!e.IsDown)
+            {
+                PanTo(new(e.X, e.Y));
+                pan = null;
+            }
+            return;
+        }
+        if (pan is not null) return;
+        var camera = SceneCamera;
         var world = camera.ScreenToWorld(new(e.X, e.Y), view.Width, view.Height);
         if (!e.IsDown)
         {
@@ -112,8 +159,10 @@ public partial class MainForm
 
     private void ViewPointerDragged(object? sender, Vector2 pixel)
     {
-        if (drag is null || doc is null || view is null || sender != view || busy) return;
-        var camera = Preview.Fit(doc.Scene, view.Width, view.Height, zoom);
+        if (doc is null || view is null || sender != view || busy) return;
+        if (pan is not null) { PanTo(pixel); return; }
+        if (drag is null) return;
+        var camera = SceneCamera;
         if (drag.Move(camera.ScreenToWorld(pixel, view.Width, view.Height)))
             RefreshPosition();
     }
@@ -127,6 +176,15 @@ public partial class MainForm
 
     private void CancelDrag()
     {
+        if (pan is { } gesture)
+        {
+            freeView = gesture.Start;
+            pan = null;
+            view?.ReleasePointerCapture();
+            UpdateZoomButtons();
+            RefreshPreview();
+            return;
+        }
         if (drag is null) return;
         drag.End(commit: false);
         drag = null;
@@ -140,6 +198,7 @@ public partial class MainForm
         if (view is null) return;
         var previous = view;
         view = null;
+        pan = null;
         drag?.End(commit: false);
         drag = null;
         previous.PointerButtonChanged -= ViewPointerButtonChanged;
