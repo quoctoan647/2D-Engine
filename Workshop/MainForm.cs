@@ -27,6 +27,42 @@ public partial class MainForm : Form
     }
 
     private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
+    private void btnRefreshScripts_Click(object? sender, EventArgs e) => RefreshScripts();
+    private void cmbScript_SelectedIndexChanged(object? sender, EventArgs e) => UpdateScriptButtons();
+    private void btnAttachScript_Click(object? sender, EventArgs e)
+    {
+        if (cmbScript.SelectedItem is ScriptEntry entry) ChangeScript(entry);
+    }
+    private void btnRemoveScript_Click(object? sender, EventArgs e) => ChangeScript(null);
+    private async void btnEditScript_Click(object? sender, EventArgs e) => await OpenSourceAsync(BoundScript?.RelativePath);
+    private async void btnCreateScript_Click(object? sender, EventArgs e) => await CreateScriptAsync();
+
+    private async void listScripts_MouseDoubleClick(object? sender, MouseEventArgs e)
+    {
+        int index = listScripts.IndexFromPoint(e.Location);
+        if (index >= 0) await OpenSourceAsync((string)listScripts.Items[index]);
+    }
+
+    private async void listScripts_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode != Keys.Enter) return;
+        e.SuppressKeyPress = true;
+        await OpenSourceAsync(listScripts.SelectedItem as string);
+    }
+
+    private async void output_MouseDoubleClick(object? sender, MouseEventArgs e)
+    {
+        if (doc is null || busy) return;
+        string log = output.Text;
+        if (log.Length == 0) return;
+        int index = output.GetCharIndexFromPosition(e.Location);
+        int start = log.LastIndexOf('\n', index) + 1;
+        int end = log.IndexOf('\n', start);
+        string message = log[start..(end < 0 ? log.Length : end)];
+        if (VisualStudioLauncher.TryParseDiagnostic(doc.Workspace.RootDirectory, message, out var path, out int line, out int column))
+            await OpenSourceAsync(path, line, column);
+    }
+
     private void btnApply_Click(object? sender, EventArgs e) => Change(Apply);
     private void btnGravity_Click(object? sender, EventArgs e) => Change(session =>
         session.SetGravity(new Vector2((float)numGravityX.Value, (float)numGravityY.Value)));
@@ -211,6 +247,7 @@ public partial class MainForm : Form
         freeView = SceneView.Fit(next.Scene.Size);
         previewFailed = false;
         output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
+        RefreshScripts();
         tabsInspector.SelectedTab = tabTransform;
         BindTree(opening: true);
     }
@@ -277,6 +314,7 @@ public partial class MainForm : Form
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
         ShowComponents(item);
+        ShowScriptBinding();
         UpdateZoomButtons();
         RefreshPreview();
     }

@@ -18,6 +18,7 @@ public sealed class EditorSession
     private abstract record Change;
     private sealed record EntityChange(string Id, Pose From, Pose To, string? PreviousCamera, string? NextCamera) : Change;
     private sealed record GravityChange(Vector2 From, Vector2 To) : Change;
+    private sealed record ScriptChange(string? OwnerId, ScriptComponent? From, ScriptComponent? To) : Change;
     internal readonly record struct Pose(Entity2D? Parent, Vector2 Position, float Angle, float Scale,
         string Name, Vector2 Size, ComponentState Components)
     {
@@ -39,6 +40,29 @@ public sealed class EditorSession
     private readonly Stack<Change> redo = new();
 
     public Entity2D? Selected => Scene.Entities.FirstOrDefault(entity => entity.Id == SelectedId);
+    internal ScriptComponent? SelectedScript => SelectedId is null ? Scene.Script : Selected?.Script;
+
+    internal void SetScript(ScriptEntry? entry)
+    {
+        if (SelectedId != null && Selected is null)
+            throw new InvalidOperationException("Select a scene or an existing entity.");
+        if (entry != null && entry.IsScene != (SelectedId is null))
+            throw new InvalidOperationException("The script does not match the selected target.");
+        var previous = SelectedScript;
+        if (previous?.TypeId == entry?.TypeId) return;
+        var next = entry is null ? null : new ScriptComponent { TypeId = entry.TypeId };
+        undo.Push(new ScriptChange(SelectedId, previous, next));
+        RestoreScript(SelectedId, next);
+        redo.Clear();
+        Dirty = true;
+    }
+
+    private void RestoreScript(string? ownerId, ScriptComponent? script)
+    {
+        SelectedId = ownerId;
+        if (ownerId is null) Scene.Script = script;
+        else Selected!.Script = script;
+    }
 
     public EditorSession(string folder) : this(Engine2DWorkspace.Load(folder), null) { }
 
@@ -239,7 +263,9 @@ public sealed class EditorSession
     {
         var source = forward ? redo : undo;
         if (!source.TryPeek(out var change)) return;
-        if (change is GravityChange gravity)
+        if (change is ScriptChange script)
+            RestoreScript(script.OwnerId, forward ? script.To : script.From);
+        else if (change is GravityChange gravity)
         {
             Scene.Physics.Gravity = forward ? gravity.To : gravity.From;
             SelectedId = null;

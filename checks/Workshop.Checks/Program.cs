@@ -41,6 +41,8 @@ try
     if (!File.Exists(cli) || !Directory.Exists(sample))
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
+    ScriptCatalogChecks.Run(sample);
+    Workshop.Checks.VisualStudioChecks.Run(sample);
     CheckEntityEdits(sample);
     CheckPngImport(sample, Path.Combine(repo, "tutorial", "assets", "basketball.png"), copy);
     ComponentChecks.Run(sample, copy);
@@ -78,6 +80,7 @@ try
         File.Copy(Path.Combine(sample, relative), target);
     }
 
+    CheckScriptBindings(copy);
     string log = await PlayService.RunCli(cli, copy, "validate");
     Require(log.Contains("Validated Engine2D"), log);
     Console.WriteLine("PASS TV4: Validate a sample in a path with spaces.");
@@ -174,6 +177,41 @@ catch (Exception ex)
 finally
 {
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
+}
+
+static void CheckScriptBindings(string copy)
+{
+    var catalog = ScriptCatalog.Scan(copy);
+    var ball = catalog.Scripts.Single(s => s.TypeId == "lab.ball");
+    var round = catalog.Create("RoundTimer", "test.round", isScene: true);
+    var floor = catalog.Create("FloorScript", "test.floor");
+    var doc = new EditorSession(copy) { SelectedId = "ball" };
+    var original = doc.SelectedScript;
+    doc.SetScript(ball);
+    Require(!doc.Dirty && ReferenceEquals(doc.SelectedScript, original), "Reselecting the same ID must keep properties.");
+    doc.SetScript(floor);
+    doc.History(false);
+    Require(doc.SelectedScript == original && original!.Properties.ContainsKey("moveSpeed"), "Undo lost script values.");
+    doc.SelectedId = null;
+    try { doc.SetScript(ball); throw new Exception("Entity binding on a scene."); }
+    catch (InvalidOperationException) { }
+    doc.SetScript(round);
+    doc.SelectedId = "floor";
+    doc.SetScript(floor);
+    doc.Save();
+    var saved = new EditorSession(copy);
+    Require(saved.SelectedScript?.TypeId == round.TypeId, "Save lost the scene script.");
+    saved.SelectedId = "floor";
+    Require(saved.SelectedScript?.TypeId == floor.TypeId, "Save lost the entity script.");
+    saved.SetScript(null);
+    saved.SelectedId = null;
+    saved.SetScript(null);
+    saved.History(false);
+    Require(saved.SelectedId == null && saved.SelectedScript?.TypeId == round.TypeId, "Scene undo failed.");
+    saved.History(true);
+    Require(saved.Dirty && saved.Scene.Script == null && File.Exists(Path.Combine(copy, floor.RelativePath)),
+        "Detaching should keep source and clear the binding.");
+    Console.WriteLine("PASS T18: scene and entity binding, Save, reopen, properties, detach and history.");
 }
 
 static void CheckPngImport(string sample, string png, string scratch)
