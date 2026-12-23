@@ -22,6 +22,14 @@ A green baseline alone cannot confirm new button behavior.
 | [TV3 · #4](https://github.com/trungdangtapcode/2d-engine/issues/4) | MainForm.View.cs and Preview.cs | Render authored sprites in the Scene panel. | Resize Workshop and switch between Scene and Game. The ball stays round and stationary. Record the device name from Output. |
 | [TV4 · #5](https://github.com/trungdangtapcode/2d-engine/issues/5) | `feat/tv4-validation` · MainForm.Play.cs and PlayService.cs | Show result, elapsed time and folder in Output. Keep CLI errors visible. | Validate a good copy, remove its image after opening, validate again, restore and retry. Expect PASS, FAIL with path, PASS. |
 
+## Select a sprite in Scene
+
+1. Open a fresh Ball Lab and click the basketball in **Scene**. **Hierarchy** selects Bouncing Ball and **Inspector** shows X 480 and Y 150. Clicking the same row gives the same outline.
+2. Click the empty area between the ball and floor. The highlight and Inspector values clear. Resize the window and click the ball again.
+3. For overlapping sprites the last drawn enabled sprite wins. Picking uses the rotated rectangle, including transparent pixels. The gold outline and non-sprite entities are excluded.
+
+To trace a click in Visual Studio, set a breakpoint in `MainForm.View.cs → ViewPointerButtonChanged`. The native viewport reports client pixels. `ScreenToWorld` converts them to room coordinates, `Preview.Pick` finds the sprite and the existing list selection handler updates the Inspector. Selection leaves the scene and Undo history unchanged.
+
 ## How the files cooperate
 
 Open **Samples/StarRelay**. The **Scene** list shows each manifest name and ID.

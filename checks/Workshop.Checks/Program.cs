@@ -43,6 +43,7 @@ try
 
     CheckEntityEdits(sample);
     CheckScenePreview(sample);
+    CheckSpritePicking(sample);
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -196,6 +197,39 @@ static void CheckScenePreview(string sample)
     copy.Enabled = false;
     Require(first.SequenceEqual(Frame()), "Disabled sprite was drawn.");
     Console.WriteLine("PASS T03: Scene fit, stable sprite order, PNG cache and selection outline (CPU checks).");
+}
+
+static void CheckSpritePicking(string sample)
+{
+    var doc = new EditorSession(sample);
+    var scene = doc.Scene;
+    var ball = scene.Entities.Single(e => e.Id == "ball");
+    ball.Position = new(480, 150);
+    foreach (int width in new[] { 480, 600 })
+    {
+        var camera = Preview.Fit(scene, width, 270);
+        var world = camera.ScreenToWorld(new(width / 2, 75), width, 270);
+        Require(Preview.Pick(scene, world) == ball, $"Missed ball at {width} x 270.");
+    }
+    Require(Preview.Pick(scene, new(480, 270)) is null, "Camera intercepted an empty click.");
+    Require(Preview.Pick(scene, new(508, 150)) == ball && Preview.Pick(scene, new(509, 150)) is null,
+        "Incorrect sprite edge.");
+    Require(ball.Position == new Vector2(480, 150) && !doc.Dirty && !doc.CanUndo, "Picking modified the document.");
+
+    var other = new Entity2D { Position = ball.Position, Size = new(80, 20), Sprite = new() };
+    scene.Entities.Add(other);
+    other.Sprite.Layer = ball.Sprite!.Layer;
+    Require(Preview.Pick(scene, ball.Position) == other, "Later sprite lost a layer tie.");
+    other.Sprite.Layer--;
+    Require(Preview.Pick(scene, ball.Position) == ball, "Lower layer intercepted the click.");
+    other.Sprite.Layer += 2;
+    other.Enabled = false;
+    Require(Preview.Pick(scene, ball.Position) == ball, "Disabled sprite intercepted the click.");
+    other.Enabled = true;
+    other.RotationRadians = MathF.PI / 2;
+    Require(Preview.Pick(scene, ball.Position + new Vector2(0, 35)) == other &&
+        Preview.Pick(scene, ball.Position + new Vector2(35, 0)) is null, "Rotated bounds mismatch.");
+    Console.WriteLine("PASS T07: Picking after resize, empty space, edges, overlapping layers and rotation.");
 }
 
 static void CheckEntityEdits(string sample)

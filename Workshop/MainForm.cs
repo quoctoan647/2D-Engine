@@ -186,14 +186,22 @@ public partial class MainForm : Form
         tabsViewport.SelectedTab = tabScene;
         ShowPlayTargets();
         string? selectedId = doc.SelectedId;
-        listEntities.DataSource = null;
-        listEntities.DisplayMember = nameof(Entity2D.Name);
-        listEntities.DataSource = doc.Scene.Entities;
-        if (selectedId is not null)
-            listEntities.SelectedIndex = doc.Scene.Entities.FindIndex(item => item.Id == selectedId);
-        else if (!selectFirst)
-            listEntities.SelectedIndex = -1;
-        SelectItem();
+        // A data-bound ListBox restores the first row when the scene requests no selection.
+        listEntities.BeginUpdate();
+        try
+        {
+            listEntities.Items.Clear();
+            listEntities.DisplayMember = nameof(Entity2D.Name);
+            listEntities.Items.AddRange(doc.Scene.Entities.ToArray());
+            int index = doc.Scene.Entities.FindIndex(item => item.Id == selectedId);
+            if (selectedId is null && selectFirst && listEntities.Items.Count > 0) index = 0;
+            listEntities.SelectedIndex = index;
+            if (index == -1) SelectItem();
+        }
+        finally
+        {
+            listEntities.EndUpdate();
+        }
     }
 
     private void Change(Action<EditorSession> action)
