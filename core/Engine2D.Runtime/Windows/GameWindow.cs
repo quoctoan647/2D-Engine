@@ -347,7 +347,7 @@ public sealed class GameWindow : IDisposable
             {
                 owner.OnMessage(unchecked((int)message), wParam, lParam);
                 if (message == WmClose) return IntPtr.Zero;
-                if (message == WmNccreate) return new IntPtr(1);
+                // Let DefWindowProc initialize the window title during WM_NCCREATE.
             }
         }
         catch
