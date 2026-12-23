@@ -1,5 +1,7 @@
 # Dependencies and provenance
 
+T20 uses the existing [WinForms TreeView](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.treeview.itemdrag) for selection, expansion and drag events. [Unity SetParent](https://docs.unity3d.com/ja/6000.0/ScriptReference/Transform.SetParent.html) provided the world-pose preservation reference. The scene uses System.Numerics and a positive uniform scale to keep circles round under rotation. No third-party code or packages were added.
+
 The engine grew out of the IT008 coursework. The historical Ember integration at 1738de250e335e5c6e7a36e1eeb07530dbe8112a provides the starting point for the graphics and physics adapters.
 
 | Source | Decision | What it provides |

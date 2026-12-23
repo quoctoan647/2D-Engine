@@ -26,7 +26,14 @@ partial class MainForm
         btnStep = new Button();
         lblRuntime = new Label();
         lblEntities = new Label();
-        listEntities = new ListBox();
+        treeEntities = new TreeView();
+        lblParent = new Label();
+        cmbParent = new ComboBox();
+        cmbSpace = new ComboBox();
+        lblAngle = new Label();
+        numAngle = new NumericUpDown();
+        lblScale = new Label();
+        numScale = new NumericUpDown();
         btnAdd = new Button();
         btnCopy = new Button();
         btnDelete = new Button();
@@ -76,6 +83,8 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numCameraZoom).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numAngle).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numScale).BeginInit();
         tabsViewport.SuspendLayout();
         tabScene.SuspendLayout();
         tabGame.SuspendLayout();
@@ -176,13 +185,40 @@ partial class MainForm
         lblEntities.Text = "Hierarchy";
         Controls.Add(lblEntities);
 
-        listEntities.Name = "listEntities";
-        listEntities.Location = new Point(12, 82);
-        listEntities.Size = new Size(200, 422);
-        listEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
-        listEntities.IntegralHeight = false;
-        listEntities.SelectedIndexChanged += listEntities_SelectedIndexChanged;
-        Controls.Add(listEntities);
+        treeEntities.Name = "treeEntities";
+        treeEntities.Location = new Point(12, 82);
+        treeEntities.Size = new Size(200, 387);
+        treeEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
+        treeEntities.HideSelection = false;
+        treeEntities.AllowDrop = true;
+        treeEntities.ShowNodeToolTips = true;
+        treeEntities.FullRowSelect = true;
+        treeEntities.ShowLines = false;
+        treeEntities.ItemHeight = 23;
+        treeEntities.AfterSelect += treeEntities_AfterSelect;
+        treeEntities.ItemDrag += treeEntities_ItemDrag;
+        treeEntities.DragEnter += treeEntities_DragOver;
+        treeEntities.DragOver += treeEntities_DragOver;
+        treeEntities.DragDrop += treeEntities_DragDrop;
+        cameraHelp.SetToolTip(treeEntities, "Drag onto a parent, or onto the scene to detach.");
+        Controls.Add(treeEntities);
+
+        lblParent.Name = "lblParent";
+        lblParent.Text = "Parent";
+        lblParent.Location = new Point(12, 479);
+        lblParent.Size = new Size(52, 22);
+        lblParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        Controls.Add(lblParent);
+
+        cmbParent.Name = "cmbParent";
+        cmbParent.Location = new Point(64, 475);
+        cmbParent.Size = new Size(148, 27);
+        cmbParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        cmbParent.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbParent.DropDownWidth = 245;
+        cmbParent.Enabled = false;
+        cmbParent.SelectionChangeCommitted += cmbParent_SelectionChangeCommitted;
+        Controls.Add(cmbParent);
 
         btnAdd.Name = "btnAdd";
         btnAdd.Location = new Point(12, 510);
@@ -358,7 +394,16 @@ partial class MainForm
 
         lblInspector.Name = "lblInspector";
         lblInspector.Location = new Point(850, 55);
-        lblInspector.Size = new Size(238, 23);
+        lblInspector.Size = new Size(80, 23);
+        cmbSpace.Name = "cmbSpace";
+        cmbSpace.Location = new Point(934, 51);
+        cmbSpace.Size = new Size(154, 26);
+        cmbSpace.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbSpace.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        cmbSpace.Items.AddRange(new object[] { "World", "Local" });
+        cmbSpace.SelectionChangeCommitted += cmbSpace_SelectionChangeCommitted;
+        cameraHelp.SetToolTip(cmbSpace, "Position, angle and scale relative to the scene or parent. Dimensions are always local.");
+        Controls.Add(cmbSpace);
         lblInspector.Text = "Inspector";
         lblInspector.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblInspector);
@@ -378,14 +423,14 @@ partial class MainForm
         Controls.Add(txtName);
 
         lblX.Name = "lblX";
-        lblX.Location = new Point(850, 126);
+        lblX.Location = new Point(850, 115);
         lblX.Size = new Size(82, 24);
         lblX.Text = "X";
         lblX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblX);
 
         numX.Name = "numX";
-        numX.Location = new Point(934, 123);
+        numX.Location = new Point(934, 112);
         numX.Size = new Size(154, 27);
         numX.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numX.DecimalPlaces = 2;
@@ -395,14 +440,14 @@ partial class MainForm
         Controls.Add(numX);
 
         lblY.Name = "lblY";
-        lblY.Location = new Point(850, 163);
+        lblY.Location = new Point(850, 146);
         lblY.Size = new Size(82, 24);
         lblY.Text = "Y";
         lblY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblY);
 
         numY.Name = "numY";
-        numY.Location = new Point(934, 160);
+        numY.Location = new Point(934, 143);
         numY.Size = new Size(154, 27);
         numY.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numY.DecimalPlaces = 2;
@@ -412,14 +457,14 @@ partial class MainForm
         Controls.Add(numY);
 
         lblW.Name = "lblW";
-        lblW.Location = new Point(850, 200);
+        lblW.Location = new Point(850, 177);
         lblW.Size = new Size(82, 24);
         lblW.Text = "Width";
         lblW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblW);
 
         numW.Name = "numW";
-        numW.Location = new Point(934, 197);
+        numW.Location = new Point(934, 174);
         numW.Size = new Size(154, 27);
         numW.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numW.DecimalPlaces = 2;
@@ -429,14 +474,14 @@ partial class MainForm
         Controls.Add(numW);
 
         lblH.Name = "lblH";
-        lblH.Location = new Point(850, 237);
+        lblH.Location = new Point(850, 208);
         lblH.Size = new Size(82, 24);
         lblH.Text = "Height";
         lblH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblH);
 
         numH.Name = "numH";
-        numH.Location = new Point(934, 234);
+        numH.Location = new Point(934, 205);
         numH.Size = new Size(154, 27);
         numH.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numH.DecimalPlaces = 2;
@@ -446,14 +491,14 @@ partial class MainForm
         Controls.Add(numH);
 
         lblRadius.Name = "lblRadius";
-        lblRadius.Location = new Point(850, 274);
+        lblRadius.Location = new Point(850, 239);
         lblRadius.Size = new Size(82, 24);
         lblRadius.Text = "Radius";
         lblRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblRadius);
 
         numRadius.Name = "numRadius";
-        numRadius.Location = new Point(934, 271);
+        numRadius.Location = new Point(934, 236);
         numRadius.Size = new Size(154, 27);
         numRadius.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         numRadius.DecimalPlaces = 2;
@@ -461,6 +506,42 @@ partial class MainForm
         numRadius.Minimum = 0.01M;
         numRadius.Enabled = false;
         Controls.Add(numRadius);
+
+        lblAngle.Name = "lblAngle";
+        lblAngle.Text = "Deg";
+        lblAngle.Location = new Point(850, 271);
+        lblAngle.Size = new Size(32, 23);
+        lblAngle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblAngle);
+
+        numAngle.Name = "numAngle";
+        numAngle.Location = new Point(883, 267);
+        numAngle.Size = new Size(82, 27);
+        numAngle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numAngle.DecimalPlaces = 2;
+        numAngle.Maximum = 10000M;
+        numAngle.Minimum = -10000M;
+        numAngle.Increment = 1M;
+        numAngle.Enabled = false;
+        Controls.Add(numAngle);
+
+        lblScale.Name = "lblScale";
+        lblScale.Text = "Scale";
+        lblScale.Location = new Point(969, 271);
+        lblScale.Size = new Size(42, 23);
+        lblScale.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        Controls.Add(lblScale);
+
+        numScale.Name = "numScale";
+        numScale.Location = new Point(1013, 267);
+        numScale.Size = new Size(75, 27);
+        numScale.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numScale.DecimalPlaces = 3;
+        numScale.Maximum = 10000M;
+        numScale.Minimum = 0.001M;
+        numScale.Increment = 0.1M;
+        numScale.Enabled = false;
+        Controls.Add(numScale);
 
         lblCameraZoom.Name = "lblCameraZoom";
         lblCameraZoom.Location = new Point(850, 306);
@@ -550,6 +631,8 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numH).EndInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).EndInit();
         ((System.ComponentModel.ISupportInitialize)numCameraZoom).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numAngle).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numScale).EndInit();
         tabGame.ResumeLayout(false);
         tabScene.ResumeLayout(false);
         tabsViewport.ResumeLayout(false);
@@ -570,7 +653,14 @@ partial class MainForm
     private Button btnStep;
     private Label lblRuntime;
     private Label lblEntities;
-    private ListBox listEntities;
+    private TreeView treeEntities;
+    private Label lblParent;
+    private ComboBox cmbParent;
+    private ComboBox cmbSpace;
+    private Label lblAngle;
+    private NumericUpDown numAngle;
+    private Label lblScale;
+    private NumericUpDown numScale;
     private Button btnAdd;
     private Button btnCopy;
     private Button btnDelete;

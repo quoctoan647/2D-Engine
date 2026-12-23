@@ -42,7 +42,7 @@ public partial class MainForm
         CancelDrag();
         boundCamera = choice.Item;
         chkLockCamera.Checked = false;
-        if (boundCamera is not null) listEntities.SelectedItem = boundCamera;
+        if (boundCamera is not null) SelectNode(boundCamera);
         UpdateZoomButtons();
         RefreshPreview();
         pnlScene.Focus();

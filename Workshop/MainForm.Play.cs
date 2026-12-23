@@ -173,7 +173,7 @@ public partial class MainForm
             CancelDrag();
             return true;
         }
-        if (!busy && pnlScene.Visible && (pnlScene.ContainsFocus || listEntities.Focused)
+        if (!busy && pnlScene.Visible && (pnlScene.ContainsFocus || treeEntities.Focused)
             && keyData is Keys.F or Keys.Home)
         {
             FrameScene(selected: keyData == Keys.F);
