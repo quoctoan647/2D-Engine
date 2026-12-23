@@ -143,7 +143,7 @@ The rotation ring shows a 30° turn. Hold <kbd>Ctrl</kbd> while rotating to snap
 | TV1 | Nguyễn Lưu Anh Kiệt | `25520954` | **Editor state and scene management**<br>Project loading, scene persistence, entity hierarchy, script bindings and undo/redo history. |
 | TV2 | Phạm Quốc Toàn | `25521873` | **WinForms UI and Inspector**<br>Workshop layout, property editors, component controls, PNG import and the script browser. |
 | TV3 | Lê Đức Minh | `25521098` | **Scene viewport and interaction**<br>GPU preview, sprite picking, camera navigation, transform handles and viewport testing. |
-| TV4 | Nguyễn Trần Nhật Trung | `23521684` | **Engine architecture and integration**. **Core**: scene model, Box2D physics and C# scripting; **Runtime** : native window, game loop, input and scene transitions; **Graphics**: Veldrid sprite rendering and Direct3D 11 / OpenGL backends; **CLI**: project templates, validation and Windows builds.|
+| TV4 | Nguyễn Trần Nhật Trung | `23521684` | **Engine architecture and integration**. **Core**: scene model, Box2D physics and C# scripting; **Runtime** : native window, game loop, input and scene transitions; **Graphics**: Veldrid sprite rendering and Direct3D 11 / OpenGL backends; **CLI**: project templates, validation and Windows builds; **Workshop**: Play/Stop, Visual Studio integration, error reporting and export testing.|
 
 ## Credits and history
 
