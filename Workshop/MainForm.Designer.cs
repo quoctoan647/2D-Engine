@@ -131,6 +131,12 @@ partial class MainForm
         cmbScene = new ComboBox();
         tabsViewport = new TabControl();
         tabScene = new TabPage();
+        toolBar = new FlowLayoutPanel();
+        btnSelect = new Button();
+        btnMove = new Button();
+        btnRotate = new Button();
+        btnResize = new Button();
+        lblSnap = new Label();
         cameraBar = new TableLayoutPanel();
         cmbView = new ComboBox();
         chkLockCamera = new CheckBox();
@@ -197,6 +203,7 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numFollowY).BeginInit();
         tabsViewport.SuspendLayout();
         tabScene.SuspendLayout();
+        toolBar.SuspendLayout();
         tabGame.SuspendLayout();
         SuspendLayout();
 
@@ -205,6 +212,7 @@ partial class MainForm
         btnOpen.Size = new Size(88, 32);
         btnOpen.Text = "Open...";
         btnOpen.Click += btnOpen_Click;
+        cameraHelp.SetToolTip(btnOpen, "Open project (Ctrl+O)");
         Controls.Add(btnOpen);
 
         btnSave.Name = "btnSave";
@@ -213,6 +221,7 @@ partial class MainForm
         btnSave.Text = "Save";
         btnSave.Enabled = false;
         btnSave.Click += btnSave_Click;
+        cameraHelp.SetToolTip(btnSave, "Save current scene (Ctrl+S)");
         Controls.Add(btnSave);
 
         btnUndo.Name = "btnUndo";
@@ -221,6 +230,7 @@ partial class MainForm
         btnUndo.Text = "Undo";
         btnUndo.Enabled = false;
         btnUndo.Click += btnUndo_Click;
+        cameraHelp.SetToolTip(btnUndo, "Undo (Ctrl+Z)");
         Controls.Add(btnUndo);
 
         btnRedo.Name = "btnRedo";
@@ -229,6 +239,7 @@ partial class MainForm
         btnRedo.Text = "Redo";
         btnRedo.Enabled = false;
         btnRedo.Click += btnRedo_Click;
+        cameraHelp.SetToolTip(btnRedo, "Redo (Ctrl+Y or Ctrl+Shift+Z)");
         Controls.Add(btnRedo);
 
         btnValidate.Name = "btnValidate";
@@ -384,7 +395,65 @@ partial class MainForm
         tabScene.Name = "tabScene";
         tabScene.Text = "Scene";
         tabScene.Controls.Add(pnlScene);
+        tabScene.Controls.Add(toolBar);
         tabScene.Controls.Add(cameraBar);
+
+        toolBar.Name = "toolBar";
+        toolBar.Dock = DockStyle.Top;
+        toolBar.AutoSize = true;
+        toolBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        toolBar.Enabled = false;
+        toolBar.Padding = new Padding(0, 0, 0, 3);
+
+        btnSelect.Name = "btnSelect";
+        btnSelect.AccessibleName = "Select";
+        btnSelect.FlatStyle = FlatStyle.Flat;
+        btnSelect.FlatAppearance.BorderSize = 0;
+        btnSelect.Size = new Size(32, 28);
+        btnSelect.Margin = new Padding(0, 1, 3, 1);
+        btnSelect.Click += btnSelect_Click;
+        btnSelect.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnSelect, "Select (Q) — Click empty space to clear the selection.");
+        toolBar.Controls.Add(btnSelect);
+
+        btnMove.Name = "btnMove";
+        btnMove.AccessibleName = "Move";
+        btnMove.FlatStyle = FlatStyle.Flat;
+        btnMove.FlatAppearance.BorderSize = 0;
+        btnMove.Size = new Size(32, 28);
+        btnMove.Margin = new Padding(0, 1, 3, 1);
+        btnMove.Click += btnMove_Click;
+        btnMove.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnMove, "Move (W) — Drag a sprite or camera. Red locks X, green locks Y. Hold Ctrl to snap.");
+        toolBar.Controls.Add(btnMove);
+
+        btnRotate.Name = "btnRotate";
+        btnRotate.AccessibleName = "Rotate";
+        btnRotate.FlatStyle = FlatStyle.Flat;
+        btnRotate.FlatAppearance.BorderSize = 0;
+        btnRotate.Size = new Size(32, 28);
+        btnRotate.Margin = new Padding(0, 1, 3, 1);
+        btnRotate.Click += btnRotate_Click;
+        btnRotate.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnRotate, "Rotate (E) — Drag the ring. Hold Ctrl to snap to 15° steps.");
+        toolBar.Controls.Add(btnRotate);
+
+        btnResize.Name = "btnResize";
+        btnResize.AccessibleName = "Resize";
+        btnResize.FlatStyle = FlatStyle.Flat;
+        btnResize.FlatAppearance.BorderSize = 0;
+        btnResize.Size = new Size(32, 28);
+        btnResize.Margin = new Padding(0, 1, 3, 1);
+        btnResize.Click += btnResize_Click;
+        btnResize.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnResize, "Resize (R) — Drag a handle. Shift keeps proportions, Alt keeps the center, Ctrl snaps to the grid.");
+        toolBar.Controls.Add(btnResize);
+
+        lblSnap.Name = "lblSnap";
+        lblSnap.AutoSize = true;
+        lblSnap.Anchor = AnchorStyles.Left;
+        lblSnap.Margin = new Padding(5, 0, 0, 0);
+        toolBar.Controls.Add(lblSnap);
 
         cameraBar.Name = "cameraBar";
         cameraBar.Dock = DockStyle.Top;
@@ -1356,6 +1425,9 @@ partial class MainForm
         gravityPanel.ResumeLayout(false);
         tabGame.ResumeLayout(false);
         tabScene.ResumeLayout(false);
+        toolBar.ResumeLayout(false);
+        toolBar.PerformLayout();
+        tabScene.PerformLayout();
         tabsViewport.ResumeLayout(false);
         ResumeLayout(false);
         PerformLayout();
@@ -1476,6 +1548,12 @@ partial class MainForm
     private ComboBox cmbScene;
     private TabControl tabsViewport;
     private TabPage tabScene;
+    private FlowLayoutPanel toolBar;
+    private Button btnSelect;
+    private Button btnMove;
+    private Button btnRotate;
+    private Button btnResize;
+    private Label lblSnap;
     private TableLayoutPanel cameraBar;
     private ComboBox cmbView;
     private CheckBox chkLockCamera;

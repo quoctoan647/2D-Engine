@@ -1,5 +1,11 @@
 # Dependencies and provenance
 
+T19 adapts the gesture lifecycle, rotated handle geometry and cursor selection from
+Ember Studio's `ViewportGizmo.cs`, `EditorViewModel.Dragging.cs` and
+`ViewportCursorPolicy.cs` in the parent repository. Workshop keeps its own
+WinForms events and uses existing `GraphicsViewport` sprites for the guides.
+The game renderer and scene format remain unchanged.
+
 T18 uses [Microsoft.CodeAnalysis.CSharp 5.3.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp/5.3.0)
 ([Roslyn source](https://github.com/dotnet/roslyn/tree/16f9bd284cd49604ac82998bfe778a8eb16d4347),
 [MIT](https://github.com/dotnet/roslyn/blob/16f9bd284cd49604ac82998bfe778a8eb16d4347/License.txt))

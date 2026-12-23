@@ -16,6 +16,48 @@ public partial class MainForm
     private (SceneView Start, Vector2 Press)? pan;
     private bool Navigating => drag is not null || pan is not null;
     private SceneDrag? drag;
+    private SceneTool tool = SceneTool.Move;
+    private DragHandle hover;
+    private bool gridVisible;
+
+    private void SetTool(SceneTool next)
+    {
+        if (busy || Navigating || view is null || boundCamera != null) return;
+        tool = next;
+        ResetPointer();
+        UpdateToolBar();
+        pnlScene.Focus();
+        RefreshPreview();
+    }
+
+    private void UpdateToolBar()
+    {
+        toolBar.Enabled = !busy && view != null && boundCamera is null;
+        void Mark(Button button, SceneTool choice)
+        {
+            bool active = tool == choice;
+            button.BackColor = active ? SystemColors.Highlight : SystemColors.Control;
+            button.ForeColor = active ? SystemColors.HighlightText : SystemColors.ControlText;
+            button.FlatAppearance.MouseOverBackColor = active ? SystemColors.Highlight : SystemColors.ControlLightLight;
+            button.FlatAppearance.MouseDownBackColor = active ? SystemColors.Highlight : SystemColors.ControlLight;
+        }
+        Mark(btnSelect, SceneTool.Select);
+        Mark(btnMove, SceneTool.Move);
+        Mark(btnRotate, SceneTool.Rotate);
+        Mark(btnResize, SceneTool.Resize);
+        UpdateToolHint();
+    }
+
+    private void UpdateToolHint()
+    {
+        lblSnap.Text = boundCamera != null ? "Free View to edit" : tool switch
+        {
+            SceneTool.Select => "Click to select",
+            SceneTool.Rotate => doc?.Selected is { } item
+                ? $"{float.RadiansToDegrees(item.RotationRadians):0.#}°   Ctrl: 15°" : "Ctrl: 15°",
+            _ => $"Ctrl: {Gizmo.GridStep} units"
+        };
+    }
 
     private void FrameScene(bool selected)
     {
@@ -66,6 +108,7 @@ public partial class MainForm
 
     private void UpdateZoomButtons()
     {
+        UpdateToolBar();
         bool enabled = !busy && view is not null && pnlScene.Visible;
         cmbView.Enabled = enabled && cmbView.Items.Count > 1;
         chkLockCamera.Enabled = enabled && boundCamera is not null;
@@ -100,6 +143,8 @@ public partial class MainForm
                 view.ClearColor = new(color[0], color[1], color[2], color[3]);
                 view.PointerButtonChanged += ViewPointerButtonChanged;
                 view.PointerDragged += ViewPointerDragged;
+                view.PointerMoved += ViewPointerMoved;
+                view.PointerLeft += ViewPointerLeft;
                 view.EnablePointerCapture();
                 UpdateZoomButtons();
                 lblSceneStatus.Visible = false;
@@ -114,9 +159,12 @@ public partial class MainForm
                 sprites = CameraGuides.WithBars(sprites, view.WhiteTexture, camera, doc.GameSize, Pixels);
             else
             {
-                if (doc.Selected is { Enabled: true, Sprite: not null } item)
-                    sprites = [.. sprites, .. Preview.Outline(item, view.WhiteTexture, camera.Zoom)];
+                if (gridVisible)
+                    sprites = [.. sprites, .. GizmoOverlay.Grid(camera, Pixels, view.WhiteTexture)];
                 sprites = [.. sprites, .. CameraGuides.Draw(doc, view.WhiteTexture, camera.Zoom)];
+                if (doc.Selected is { Enabled: true, Sprite: not null } item)
+                    sprites = [.. sprites, .. Preview.Outline(item, view.WhiteTexture, camera.Zoom),
+                        .. GizmoOverlay.Draw(item, tool, drag?.Handle ?? hover, view.WhiteTexture, camera.Zoom)];
             }
             view.Render(camera, sprites);
             try { RenderCameraPreview(); }
@@ -151,12 +199,17 @@ public partial class MainForm
 
         if (e.Button == 3)
         {
-            if (e.IsDown && !Navigating && CanNavigate) pan = (CurrentView, new(e.X, e.Y));
+            if (e.IsDown && !Navigating && CanNavigate)
+            {
+                pan = (CurrentView, new(e.X, e.Y));
+                pnlScene.Cursor = Cursors.Hand;
+            }
             else if (!e.IsDown && pan is { } gesture)
             {
                 var next = gesture.Start.Pan(new Vector2(e.X, e.Y) - gesture.Press, SceneCamera.Zoom);
                 pan = null;
                 panPreview = null;
+                ResetPointer();
                 ApplyNavigation(next);
             }
             return;
@@ -168,23 +221,76 @@ public partial class MainForm
         {
             // The last real release can arrive after the last mouse move.
             if (drag is null) return;
-            bool moved = drag.Move(world);
+            MoveGesture(world);
             drag.End(commit: true);
             drag = null;
+            ResetPointer();
             btnUndo.Enabled = doc.CanUndo;
             btnRedo.Enabled = doc.CanRedo;
-            if (moved) RefreshPosition();
+            RefreshPosition();
+            if (pnlScene.ClientRectangle.Contains(e.X, e.Y))
+                ViewPointerMoved(sender, new Vector2(e.X, e.Y));
             return;
         }
 
-        var item = CameraGuides.Pick(doc, world, camera.Zoom) ?? Preview.Pick(doc.Scene, world);
-        if (item is null) SelectNode(null);
-        else
+        var handle = HandleAt(world, camera.Zoom);
+        var item = handle != DragHandle.None ? doc.Selected :
+            CameraGuides.Pick(doc, world, camera.Zoom) ?? Preview.Pick(doc.Scene, world);
+        SelectNode(item);
+        if (item is null || sender != view || doc.Selected != item) return;
+        if (handle == DragHandle.None && tool == SceneTool.Move) handle = DragHandle.Body;
+        if (handle != DragHandle.None)
         {
-            SelectNode(item);
-            if (sender == view && doc.Selected == item)
-                drag = new SceneDrag(doc, item, world);
+            drag = new SceneDrag(doc, item, world, handle);
+            pnlScene.Cursor = GizmoOverlay.CursorFor(item, handle);
+            gridVisible = SnapGrid(ModifierKeys);
+            RefreshPreview();
         }
+    }
+
+    private bool SnapGrid(Keys keys) => (tool is SceneTool.Move or SceneTool.Resize) && keys.HasFlag(Keys.Control);
+
+    private DragHandle HandleAt(Vector2 world, float scale) =>
+        doc?.Selected is { Enabled: true, Sprite: not null } item
+            ? Gizmo.Hit(item, tool, world, scale) : DragHandle.None;
+
+    private void ViewPointerMoved(object? sender, Vector2 pixel)
+    {
+        if (view == null || sender != view || busy || boundCamera != null || Navigating || doc == null) return;
+        var camera = SceneCamera;
+        var world = camera.ScreenToWorld(pixel, view.Width, view.Height);
+        var handle = HandleAt(world, camera.Zoom);
+        pnlScene.Cursor = handle != DragHandle.None && doc.Selected != null
+            ? GizmoOverlay.CursorFor(doc.Selected, handle)
+            : tool == SceneTool.Move && (CameraGuides.Pick(doc, world, camera.Zoom) ?? Preview.Pick(doc.Scene, world)) != null
+                ? Cursors.SizeAll : Cursors.Default;
+        if (hover == handle) return;
+        hover = handle;
+        RefreshPreview();
+    }
+
+    private void ViewPointerLeft(object? sender, EventArgs e)
+    {
+        if (Navigating) return;
+        bool redraw = hover != DragHandle.None;
+        ResetPointer();
+        if (redraw) RefreshPreview();
+    }
+
+    private void ResetPointer()
+    {
+        hover = DragHandle.None;
+        gridVisible = false;
+        pnlScene.Cursor = Cursors.Default;
+    }
+
+    private bool MoveGesture(Vector2 world)
+    {
+        var keys = ModifierKeys;
+        bool wasVisible = gridVisible;
+        gridVisible = SnapGrid(keys);
+        return drag!.Move(world, keys.HasFlag(Keys.Shift), keys.HasFlag(Keys.Alt), keys.HasFlag(Keys.Control)) ||
+            wasVisible != gridVisible;
     }
 
     private void ViewPointerDragged(object? sender, Vector2 pixel)
@@ -193,7 +299,7 @@ public partial class MainForm
         if (pan is not null) { PanTo(pixel); return; }
         if (drag is null) return;
         var camera = SceneCamera;
-        if (drag.Move(camera.ScreenToWorld(pixel, view.Width, view.Height)))
+        if (MoveGesture(camera.ScreenToWorld(pixel, view.Width, view.Height)))
             RefreshPosition();
     }
 
@@ -208,13 +314,24 @@ public partial class MainForm
 
     private void RefreshPosition()
     {
-        ShowCenter();
-        ShowFollowOffset();
+        ShowTransform();
+        if (doc?.Selected is { } item)
+        {
+            ShowValue(numW, item.Size.X);
+            ShowValue(numH, item.Size.Y);
+            if (item.BoxCollider is { Size: null })
+            {
+                ShowValue(numBoxX, item.Size.X);
+                ShowValue(numBoxY, item.Size.Y);
+            }
+        }
+        UpdateToolHint();
         RefreshPreview();
     }
 
     private void CancelDrag()
     {
+        ResetPointer();
         if (pan is not null)
         {
             pan = null;
@@ -245,6 +362,8 @@ public partial class MainForm
         drag = null;
         previous.PointerButtonChanged -= ViewPointerButtonChanged;
         previous.PointerDragged -= ViewPointerDragged;
+        previous.PointerMoved -= ViewPointerMoved;
+        previous.PointerLeft -= ViewPointerLeft;
         textures.Clear();
         previous.Dispose();
     }

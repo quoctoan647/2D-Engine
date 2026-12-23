@@ -10,6 +10,7 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        UpdateToolBar();
         cmbSpace.SelectedIndex = 0;
         treeEntities.ImageList = HierarchyIcons();
         cameraHelp.SetToolTip(txtNewId, "Choose a unique ID before clicking Add. Leave blank to generate one.");
@@ -134,6 +135,17 @@ public partial class MainForm : Form
     private void cmbView_SelectionChangeCommitted(object? sender, EventArgs e) => BindCamera();
     private void chkLockCamera_CheckedChanged(object? sender, EventArgs e) => UpdateZoomButtons();
     private void btnAlignCamera_Click(object? sender, EventArgs e) => AlignCamera();
+    private void btnSelect_Click(object? sender, EventArgs e) => SetTool(SceneTool.Select);
+    private void btnMove_Click(object? sender, EventArgs e) => SetTool(SceneTool.Move);
+    private void btnRotate_Click(object? sender, EventArgs e) => SetTool(SceneTool.Rotate);
+    private void btnResize_Click(object? sender, EventArgs e) => SetTool(SceneTool.Resize);
+    private void toolButton_Paint(object? sender, PaintEventArgs e)
+    {
+        if (sender is not Button button) return;
+        var icon = button == btnSelect ? SceneTool.Select : button == btnMove ? SceneTool.Move :
+            button == btnRotate ? SceneTool.Rotate : SceneTool.Resize;
+        ToolIcon.Draw(e.Graphics, button.ClientSize, icon, button.Enabled ? button.ForeColor : SystemColors.GrayText);
+    }
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
@@ -184,6 +196,13 @@ public partial class MainForm : Form
     private void btnSave_Click(object? sender, EventArgs e)
     {
         if (busy || doc is null) return;
+        if (HasPendingEdits(doc))
+        {
+            var apply = doc.Selected is null ? btnGravity : btnApply;
+            output.Text = $"Unapplied changes. Click {apply.Text}, then save again.";
+            apply.Focus();
+            return;
+        }
         TryEdit(() =>
         {
             doc.Save();
