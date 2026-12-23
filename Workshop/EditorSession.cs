@@ -155,4 +155,21 @@ public sealed class EditorSession
         }
 
     }
+
+    public void ImportPng(string file)
+    {
+        if (Selected?.Sprite == null) return;
+        var sprite = Selected.Sprite;
+
+        if (!Path.GetExtension(file).Equals(".png", StringComparison.OrdinalIgnoreCase)) return;
+
+        string dest = Path.Combine(Workspace.AssetRootPath, Guid.NewGuid().ToString("N") + ".png");
+        Directory.CreateDirectory(Workspace.AssetRootPath);
+        File.Copy(file, dest);
+
+        sprite.AssetPath = Path.GetRelativePath(Workspace.RootDirectory, dest).Replace('\\', '/');
+
+        Dirty = true;
+    }
+
 }

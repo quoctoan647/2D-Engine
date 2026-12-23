@@ -407,6 +407,7 @@ partial class MainForm
         btnImport.Size = new Size(408, 64);
         btnImport.TabIndex = 31;
         btnImport.Text = "Import PNG...";
+        btnImport.Click += btnImport_Click_1;
         // 
         // lblOutput
         // 

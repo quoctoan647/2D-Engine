@@ -136,6 +136,18 @@ public partial class MainForm : Form
         doc.History(true);
     }
 
+    private void Import()
+    {
+        if (doc?.Selected?.Sprite == null) return;
+
+        using var file = new OpenFileDialog();
+        file.Filter = "PNG|*.png";
+
+        if (file.ShowDialog(this) != DialogResult.OK) return;
+        _ = Preview.Decode(file.FileName);
+        doc.ImportPng(file.FileName);
+    }
+
     private void TryEdit(Action action)
     {
         try
@@ -186,8 +198,10 @@ public partial class MainForm : Form
         btnDelete.Enabled = !busy && doc?.Selected != null;
         btnUndo.Enabled = !busy && doc?.CanUndo == true;
         btnRedo.Enabled = !busy && doc?.CanRedo == true;
-
+        btnImport.Enabled = !busy && doc?.Selected?.Sprite != null;
     }
+
+
 
     private void btnAdd_Click(object sender, EventArgs e)
     {
@@ -212,5 +226,10 @@ public partial class MainForm : Form
     private void btnRedo_Click(object sender, EventArgs e)
     {
         Change(RedoMove);
+    }
+
+    private void btnImport_Click_1(object sender, EventArgs e)
+    {
+        Change(Import);
     }
 }
