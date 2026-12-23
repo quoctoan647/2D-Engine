@@ -10,6 +10,7 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        UpdateToolBar();
         cmbSpace.SelectedIndex = 0;
         treeEntities.ImageList = HierarchyIcons();
         cameraHelp.SetToolTip(txtNewId, "Choose a unique ID before clicking Add. Leave blank to generate one.");
@@ -134,6 +135,10 @@ public partial class MainForm : Form
     private void cmbView_SelectionChangeCommitted(object? sender, EventArgs e) => BindCamera();
     private void chkLockCamera_CheckedChanged(object? sender, EventArgs e) => UpdateZoomButtons();
     private void btnAlignCamera_Click(object? sender, EventArgs e) => AlignCamera();
+    private void btnSelect_Click(object? sender, EventArgs e) => SetTool(SceneTool.Select);
+    private void btnMove_Click(object? sender, EventArgs e) => SetTool(SceneTool.Move);
+    private void btnRotate_Click(object? sender, EventArgs e) => SetTool(SceneTool.Rotate);
+    private void btnResize_Click(object? sender, EventArgs e) => SetTool(SceneTool.Resize);
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();

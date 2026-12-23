@@ -131,6 +131,12 @@ partial class MainForm
         cmbScene = new ComboBox();
         tabsViewport = new TabControl();
         tabScene = new TabPage();
+        toolBar = new FlowLayoutPanel();
+        btnSelect = new Button();
+        btnMove = new Button();
+        btnRotate = new Button();
+        btnResize = new Button();
+        lblSnap = new Label();
         cameraBar = new TableLayoutPanel();
         cmbView = new ComboBox();
         chkLockCamera = new CheckBox();
@@ -197,6 +203,7 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numFollowY).BeginInit();
         tabsViewport.SuspendLayout();
         tabScene.SuspendLayout();
+        toolBar.SuspendLayout();
         tabGame.SuspendLayout();
         SuspendLayout();
 
@@ -384,7 +391,57 @@ partial class MainForm
         tabScene.Name = "tabScene";
         tabScene.Text = "Scene";
         tabScene.Controls.Add(pnlScene);
+        tabScene.Controls.Add(toolBar);
         tabScene.Controls.Add(cameraBar);
+
+        toolBar.Name = "toolBar";
+        toolBar.Dock = DockStyle.Top;
+        toolBar.AutoSize = true;
+        toolBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        toolBar.Enabled = false;
+        toolBar.Padding = new Padding(0, 0, 0, 3);
+
+        btnSelect.Name = "btnSelect";
+        btnSelect.Text = "Select  Q";
+        btnSelect.AutoSize = true;
+        btnSelect.Size = new Size(78, 28);
+        btnSelect.Margin = new Padding(0, 1, 3, 1);
+        btnSelect.Click += btnSelect_Click;
+        cameraHelp.SetToolTip(btnSelect, "Select only. Click empty space to clear selection.");
+        toolBar.Controls.Add(btnSelect);
+
+        btnMove.Name = "btnMove";
+        btnMove.Text = "Move  W";
+        btnMove.AutoSize = true;
+        btnMove.Size = new Size(78, 28);
+        btnMove.Margin = new Padding(0, 1, 3, 1);
+        btnMove.Click += btnMove_Click;
+        cameraHelp.SetToolTip(btnMove, "Drag a sprite or camera. Red moves along X, green along Y. Hold Ctrl to snap.");
+        toolBar.Controls.Add(btnMove);
+
+        btnRotate.Name = "btnRotate";
+        btnRotate.Text = "Rotate  E";
+        btnRotate.AutoSize = true;
+        btnRotate.Size = new Size(78, 28);
+        btnRotate.Margin = new Padding(0, 1, 3, 1);
+        btnRotate.Click += btnRotate_Click;
+        cameraHelp.SetToolTip(btnRotate, "Drag the blue ring. Hold Ctrl to snap to 15° increments.");
+        toolBar.Controls.Add(btnRotate);
+
+        btnResize.Name = "btnResize";
+        btnResize.Text = "Resize  R";
+        btnResize.AutoSize = true;
+        btnResize.Size = new Size(78, 28);
+        btnResize.Margin = new Padding(0, 1, 3, 1);
+        btnResize.Click += btnResize_Click;
+        cameraHelp.SetToolTip(btnResize, "Drag a handle. Shift keeps proportions, Alt keeps the center, Ctrl snaps to the grid.");
+        toolBar.Controls.Add(btnResize);
+
+        lblSnap.Name = "lblSnap";
+        lblSnap.AutoSize = true;
+        lblSnap.Anchor = AnchorStyles.Left;
+        lblSnap.Margin = new Padding(5, 0, 0, 0);
+        toolBar.Controls.Add(lblSnap);
 
         cameraBar.Name = "cameraBar";
         cameraBar.Dock = DockStyle.Top;
@@ -1356,6 +1413,9 @@ partial class MainForm
         gravityPanel.ResumeLayout(false);
         tabGame.ResumeLayout(false);
         tabScene.ResumeLayout(false);
+        toolBar.ResumeLayout(false);
+        toolBar.PerformLayout();
+        tabScene.PerformLayout();
         tabsViewport.ResumeLayout(false);
         ResumeLayout(false);
         PerformLayout();
@@ -1476,6 +1536,12 @@ partial class MainForm
     private ComboBox cmbScene;
     private TabControl tabsViewport;
     private TabPage tabScene;
+    private FlowLayoutPanel toolBar;
+    private Button btnSelect;
+    private Button btnMove;
+    private Button btnRotate;
+    private Button btnResize;
+    private Label lblSnap;
     private TableLayoutPanel cameraBar;
     private ComboBox cmbView;
     private CheckBox chkLockCamera;

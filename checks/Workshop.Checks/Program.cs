@@ -50,6 +50,7 @@ try
     CheckScenePreview(sample);
     CheckSpritePicking(sample);
     CheckSceneDrag(sample);
+    GizmoChecks.Run(sample);
     CheckNavigation();
     CheckCameraEditing(sample);
     CheckCameraBinding(sample);

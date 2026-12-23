@@ -16,6 +16,7 @@ public sealed class GraphicsViewport : IDisposable
     private readonly VeldridSpriteRenderer _renderer;
     private readonly int _ownerThread = Environment.CurrentManagedThreadId;
     private bool _pointerCaptureEnabled;
+    private bool _trackingLeave;
     private int _capturedPointerButtons;
     private bool _disposed;
 
@@ -86,6 +87,10 @@ public sealed class GraphicsViewport : IDisposable
 
     /// <summary>Client pixels while a button is captured, including moves outside the viewport.</summary>
     public event EventHandler<System.Numerics.Vector2>? PointerDragged;
+
+    /// <summary>Client pixels on hover, including moves with no mouse button held.</summary>
+    public event EventHandler<System.Numerics.Vector2>? PointerMoved;
+    public event EventHandler? PointerLeft;
 
     /// <summary>
     /// Enables native mouse capture for clients that need button release messages after the
@@ -247,12 +252,30 @@ public sealed class GraphicsViewport : IDisposable
                     if (owner._capturedPointerButtons == 0) owner.ReleasePointerCapture();
                 }
             }
-            else if (owner is not null && message == Native.WmMouseMove && owner._capturedPointerButtons != 0)
+            else if (owner is not null && message == Native.WmMouseMove)
             {
                 long packed = lParam.ToInt64();
                 int x = unchecked((short)packed);
                 int y = unchecked((short)(packed >> 16));
-                try { owner.PointerDragged?.Invoke(owner, new(x, y)); }
+                try
+                {
+                    if (owner._capturedPointerButtons != 0) owner.PointerDragged?.Invoke(owner, new(x, y));
+                    else if (owner.PointerMoved != null)
+                    {
+                        if (!owner._trackingLeave)
+                        {
+                            var track = new Native.TrackMouse { Size = Marshal.SizeOf<Native.TrackMouse>(), Flags = Native.TmeLeave, Window = hwnd };
+                            owner._trackingLeave = Native.TrackMouseEvent(ref track);
+                        }
+                        owner.PointerMoved.Invoke(owner, new(x, y));
+                    }
+                }
+                catch { /* Managed event exceptions must not cross the native WndProc boundary. */ }
+            }
+            else if (owner is not null && message == Native.WmMouseLeave)
+            {
+                owner._trackingLeave = false;
+                try { owner.PointerLeft?.Invoke(owner, EventArgs.Empty); }
                 catch { /* Managed event exceptions must not cross the native WndProc boundary. */ }
             }
             else if (owner is not null && owner._pointerCaptureEnabled && message == Native.WmCancelMode)
@@ -285,6 +308,16 @@ public sealed class GraphicsViewport : IDisposable
         internal const uint WmRButtonDown = 0x0204, WmRButtonUp = 0x0205;
         internal const uint WmMButtonDown = 0x0207, WmMButtonUp = 0x0208;
         internal const uint WmCancelMode = 0x001F, WmCaptureChanged = 0x0215;
+        internal const uint WmMouseLeave = 0x02A3;
+        internal const int TmeLeave = 0x00000002;
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct TrackMouse
+        {
+            public int Size, Flags;
+            public IntPtr Window;
+            public int HoverTime;
+        }
+        [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool TrackMouseEvent(ref TrackMouse tracking);
         internal const uint WmMouseActivate = 0x0021, WmNcDestroy = 0x0082;
         internal const int MaActivate = 1, MaNoActivate = 3;
 

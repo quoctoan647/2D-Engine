@@ -104,9 +104,25 @@ A green baseline alone cannot confirm new button behavior.
 
 To trace a click in Visual Studio, set a breakpoint in `MainForm.View.cs → ViewPointerButtonChanged`. The native viewport reports client pixels. `ScreenToWorld` converts them to room coordinates, `Preview.Pick` finds the sprite and the existing list selection handler updates the Inspector. Selection leaves the scene and Undo history unchanged.
 
+## Transform tools (T19)
+
+Open **Scene → Free View** and select a sprite. Click a tool above the viewport, or focus the viewport and use the keys below. Move is active when Workshop starts.
+
+| Tool | Gesture | Result |
+| --- | --- | --- |
+| Select (Q) | Click a sprite or empty space | Select or clear without dragging. |
+| Move (W) | Drag the sprite or the center diamond | Move freely from the grab point. The red arrow locks to world X, the green arrow to world Y (down). |
+| Rotate (E) | Drag the blue ring | Rotate clockwise about the center. The marker and Inspector show the angle. Hold Ctrl to snap to 15° steps. |
+| Resize (R) | Drag a corner or edge midpoint | Keep the opposite handle fixed. Shift keeps proportions, Alt keeps the center, Shift+Alt does both. |
+| Snap | Hold Ctrl during Move or Resize | Snap the center or moving handle to the 16-unit room grid before applying axis or aspect constraints. |
+
+One release creates one Undo entry. Esc or losing focus cancels an unfinished drag. The Inspector follows the edit as you drag. Click **Save** to persist it. Camera icons still move with W. When looking through a camera, return to Free View to edit sprites. In Game, R remains available to the game script.
+
+To check the hitbox, select Bouncing Ball and resize the sprite. **Physics → Radius** stays at 28. A box with **Match sprite size** checked follows the sprite. Clearing that checkbox keeps its custom dimensions independent.
+
 ## Move a sprite and check Undo (T08 · K02)
 
-1. In a fresh Ball Lab, grab **Bouncing Ball** near its right edge. Drag it toward the floor. The same point on the ball stays under the pointer. Watch X and Y update in **Inspector**.
+1. In a fresh Ball Lab, choose **Move** and grab **Bouncing Ball** away from the arrows. Drag it toward the floor. The same point on the ball stays under the pointer. Watch X and Y update in **Inspector**.
 2. Release the left button. Press **Undo** once to return to (480, 150), then **Redo** once to restore the endpoint. Undo again and drag to a different position. Redo should now be disabled.
 3. Click **+** to reach 125% and repeat. Use **–** to zoom out or click the percentage to fit the room. The range is 25% to 400%. This changes only the Scene view and leaves the game camera untouched.
 4. Press **Esc** during a drag to cancel it. Switching away from Workshop also cancels it. A normal release outside the panel commits the move, even beyond the room. Use **Undo** to bring the sprite back.
