@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "name": "Flight Deck",
+  "size": { "x": 960, "y": 540 },
+  "activeCameraEntityId": "camera",
+  "physics": {
+    "gravity": { "x": 0, "y": 0 }
+  },
+  "entities": [
+    {
+      "id": "camera",
+      "name": "Main Camera",
+      "position": { "x": 480, "y": 270 },
+      "size": { "x": 1, "y": 1 },
+      "camera": {
+        "zoom": 1
+      }
+    },
+    {
+      "id": "sky",
+      "name": "Sky",
+      "position": { "x": 480, "y": 270 },
+      "size": { "x": 960, "y": 540 },
+      "sprite": { "assetPath": "Assets/Menu.png", "layer": -5 }
+    },
+    {
+      "id": "cursor",
+      "name": "Selection",
+      "position": { "x": 268, "y": 250 },
+      "size": { "x": 384, "y": 56 },
+      "sprite": { "assetPath": "Assets/Selection.png", "layer": 0 },
+      "script": {
+        "typeId": "relay.menu"
+      }
+    },
+    {
+      "id": "level1",
+      "name": "Route 1",
+      "position": { "x": 268, "y": 250 },
+      "size": { "x": 384, "y": 56 },
+      "sprite": { "assetPath": "Assets/Route1.png", "layer": 1 }
+    },
+    {
+      "id": "level2",
+      "name": "Route 2",
+      "position": { "x": 268, "y": 314 },
+      "size": { "x": 384, "y": 56 },
+      "sprite": { "assetPath": "Assets/Route2.png", "layer": 1 }
+    },
+    {
+      "id": "level3",
+      "name": "Route 3",
+      "position": { "x": 268, "y": 378 },
+      "size": { "x": 384, "y": 56 },
+      "sprite": { "assetPath": "Assets/Route3.png", "layer": 1 }
+    }
+  ]
+}

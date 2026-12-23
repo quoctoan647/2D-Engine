@@ -128,8 +128,15 @@ public static class Engine2DGame
         string selectedScene = sceneId ?? workspace.Settings.StartupScene;
         Scene2D scene = Scene2D.Load(workspace.GetScenePath(selectedScene));
         IReadOnlyDictionary<string, Func<IGameScript>> factories = ResolveFactories(scriptFactories, scriptAssembly);
-        return new GameSession2D(scene, factories, workspace.CreateInputActionMap());
+        return new GameSession2D(scene, factories, workspace.CreateInputActionMap())
+        {
+            SceneLoader = id => Scene2D.Load(workspace.GetScenePath(id))
+        };
     }
+
+    /// <summary>Resolves a player launch request. Explicit game code takes priority over Workshop.</summary>
+    public static string? LaunchSceneId(string? sceneId = null) =>
+        sceneId ?? (Environment.GetCommandLineArgs() is [_, "--scene", var requested] ? requested : null);
 
     /// <summary>Runs a project in its own native Win32 game window and selected GPU backend.</summary>
     public static int Run(
@@ -139,15 +146,7 @@ public static class Engine2DGame
         Assembly? scriptAssembly = null,
         Func<string?>? statusText = null)
     {
-        ArgumentNullException.ThrowIfNull(workspace);
-        WorkspaceValidationResult validation = ValidateContent(workspace, scriptFactories, scriptAssembly);
-        if (!validation.IsValid)
-            throw new InvalidDataException("Workspace validation failed:\n- " + string.Join("\n- ", validation.Errors));
-
-        string selectedScene = sceneId ?? workspace.Settings.StartupScene;
-        Scene2D authoredScene = Scene2D.Load(workspace.GetScenePath(selectedScene));
-        IReadOnlyDictionary<string, Func<IGameScript>> factories = ResolveFactories(scriptFactories, scriptAssembly);
-        using var session = new GameSession2D(authoredScene, factories, workspace.CreateInputActionMap());
+        using var session = CreateSession(workspace, LaunchSceneId(sceneId), scriptFactories, scriptAssembly);
         Engine2DGraphicsSettings graphics = workspace.Settings.Graphics;
         Engine2D.Graphics.RendererBackend backend = graphics.Backend switch
         {
@@ -160,7 +159,10 @@ public static class Engine2DGame
 
         // Reverse using-disposal order ensures GPU child HWND and renderer are released before the parent window.
         using var window = new GameWindow(workspace.Settings.Window.Title,
-            workspace.Settings.Window.Width, workspace.Settings.Window.Height, workspace.Settings.Window.CloseOnEscape);
+            workspace.Settings.Window.Width, workspace.Settings.Window.Height, workspace.Settings.Window.CloseOnEscape,
+            GameWindow.ReadHost());
+        window.FitHost();
+        var control = Environment.GetEnvironmentVariable("ENGINE2D_PLAYBACK") == "1" ? new EditorPlayback() : null;
         (int Width, int Height) size = window.ClientSize;
         using var viewport = new GraphicsViewport(window.Handle, backend, size.Width, size.Height)
         {
@@ -174,19 +176,22 @@ public static class Engine2DGame
         {
             RenderFrame();
             window.Show();
+            if (control != null) EditorPlayback.Reply("running");
             var timer = Stopwatch.StartNew();
             long previousTimestamp = timer.ElapsedTicks;
             while (true)
             {
                 pointerInput.BeginFrame();
                 if (!window.PumpEvents()) break;
+                if (control?.Poll() == false) break;
+                window.FitHost();
                 long timestamp = timer.ElapsedTicks;
                 float elapsed = (float)Math.Clamp((timestamp - previousTimestamp) / (double)Stopwatch.Frequency, 0, 0.25);
                 previousTimestamp = timestamp;
                 (int width, int height) = window.ClientSize;
                 if (window.IsMinimized || width <= 0 || height <= 0)
                 {
-                    pointerInput.Capture(ResolveCamera(session.RuntimeScene));
+                    pointerInput.Capture(PlayerCamera());
                     window.ClearKeyTransitions();
                     Thread.Sleep(15);
                     previousTimestamp = timer.ElapsedTicks;
@@ -195,9 +200,13 @@ public static class Engine2DGame
                 if (viewport.Width != width || viewport.Height != height)
                     viewport.Resize(width, height);
 
-                PointerSnapshot2D pointer = pointerInput.Capture(ResolveCamera(session.RuntimeScene));
+                PointerSnapshot2D pointer = pointerInput.Capture(PlayerCamera());
                 InputSnapshot input = CaptureInput(window, pointer);
-                try { session.Advance(elapsed, input); }
+                try
+                {
+                    if (control is null) session.Advance(elapsed, input);
+                    else control.Update(session, elapsed, input);
+                }
                 finally { window.ClearKeyTransitions(); }
                 RenderFrame();
                 long remainingTicks = Stopwatch.Frequency / 60 - (timer.ElapsedTicks - timestamp);
@@ -211,6 +220,15 @@ public static class Engine2DGame
         }
         return 0;
 
+        GraphicsCamera2D PlayerCamera()
+        {
+            var camera = ResolveCamera(session.RuntimeScene);
+            if (!window.Embedded) return camera;
+            float scale = MathF.Min((float)viewport.Width / workspace.Settings.Window.Width,
+                (float)viewport.Height / workspace.Settings.Window.Height);
+            return camera with { Zoom = camera.Zoom * scale };
+        }
+
         void RenderFrame()
         {
             string? status = statusText?.Invoke();
@@ -219,10 +237,12 @@ public static class Engine2DGame
                 window.SetTitle(string.IsNullOrWhiteSpace(status)
                     ? workspace.Settings.Window.Title
                     : $"{workspace.Settings.Window.Title} - {status}");
+                if (control != null && window.Embedded)
+                    EditorPlayback.Reply($"status {status?.ReplaceLineEndings(" ")}");
                 displayedStatus = status;
             }
-            GraphicsCamera2D camera = ResolveCamera(session.RuntimeScene);
-            SpriteDraw[] draws = BuildDrawList(workspace, session.RuntimeScene, textures, viewport);
+            GraphicsCamera2D camera = PlayerCamera();
+            SpriteDraw[] draws = SceneSprites.BuildDrawList(workspace, session.RuntimeScene, textures, viewport);
             viewport.Render(camera, draws);
         }
     }
@@ -260,31 +280,6 @@ public static class Engine2DGame
             foreach (TextureHandle texture in textures.Values) viewport.DestroyTexture(texture);
             throw;
         }
-    }
-
-    private static SpriteDraw[] BuildDrawList(Engine2DWorkspace workspace, Scene2D scene,
-        Dictionary<string, TextureHandle> textures, GraphicsViewport viewport)
-    {
-        return scene.Entities
-            .Select((entity, order) => (entity, order))
-            .Where(pair => pair.entity.Enabled && pair.entity.Sprite is not null)
-            .OrderBy(pair => pair.entity.Sprite!.Layer)
-            .ThenBy(pair => pair.order)
-            .Select(pair =>
-            {
-                Entity2D entity = pair.entity;
-                Sprite2D sprite = entity.Sprite!;
-                TextureHandle texture = viewport.WhiteTexture;
-                if (!string.IsNullOrWhiteSpace(sprite.AssetPath) &&
-                    !textures.TryGetValue(sprite.AssetPath, out texture))
-                {
-                    string path = workspace.ResolveAssetPath(sprite.AssetPath);
-                    texture = viewport.CreateTexture(PngTextureLoader.Load(path));
-                    textures.Add(sprite.AssetPath, texture);
-                }
-                return new SpriteDraw(texture, entity.Position, entity.Size, entity.RotationRadians,
-                    sprite.Tint, new Vector4(0, 0, 1, 1));
-            }).ToArray();
     }
 
     private static GraphicsCamera2D ResolveCamera(Scene2D scene)

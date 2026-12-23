@@ -10,18 +10,31 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
-        UpdateButtons();
     }
 
     private async void btnValidate_Click(object? sender, EventArgs e)
     {
-        await ValidateProjectAsync();
+        await RunProjectCommandAsync(export: false);
     }
 
+    private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
     private void btnApply_Click(object? sender, EventArgs e) => Change(Apply);
+    private void btnAdd_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: false));
+    private void btnCopy_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: true));
+    private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
+    private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
+    private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
+    private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
+    private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
+    private void btnStop_Click(object? sender, EventArgs e) => StopGame();
+    private void btnPause_Click(object? sender, EventArgs e) => SendPlayback(paused ? "resume" : "pause");
+    private void btnStep_Click(object? sender, EventArgs e) => SendPlayback("step");
     private void MainForm_FormClosing(object? sender, FormClosingEventArgs e) => CheckClosing(e);
-    private void pnlScene_Resize(object? sender, EventArgs e) => pnlScene.Invalidate();
-    private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);
+    private void MainForm_FormClosed(object? sender, FormClosedEventArgs e) => DisposePreview();
+    private void pnlScene_HandleCreated(object? sender, EventArgs e) => RefreshPreview();
+    private void pnlScene_HandleDestroyed(object? sender, EventArgs e) => DisposePreview();
+    private void pnlScene_Resize(object? sender, EventArgs e) => RefreshPreview();
+    private void pnlScene_VisibleChanged(object? sender, EventArgs e) => RefreshPreview();
     private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
 
     private void btnSave_Click(object? sender, EventArgs e)
@@ -30,7 +43,7 @@ public partial class MainForm : Form
         TryEdit(() =>
         {
             doc.Save();
-            output.Text = $"Saved {doc.Workspace.StartupScenePath}";
+            output.Text = $"Saved {doc.CurrentScenePath}";
         });
     }
 
@@ -47,15 +60,68 @@ public partial class MainForm : Form
         {
             var next = new EditorSession(dialog.SelectedPath);
             if (!CanDiscard()) return;
-            doc = next;
+            cmbScene.Items.Clear();
+            foreach (var scene in next.Workspace.Settings.Scenes)
+                cmbScene.Items.Add($"{scene.Name} ({scene.Id})");
             Text = $"Workshop — {next.Workspace.Settings.Name}";
-            BindList();
-            btnSave.Enabled = btnValidate.Enabled = true;
-            output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
+            OpenDocument(next);
+            SelectCurrentScene();
+            cmbScene.Enabled = cmbScene.Items.Count > 1;
+            btnSave.Enabled = btnValidate.Enabled = btnBuild.Enabled = btnPlay.Enabled = btnPlayProject.Enabled = true;
         }
         catch (Exception ex)
         {
             output.Text = $"Cannot open {dialog.SelectedPath}\r\n{ex.Message}";
+        }
+    }
+
+    private void btnImport_Click(object? sender, EventArgs e)
+    {
+        Change(Import);
+    }
+
+
+
+    private void OpenDocument(EditorSession next)
+    {
+        DisposePreview();
+        doc = next;
+        previewFailed = false;
+        output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
+        BindList();
+    }
+
+    private void SelectCurrentScene()
+    {
+        if (doc is null) return;
+        cmbScene.SelectedIndex = doc.Workspace.Settings.Scenes.FindIndex(entry =>
+            string.Equals(entry.Id, doc.CurrentSceneId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void cmbScene_SelectionChangeCommitted(object? sender, EventArgs e)
+    {
+        if (busy || doc is null || cmbScene.SelectedIndex < 0) return;
+        string id = doc.Workspace.Settings.Scenes[cmbScene.SelectedIndex].Id;
+        if (string.Equals(doc.CurrentSceneId, id, StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            var next = doc.OpenScene(id);
+            if (doc.Dirty)
+            {
+                var choice = MessageBox.Show(this, $"Save changes to {doc.Scene.Name} before switching scenes?",
+                    "Unsaved changes", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (choice == DialogResult.Cancel) return;
+                if (choice == DialogResult.Yes) doc.Save();
+            }
+            OpenDocument(next);
+        }
+        catch (Exception error)
+        {
+            output.Text = $"Cannot open {id}\r\n{error.Message}";
+        }
+        finally
+        {
+            SelectCurrentScene();
         }
     }
 
@@ -72,6 +138,11 @@ public partial class MainForm : Form
         numW.Enabled = item != null;
         numH.Enabled = item != null;
         btnApply.Enabled = item != null && !busy;
+        btnAdd.Enabled = !busy;
+        btnCopy.Enabled = btnDelete.Enabled = item != null && !busy;
+        btnUndo.Enabled = doc.CanUndo && !busy;
+        btnRedo.Enabled = doc.CanRedo && !busy;
+        btnImport.Enabled = item?.Sprite != null && !busy;
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
@@ -80,9 +151,7 @@ public partial class MainForm : Form
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
         ShowValue(numRadius, item?.CircleCollider?.Radius);
-
-        UpdateButtons();
-        pnlScene.Invalidate();
+        RefreshPreview();
     }
 
     private static void ShowValue(NumericUpDown box, float? value)
@@ -96,56 +165,27 @@ public partial class MainForm : Form
         box.Text = box.Value.ToString("F2");
     }
 
-    private void Apply()
+    private void Apply(EditorSession session)
     {
-        if (doc?.Selected is null) return;
+        if (session.Selected is null) return;
 
         var position = new Vector2((float)numX.Value, (float)numY.Value);
         var size = new Vector2((float)numW.Value, (float)numH.Value);
-        float radius = doc.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
-        doc.Edit(txtName.Text, position, size, radius);
+        float radius = session.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
+        session.Edit(txtName.Text, position, size, radius);
     }
 
-    private void AddEntity()
+    private void Import(EditorSession session)
     {
-        if (doc == null) return;
-        doc.Add(false);
-    }
-
-    private void CopyEntity()
-    {
-        if (doc == null) return;
-        doc.Add(true);
-    }
-
-    private void DeleteEntity()
-    {
-        if (doc == null) return;
-        doc.Delete();
-    }
-
-    private void UndoMove()
-    {
-        if (doc == null) return;
-        doc.History(false);
-    }
-
-    private void RedoMove()
-    {
-        if (doc == null) return;
-        doc.History(true);
-    }
-
-    private void Import()
-    {
-        if (doc?.Selected?.Sprite == null) return;
+        if (session.Selected?.Sprite == null) return;
 
         using var file = new OpenFileDialog();
         file.Filter = "PNG|*.png";
 
         if (file.ShowDialog(this) != DialogResult.OK) return;
+
         _ = Preview.Decode(file.FileName);
-        doc.ImportPng(file.FileName);
+        session.ImportPng(file.FileName);
     }
 
     private void TryEdit(Action action)
@@ -160,26 +200,38 @@ public partial class MainForm : Form
         }
     }
 
-    private void BindList()
+    private void BindList(bool selectFirst = true)
     {
         if (doc is null) return;
 
+        tabsViewport.SelectedTab = tabScene;
+        ShowPlayTargets();
         string? selectedId = doc.SelectedId;
-        listEntities.DataSource = null;
-        listEntities.DisplayMember = nameof(Entity2D.Name);
-        listEntities.DataSource = doc.Scene.Entities;
-        if (selectedId is not null)
-            listEntities.SelectedIndex = doc.Scene.Entities.FindIndex(item => item.Id == selectedId);
-        SelectItem();
+        // A data-bound ListBox restores the first row when the scene requests no selection.
+        listEntities.BeginUpdate();
+        try
+        {
+            listEntities.Items.Clear();
+            listEntities.DisplayMember = nameof(Entity2D.Name);
+            listEntities.Items.AddRange(doc.Scene.Entities.ToArray());
+            int index = doc.Scene.Entities.FindIndex(item => item.Id == selectedId);
+            if (selectedId is null && selectFirst && listEntities.Items.Count > 0) index = 0;
+            listEntities.SelectedIndex = index;
+            if (index == -1) SelectItem();
+        }
+        finally
+        {
+            listEntities.EndUpdate();
+        }
     }
 
-    private void Change(Action action)
+    private void Change(Action<EditorSession> action)
     {
         if (doc is null || busy) return;
         TryEdit(() =>
         {
-            action();
-            BindList();
+            action(doc);
+            BindList(selectFirst: false);
         });
     }
 
@@ -189,47 +241,5 @@ public partial class MainForm : Form
         return MessageBox.Show(this, "Discard unsaved changes to the current scene?",
             "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2) == DialogResult.Yes;
-    }
-
-    private void UpdateButtons()
-    {
-        btnAdd.Enabled = (doc != null) && !busy;
-        btnCopy.Enabled = !busy && doc?.Selected != null;
-        btnDelete.Enabled = !busy && doc?.Selected != null;
-        btnUndo.Enabled = !busy && doc?.CanUndo == true;
-        btnRedo.Enabled = !busy && doc?.CanRedo == true;
-        btnImport.Enabled = !busy && doc?.Selected?.Sprite != null;
-    }
-
-
-
-    private void btnAdd_Click(object sender, EventArgs e)
-    {
-        Change(AddEntity);
-    }
-
-    private void btnCopy_Click(object sender, EventArgs e)
-    {
-        Change(CopyEntity);
-    }
-
-    private void btnDelete_Click(object sender, EventArgs e)
-    {
-        Change(DeleteEntity);
-    }
-
-    private void btnUndo_Click(object sender, EventArgs e)
-    {
-        Change(UndoMove);
-    }
-
-    private void btnRedo_Click(object sender, EventArgs e)
-    {
-        Change(RedoMove);
-    }
-
-    private void btnImport_Click_1(object sender, EventArgs e)
-    {
-        Change(Import);
     }
 }

@@ -5,7 +5,7 @@
 1. Clone https://github.com/trungdangtapcode/2d-engine.git on Windows x64. The default branch **main** includes Workshop and Ball Lab. Use Visual Studio Community 2026 with **.NET desktop development** and the SDK in [global.json](../global.json).
 2. Open **2D-Engine.sln**, press Ctrl+Alt+L, then right-click **Workshop → Set as Startup Project**.
 3. Press **F5**. Visual Studio builds the project and opens the editor. No scripts are required.
-4. Click **Open...** and choose **Samples/BallLab**. Select **Bouncing Ball**. Expect five entities, X 480, Y 150, width and height 56, radius 28 and a highlighted outline. The starter shows bounds only. The native preview belongs to T03.
+4. Click **Open...** and choose **Samples/BallLab**. On a fresh copy, expect five entities and a stationary basketball between two walls above the floor. Select **Bouncing Ball** in Hierarchy. Check the gold outline, X 480, Y 150, width and height 56, and radius 28.
 5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
 6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
 
@@ -19,15 +19,61 @@ A green baseline alone cannot confirm new button behavior.
 |---|---|---|---|
 | [TV1 · #2](https://github.com/trungdangtapcode/2d-engine/issues/2) | `feat/tv1-session` · EditorSession.cs, ../checks/Workshop.Checks/Program.cs | Add Dirty, Move(Vector2) and Save(). Test using an isolated copy. | Move the ball from 480 to 500, check Dirty, save and reload the copy. Keep the original at 480. |
 | [TV2 · #3](https://github.com/trungdangtapcode/2d-engine/issues/3) | `feat/tv2-inspector` · MainForm.cs and Designer | Show the Radius label and field together only for a circular collider. Check resize and keyboard order. | Select Bouncing Ball, Floor, then Bouncing Ball. Expect 28, hidden, 28. |
-| [TV3 · #4](https://github.com/trungdangtapcode/2d-engine/issues/4) | `feat/tv3-zoom` · MainForm.View.cs and Preview.cs | Attach the existing zoom buttons, clamp zoom and pass it to Fit. | Press + then −. The outline grows then returns to its original size. X and Y stay unchanged. |
+| [TV3 · #4](https://github.com/trungdangtapcode/2d-engine/issues/4) | MainForm.View.cs and Preview.cs | Render authored sprites in the Scene panel. | Resize Workshop and switch between Scene and Game. The ball stays round and stationary. Record the device name from Output. |
 | [TV4 · #5](https://github.com/trungdangtapcode/2d-engine/issues/5) | `feat/tv4-validation` · MainForm.Play.cs and PlayService.cs | Show result, elapsed time and folder in Output. Keep CLI errors visible. | Validate a good copy, remove its image after opening, validate again, restore and retry. Expect PASS, FAIL with path, PASS. |
+
+## Select a sprite in Scene
+
+1. Open a fresh Ball Lab and click the basketball in **Scene**. **Hierarchy** selects Bouncing Ball and **Inspector** shows X 480 and Y 150. Clicking the same row gives the same outline.
+2. Click the empty area between the ball and floor. The highlight and Inspector values clear. Resize the window and click the ball again.
+3. For overlapping sprites the last drawn enabled sprite wins. Picking uses the rotated rectangle, including transparent pixels. The gold outline and non-sprite entities are excluded.
+
+To trace a click in Visual Studio, set a breakpoint in `MainForm.View.cs → ViewPointerButtonChanged`. The native viewport reports client pixels. `ScreenToWorld` converts them to room coordinates, `Preview.Pick` finds the sprite and the existing list selection handler updates the Inspector. Selection leaves the scene and Undo history unchanged.
 
 ## How the files cooperate
 
+Open **Samples/StarRelay**. The **Scene** list shows each manifest name and ID.
+Choose **The Rift (level2)**, edit Pilot, click Apply and Save, then reopen the
+scene. Only Level2.scene.json changes. On a switch, Yes saves applied edits,
+No discards them and Cancel stays in the current scene. A new document clears
+selection and undo history. The project startup scene stays on Flight Deck.
+
+With Workshop focused, **Play Scene** (F6) launches the Debug player with
+`--scene level2`. **Play Project** (F5) passes no scene override and opens
+Flight Deck. The game uses the scene's active camera, including any applied
+camera position edits. Zooming the editor view has no effect on that camera.
+
+**Scene** displays the authored sprites through Direct3D 11. **Game** shows the launch targets and
+switches to the current play session while the game runs. Stop returns
+to Scene. You can inspect the authored scene during play with editing locked.
+
+The Debug player owns a child window in the **Game** tab. Click the game to
+focus it. The player fits the project window's aspect ratio and applies the
+same camera scale to rendering and pointer input. Selecting Scene suspends
+the hidden player. Select **External window** before Play for standalone use.
+The Release export opens its own window.
+
+**Pause** waits for the player to acknowledge the command. **Step** advances
+one fixed simulation tick while paused. **Resume** continues normally.
+Click the game to restore keyboard focus after using the toolbar.
+The editor owns the process and sends commands through its redirected input.
+The player replies on standard output after applying each command on the
+simulation thread. Closing the input pipe ends the session. Stop discards
+runtime changes and preserves the editor's selection.
+
+The split between authoring data and play state follows Ember Studio's
+`EditorViewModel.Play` and `GameSession.CreateForPlay`. The host and control
+flow adapt the separate player approach described in
+[the Play Mode design notes](https://github.com/trungdangtapcode/2d-engine/issues/27).
+The WinForms panel supplies the parent handle at
+[window creation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createwindowexw).
+No WPF or Stride dependency is required.
+
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
-- MainForm.View.cs draws static bounds. Use the same camera math for picking and rendering. TV3 replaces this helper with GraphicsViewport later.
-- MainForm.Play.cs calls PlayService with the current folder. The service launches the CLI asynchronously. The current project is read-only. After T05 introduces editing, coordinate saving before validation and play.
-- Save, editing, undo, build, play and stop remain disabled until implemented. Do not treat these exercises as completion of the corresponding issues.
+- MainForm.View.cs owns the Scene panel's GPU viewport. The editor and player share SceneSprites for texture loading and layer order. Preview.Fit centers the room independently of the game camera. At 480 × 270 the default ball center projects to (240, 75). At 600 × 270 it projects to (300, 75).
+- Open Star Relay, switch scenes, then reopen Ball Lab. Check that the textures and selection belong to the current scene. If the preview fails, read the error in Output and reopen the project to retry.
+- **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.
+- **Build** saves applied changes and publishes a Release to `Build/MyGame.exe` without launching it. **Validate** checks the project on disk. Click Apply and Save first to include Inspector changes.
 
 ## Troubleshooting
 

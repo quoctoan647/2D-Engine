@@ -1,5 +1,34 @@
+using System.Diagnostics;
 using System.Numerics;
+using Engine2D.Core;
+using Engine2D.Graphics;
+using Engine2D.Runtime;
 using Workshop;
+
+if (args is ["--playback-child"])
+{
+    var scene = new Scene2D
+    {
+        Entities = [new Entity2D { Id = "counter", Script = new ScriptComponent { TypeId = "tick" } }]
+    };
+    using var player = new GameSession2D(scene, new Dictionary<string, Func<IGameScript>> { ["tick"] = () => new Tick() });
+    var controls = new EditorPlayback();
+    EditorPlayback.Reply("running");
+    int frames = 0;
+    while (controls.Poll())
+    {
+        controls.Update(player, player.FixedStepSeconds, new InputSnapshot());
+        if (++frames % 10 == 0) Console.WriteLine($"tick {player.RuntimeScene.Entities[0].Position.X}");
+        Thread.Sleep(5);
+    }
+    return 0;
+}
+
+if (args is ["--playback"])
+{
+    await CheckPlayback();
+    return 0;
+}
 
 string repo = Path.GetFullPath(args.Length == 0 ? "." : args[0]);
 string sample = Path.Combine(repo, "Samples", "BallLab");
@@ -12,6 +41,16 @@ try
     if (!File.Exists(cli) || !Directory.Exists(sample))
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
+    CheckEntityEdits(sample);
+    CheckScenePreview(sample);
+    CheckSpritePicking(sample);
+    if (args.Contains("--scenes-only"))
+    {
+        var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
+        if (args.Contains("--play-build")) await CheckLaunchModes(cli, level);
+        return 0;
+    }
+
     var doc = new EditorSession(sample);
     doc.SelectedId = "ball";
     var ball = doc.Scene.Entities.Single(e => e.Id == "ball");
@@ -19,11 +58,6 @@ try
     doc.SelectedId = "missing";
     Require(doc.Selected is null, "Unknown IDs must clear selection.");
     Console.WriteLine("PASS TV1/TV2: Open Ball Lab and resolve the selection by ID.");
-
-    var camera = Preview.Fit(doc.Scene, 480, 270);
-    var pixel = camera.WorldToScreen(ball.Position, 480, 270);
-    Require(pixel == new Vector2(240, 75), $"Expected (240, 75), got {pixel}.");
-    Console.WriteLine("PASS TV3: Fit the ball to a 480 x 270 panel.");
 
     foreach (var relative in new[]
     {
@@ -41,6 +75,46 @@ try
     Require(log.Contains("Validated Engine2D"), log);
     Console.WriteLine("PASS TV4: Validate a sample in a path with spaces.");
 
+    bool checkPlay = args.Contains("--play-build");
+    var saved = new EditorSession(copy) { SelectedId = "ball" };
+    if (checkPlay)
+    {
+        saved.Move(new Vector2(480, 300));
+        var build = await PlayService.BuildForPlay(cli, saved);
+        Require(!saved.Dirty && new EditorSession(copy).Scene.Entities.Single(e => e.Id == "ball").Position.Y == 300,
+            "Play must save applied changes before building.");
+        string directory = Path.Combine(copy, "bin", "Debug", "net10.0-windows");
+        Require(!Directory.Exists(Path.Combine(copy, "Build")), "Debug Play must not publish a Release.");
+        Require(build.StartInfo.WorkingDirectory == directory &&
+                build.StartInfo.FileName == Path.Combine(directory, "MyGame.exe"),
+            "Play must launch the Debug game.");
+        var published = new EditorSession(directory);
+        Require(published.Scene.Entities.Single(e => e.Id == "ball").Position.Y == 300,
+            "The Debug scene did not include the saved position.");
+        // Use the game's validation entry point without starting a GPU or opening a window.
+        build.StartInfo.ArgumentList.Add("--validate-content");
+        build.StartInfo.CreateNoWindow = true;
+        using var child = Process.Start(build.StartInfo) ?? throw new InvalidOperationException("Launch failed.");
+        await child.WaitForExitAsync();
+        Require(child.ExitCode == 0, "The built game failed its content check.");
+        Console.WriteLine("PASS TV4: Build and run the saved scene at Y = 300 in validation mode.");
+        await PlayService.RunCli(cli, copy, "build");
+        Require(File.Exists(Path.Combine(copy, "Build", "MyGame.exe")), "Release export missing.");
+        Console.WriteLine("PASS T06.2: Only Release export writes Build/MyGame.exe.");
+        string brokenScript = Path.Combine(copy, "Scripts", "Broken.cs");
+        File.WriteAllText(brokenScript, "#error Test invalid script");
+        try
+        {
+            await PlayService.BuildForPlay(cli, saved);
+            throw new InvalidOperationException("Play accepted a stale Debug game after a compiler error.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("CS1029"))
+        {
+            Console.WriteLine("PASS T06.2: A compiler error blocks launch.");
+        }
+        File.Delete(brokenScript);
+    }
+
     // Remove only the copy's texture. The tracked sample stays intact.
     File.Delete(Path.Combine(copy, "Assets", "Textures", "ball.png"));
     try
@@ -52,6 +126,19 @@ try
                                                ex.Message.Contains("Assets/Textures/ball.png"))
     {
         Console.WriteLine("PASS TV4: Report the missing image path and exit code.");
+    }
+    if (checkPlay)
+    {
+        try
+        {
+            await PlayService.BuildForPlay(cli, saved);
+            throw new InvalidOperationException("Play accepted an old build after a missing texture.");
+        }
+        catch (InvalidDataException ex) when (ex.Message.Contains("Assets/Textures/ball.png"))
+        {
+            Require(File.Exists(Path.Combine(copy, "Build", "MyGame.exe")), "Expected the old build to remain.");
+            Console.WriteLine("PASS TV4: Missing source assets block stale Debug games.");
+        }
     }
     return 0;
 }
@@ -65,7 +152,249 @@ finally
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
 }
 
+static void CheckScenePreview(string sample)
+{
+    var doc = new EditorSession(sample);
+    var scene = doc.Scene;
+    var ball = scene.Entities.Single(e => e.Id == "ball");
+    ball.Position = new(480, 150);
+    foreach (var (width, height, center) in new[] { (480, 270, new Vector2(240, 75)),
+                 (600, 270, new Vector2(300, 75)), (480, 400, new Vector2(240, 140)) })
+    {
+        var camera = Preview.Fit(scene, width, height);
+        Require(camera.WorldToScreen(ball.Position, width, height) == center &&
+            camera.Zoom == 0.5f, $"Incorrect scene fit at {width} x {height}.");
+    }
+
+    var white = new TextureHandle(Guid.NewGuid(), 1);
+    var image = new TextureHandle(white.Owner, 2);
+    var textures = new Dictionary<string, TextureHandle>(StringComparer.OrdinalIgnoreCase);
+    int uploads = 0;
+    TextureHandle Upload(TextureData data)
+    {
+        data.Validate();
+        uploads++;
+        return image;
+    }
+    SpriteDraw[] Frame() => SceneSprites.BuildDrawList(doc.Workspace, scene, textures, white, Upload);
+    var first = Frame();
+    Require(first.Length == 4 && first.Take(3).All(sprite => sprite.Texture == white) &&
+        first[3].Texture == image && first[3].Position == ball.Position, "Incorrect Ball Lab sprites.");
+    Require(first.SequenceEqual(Frame()) && uploads == 1 && !doc.Dirty, "Preview changed or reloaded the scene.");
+    var copy = ball.DeepClone();
+    copy.Id = "second";
+    copy.Position += new Vector2(20, 10);
+    copy.RotationRadians = MathF.PI / 2;
+    copy.Size = new(80, 20);
+    scene.Entities.Add(copy);
+    var frame = Frame();
+    Require(frame.Length == 5 && frame[4].Position == copy.Position && frame[4].Rotation == copy.RotationRadians &&
+        uploads == 1, "Layer ties must preserve scene order and share the texture.");
+    var edges = Preview.Outline(copy, white, 0.5f);
+    Require(edges.Length == 4 && edges[0].Size.Y == 4 &&
+        Vector2.Distance(edges[0].Position, copy.Position + new Vector2(10, 0)) < 0.001f,
+        "Incorrect rotated selection outline.");
+    copy.Enabled = false;
+    Require(first.SequenceEqual(Frame()), "Disabled sprite was drawn.");
+    Console.WriteLine("PASS T03: Scene fit, stable sprite order, PNG cache and selection outline (CPU checks).");
+}
+
+static void CheckSpritePicking(string sample)
+{
+    var doc = new EditorSession(sample);
+    var scene = doc.Scene;
+    var ball = scene.Entities.Single(e => e.Id == "ball");
+    ball.Position = new(480, 150);
+    foreach (int width in new[] { 480, 600 })
+    {
+        var camera = Preview.Fit(scene, width, 270);
+        var world = camera.ScreenToWorld(new(width / 2, 75), width, 270);
+        Require(Preview.Pick(scene, world) == ball, $"Missed ball at {width} x 270.");
+    }
+    Require(Preview.Pick(scene, new(480, 270)) is null, "Camera intercepted an empty click.");
+    Require(Preview.Pick(scene, new(508, 150)) == ball && Preview.Pick(scene, new(509, 150)) is null,
+        "Incorrect sprite edge.");
+    Require(ball.Position == new Vector2(480, 150) && !doc.Dirty && !doc.CanUndo, "Picking modified the document.");
+
+    var other = new Entity2D { Position = ball.Position, Size = new(80, 20), Sprite = new() };
+    scene.Entities.Add(other);
+    other.Sprite.Layer = ball.Sprite!.Layer;
+    Require(Preview.Pick(scene, ball.Position) == other, "Later sprite lost a layer tie.");
+    other.Sprite.Layer--;
+    Require(Preview.Pick(scene, ball.Position) == ball, "Lower layer intercepted the click.");
+    other.Sprite.Layer += 2;
+    other.Enabled = false;
+    Require(Preview.Pick(scene, ball.Position) == ball, "Disabled sprite intercepted the click.");
+    other.Enabled = true;
+    other.RotationRadians = MathF.PI / 2;
+    Require(Preview.Pick(scene, ball.Position + new Vector2(0, 35)) == other &&
+        Preview.Pick(scene, ball.Position + new Vector2(35, 0)) is null, "Rotated bounds mismatch.");
+    Console.WriteLine("PASS T07: Picking after resize, empty space, edges, overlapping layers and rotation.");
+}
+
+static void CheckEntityEdits(string sample)
+{
+    var doc = new EditorSession(sample);
+    var camera = doc.Scene.Entities.Single(e => e.Id == doc.Scene.ActiveCameraEntityId);
+    camera.Camera!.FollowEntityId = "ball";
+    foreach (string id in new[] { camera.Id, "ball" })
+    {
+        doc.SelectedId = id;
+        try
+        {
+            doc.Delete();
+            throw new Exception("Deleted a camera or its target.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("camera")) { }
+        Require(doc.Selected?.Id == id && !doc.Dirty, "Rejected deletion changed the document.");
+    }
+    var ball = doc.Selected!;
+    doc.Add(copy: true);
+    var clone = doc.Selected!;
+    Require(clone.Id != ball.Id && clone.Position == ball.Position + new Vector2(24) &&
+        clone.Script is null && ball.Script != null && doc.Dirty, "Invalid duplicate.");
+    float radius = ball.CircleCollider!.Radius;
+    clone.CircleCollider!.Radius++;
+    Require(ball.CircleCollider.Radius == radius, "Duplicate shares its collider.");
+    doc.Add(copy: false);
+    var added = doc.Selected!;
+    var start = doc.Scene.Size / 2;
+    Require(added.Sprite != null && added.Position == start, "New sprite must start at room center.");
+    doc.FinishMove(start);
+    Require(!doc.CanUndo, "Zero movement recorded.");
+    for (int i = 0; i < 50; i++) added.Position += Vector2.One;
+    doc.FinishMove(start);
+    doc.SelectedId = ball.Id;
+    doc.History(forward: false);
+    Require(doc.Selected == added && added.Position == start && !doc.CanUndo && doc.CanRedo, "Undo failed.");
+    doc.History(forward: true);
+    Require(added.Position == start + new Vector2(50) && !doc.CanRedo, "Redo failed.");
+    doc.History(forward: false);
+    doc.Move(start + Vector2.UnitX);
+    Require(!doc.CanRedo, "New movement retained redo.");
+    doc.Delete();
+    Require(!doc.CanUndo && !doc.CanRedo && doc.SelectedId == null && !doc.Scene.Entities.Contains(added)
+        && doc.Scene.Entities.Contains(ball), "Deletion kept stale history or removed the wrong entity.");
+    Console.WriteLine("PASS T08: Add, independent copy, protected delete and movement history.");
+}
+
+static EditorSession CheckScenes(string source, string folder)
+{
+    Directory.CreateDirectory(folder);
+    foreach (string relative in new[] { "project.engine2d.json", "Program.cs", "MyGame.csproj", "GameplayCheck.cs", "packages.lock.json" })
+        File.Copy(Path.Combine(source, relative), Path.Combine(folder, relative));
+    foreach (string part in new[] { "Scenes", "Scripts", "Assets" })
+    {
+        Directory.CreateDirectory(Path.Combine(folder, part));
+        foreach (string file in Directory.GetFiles(Path.Combine(source, part)))
+            File.Copy(file, Path.Combine(folder, part, Path.GetFileName(file)));
+    }
+
+    var menu = new EditorSession(folder);
+    string menuText = File.ReadAllText(menu.CurrentScenePath);
+    string manifest = File.ReadAllText(menu.Workspace.ManifestPath);
+    var level = menu.OpenScene("level2");
+    Require(menu.CurrentSceneId == "menu" && level.Scene.Name == "The Rift", "Unexpected scene.");
+    level.SelectedId = "player";
+    level.Move(new Vector2(215, 450));
+    Require(level.Dirty && level.OpenScene("level1").SelectedId is null, "New scenes need independent selection.");
+    try
+    {
+        level.OpenScene("missing");
+        throw new InvalidOperationException("Unknown scene accepted.");
+    }
+    catch (KeyNotFoundException) { }
+    Require(level.Dirty && level.Selected?.Position.X == 215, "Failed switch discarded edits.");
+    level.Save();
+    var reopened = menu.OpenScene("level2");
+    Require(!level.Dirty && reopened.Scene.Entities.Single(e => e.Id == "player").Position.X == 215,
+        "Saved changes missing from level 2.");
+    Require(File.ReadAllText(menu.CurrentScenePath) == menuText &&
+        File.ReadAllText(menu.Workspace.ManifestPath) == manifest, "Startup scene or manifest changed.");
+    Console.WriteLine("PASS T06.3: Edit and save level 2 independently of the menu.");
+    return level;
+}
+
+static async Task CheckLaunchModes(string cli, EditorSession level)
+{
+    // Replace only the temporary game's entry point. Execute the real process and session
+    // with the same launch options as Run(), stopping before window creation.
+    File.WriteAllText(Path.Combine(level.Workspace.RootDirectory, "Program.cs"), """
+        using Engine2D.Runtime;
+        var workspace = Engine2DWorkspace.Load(AppContext.BaseDirectory);
+        if (args is ["--validate-content"]) return Engine2DGame.ValidateContent(workspace).IsValid ? 0 : 1;
+        using var session = Engine2DGame.CreateSession(workspace, Engine2DGame.LaunchSceneId());
+        var scene = session.RuntimeScene;
+        var camera = scene.Entities.Single(e => e.Id == scene.ActiveCameraEntityId);
+        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}");
+        return 0;
+        """);
+    level.SelectedId = "camera";
+    level.Move(new Vector2(420, 270));
+    foreach (bool current in new[] { true, false })
+    {
+        var build = await PlayService.BuildForPlay(cli, level, current);
+        var start = build.StartInfo;
+        start.CreateNoWindow = true;
+        using var child = Process.Start(start) ?? throw new InvalidOperationException("Launch failed.");
+        await child.WaitForExitAsync();
+        string result = File.ReadAllText(Path.Combine(start.WorkingDirectory, "scene.txt"));
+        Require(child.ExitCode == 0 && result == (current ? "The Rift/420" : "Flight Deck/480"),
+            $"Incorrect play target or camera: {result}");
+        Require(level.CurrentSceneId == "level2" && !level.Dirty, "Play changed the editor document.");
+        Console.WriteLine($"PASS T06.4: {(current ? "Play Scene" : "Play Project")} launched {result}.");
+    }
+}
+
 static void Require(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+static async Task CheckPlayback()
+{
+    var start = new ProcessStartInfo("dotnet") { UseShellExecute = false };
+    start.ArgumentList.Add(typeof(Tick).Assembly.Location);
+    start.ArgumentList.Add("--playback-child");
+    PlayService.ConfigurePlayback(start, IntPtr.Zero);
+    using var child = Process.Start(start) ?? throw new InvalidOperationException("Cannot start the IPC check.");
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+    async Task<string> Read(string prefix)
+    {
+        while (await child.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+            if (line.StartsWith(prefix, StringComparison.Ordinal)) return line[prefix.Length..];
+        throw new InvalidOperationException(await child.StandardError.ReadToEndAsync(timeout.Token));
+    }
+    try
+    {
+        await Read("ENGINE2D running");
+        await Read("tick ");
+        child.StandardInput.WriteLine("pause");
+        await Read("ENGINE2D paused");
+        int before = int.Parse(await Read("tick "));
+        Require(int.Parse(await Read("tick ")) == before, "Pause advanced the simulation.");
+        child.StandardInput.WriteLine("step");
+        await Read("ENGINE2D stepped");
+        Require(int.Parse(await Read("tick ")) == before + 1, "Step must advance exactly one tick.");
+        child.StandardInput.WriteLine("resume");
+        await Read("ENGINE2D running");
+        Require(int.Parse(await Read("tick ")) > before + 1, "Resume did not advance the simulation.");
+        child.StandardInput.WriteLine("stop");
+        await child.WaitForExitAsync(timeout.Token);
+        Require(child.ExitCode == 0, "The player did not exit normally.");
+        Console.WriteLine($"PASS T06.7: PID {child.Id} paused at {before}, stepped once, resumed and stopped.");
+    }
+    finally
+    {
+        if (!child.HasExited)
+        {
+            child.Kill();
+            await child.WaitForExitAsync();
+        }
+    }
+}
+
+internal sealed class Tick : IGameScript
+{
+    public void OnUpdate(GameContext context, float deltaTime) => context.Entity.Position += Vector2.UnitX;
 }

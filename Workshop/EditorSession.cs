@@ -4,32 +4,33 @@ using System.Numerics;
 
 namespace Workshop;
 
-// TV1 owns the shared scene. Add edit tracking and save here.
 public sealed class EditorSession
 {
     public Engine2DWorkspace Workspace { get; }
+    public string CurrentSceneId { get; }
+    public string CurrentScenePath => Workspace.GetScenePath(CurrentSceneId);
     public Scene2D Scene { get; }
     public string? SelectedId { get; set; }
     public bool Dirty { get; private set; }
-    public bool CanUndo
-    {
-        get { return undo.Count > 0; }
-    }
-    public bool CanRedo
-    {
-        get { return redo.Count > 0; }
-    }
+    public bool CanUndo => undo.Count > 0;
+    public bool CanRedo => redo.Count > 0;
     private record Change(string Id, Vector2 From, Vector2 To);
     private readonly Stack<Change> undo = new();
     private readonly Stack<Change> redo = new();
 
     public Entity2D? Selected => Scene.Entities.FirstOrDefault(entity => entity.Id == SelectedId);
 
-    public EditorSession(string folder)
+    public EditorSession(string folder) : this(Engine2DWorkspace.Load(folder), null) { }
+
+    private EditorSession(Engine2DWorkspace workspace, string? sceneId)
     {
-        Workspace = Engine2DWorkspace.Load(folder);
-        Scene = Scene2D.Load(Workspace.StartupScenePath);
+        Workspace = workspace;
+        CurrentSceneId = sceneId ?? workspace.Settings.StartupScene;
+        Scene = Scene2D.Load(CurrentScenePath);
     }
+
+    // Keep selection, undo and unsaved edits on the old document until the form accepts the switch.
+    public EditorSession OpenScene(string sceneId) => new(Workspace, sceneId);
 
     public void FinishMove(Vector2 start)
     {
@@ -69,27 +70,25 @@ public sealed class EditorSession
 
     public void Save()
     {
-        Scene.Save(Workspace.StartupScenePath);
+        Scene.Save(CurrentScenePath);
         Dirty = false;
     }
 
     public void Add(bool copy)
     {
-        if (copy && Selected == null) return;
-        Entity2D item = copy ?
-            Scene.DeepClone().Entities.Single(e => e.Id == SelectedId) : new Entity2D
-            {
-                Sprite = new(),
-                Position = Scene.Size / 2
-            };
-
-        item.Id = Guid.NewGuid().ToString("N");
-
+        Entity2D item;
         if (copy)
         {
+            if (Selected is not { } source) return;
+            item = source.DeepClone();
+            item.Id = Guid.NewGuid().ToString("N");
             item.Name += " Copy";
             item.Position += new Vector2(24, 24);
             item.Script = null;
+        }
+        else
+        {
+            item = new Entity2D { Sprite = new(), Position = Scene.Size / 2 };
         }
 
         Scene.Entities.Add(item);
@@ -99,18 +98,12 @@ public sealed class EditorSession
 
     public void Delete()
     {
-        if (Selected == null) return;
-
-        Entity2D e = Selected;
-
+        if (Selected is not { } e) return;
         if (Scene.ActiveCameraEntityId == e.Id)
-            throw new InvalidOperationException("Camera needs this item");
-
-        foreach (Entity2D item in Scene.Entities)
-        {
-            if (item.Camera?.FollowEntityId == e.Id)
-                throw new InvalidOperationException("Camera needs this item");
-        }
+            throw new InvalidOperationException($"Cannot delete the active camera '{e.Name}'.");
+        var follower = Scene.Entities.FirstOrDefault(item => item.Camera?.FollowEntityId == e.Id);
+        if (follower != null)
+            throw new InvalidOperationException($"Cannot delete '{e.Name}' while camera '{follower.Name}' follows it.");
 
         Scene.Entities.Remove(e);
         SelectedId = null;
@@ -121,39 +114,14 @@ public sealed class EditorSession
 
     public void History(bool forward)
     {
-        Stack<Change> source;
-
-        if (forward)
-            source = redo;
-        else
-            source = undo;
-
-        if (source.Count == 0) return;
-
-        Change edit = source.Pop();
-
-        foreach (Entity2D item in Scene.Entities)
-        {
-            if (item.Id == edit.Id)
-            {
-                if (forward)
-                    item.Position = edit.To;
-                else
-                    item.Position = edit.From;
-
-                SelectedId = item.Id;
-
-                if (forward)
-                    undo.Push(edit);
-                else
-                    redo.Push(edit);
-
-                Dirty = true;
-                break;
-
-            }
-        }
-
+        var source = forward ? redo : undo;
+        if (!source.TryPop(out var edit)) return;
+        var item = Scene.Entities.FirstOrDefault(entity => entity.Id == edit.Id);
+        if (item is null) return;
+        item.Position = forward ? edit.To : edit.From;
+        SelectedId = item.Id;
+        (forward ? undo : redo).Push(edit);
+        Dirty = true;
     }
 
     public void ImportPng(string file)
