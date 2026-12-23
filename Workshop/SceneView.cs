@@ -1,5 +1,6 @@
 using System.Numerics;
 using Engine2D.Graphics;
+using Engine2D.Runtime;
 
 namespace Workshop;
 
@@ -9,7 +10,7 @@ internal readonly record struct SceneView(Vector2 Center, float Zoom)
     public static SceneView Fit(Vector2 size) => new(size / 2, 1);
 
     public Camera2D Project(Vector2 reference, Vector2 pixels) =>
-        new(Center, Zoom * MathF.Min(pixels.X / reference.X, pixels.Y / reference.Y));
+        CameraProjection.Fit(new(Center, Zoom), reference, pixels);
 
     public SceneView Pan(Vector2 delta, float scale) => this with { Center = Center - delta / scale };
 

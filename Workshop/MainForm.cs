@@ -42,6 +42,8 @@ public partial class MainForm : Form
     private void MainForm_FormClosed(object? sender, FormClosedEventArgs e) => DisposePreview();
     private void pnlScene_HandleCreated(object? sender, EventArgs e) => RefreshPreview();
     private void pnlScene_HandleDestroyed(object? sender, EventArgs e) => DisposePreview();
+    private void pnlCameraPreview_HandleDestroyed(object? sender, EventArgs e) => DisposeCameraPreview();
+    private void pnlCameraPreview_Resize(object? sender, EventArgs e) => RefreshPreview();
     private void pnlScene_Resize(object? sender, EventArgs e) => UpdateViewport();
     private void pnlScene_MouseWheel(object? sender, MouseEventArgs e) => ZoomAtPointer(e);
     private void pnlScene_VisibleChanged(object? sender, EventArgs e) => UpdateViewport();
@@ -150,8 +152,11 @@ public partial class MainForm : Form
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
-        ShowValue(numX, item?.Position.X);
-        ShowValue(numY, item?.Position.Y);
+        ShowCenter();
+        bool camera = item?.Camera is not null;
+        lblCameraZoom.Visible = numCameraZoom.Visible = camera;
+        btnImport.Visible = !camera;
+        if (camera) ShowValue(numCameraZoom, item!.Camera!.Zoom);
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
         ShowValue(numRadius, item?.CircleCollider?.Radius);
@@ -166,7 +171,7 @@ public partial class MainForm : Form
             return;
         }
         box.Value = (decimal)Math.Clamp(value.Value, (float)box.Minimum, (float)box.Maximum);
-        box.Text = box.Value.ToString("F2");
+        box.Text = box.Value.ToString($"F{box.DecimalPlaces}");
     }
 
     private void Apply(EditorSession session)
@@ -176,7 +181,8 @@ public partial class MainForm : Form
         var position = new Vector2((float)numX.Value, (float)numY.Value);
         var size = new Vector2((float)numW.Value, (float)numH.Value);
         float radius = session.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
-        session.Edit(txtName.Text, position, size, radius);
+        session.Edit(txtName.Text, position, size, radius,
+            session.Selected.Camera is null ? null : (float)numCameraZoom.Value);
     }
 
     private void TryEdit(Action action)

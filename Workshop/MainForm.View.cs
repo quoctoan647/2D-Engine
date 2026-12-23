@@ -25,7 +25,8 @@ public partial class MainForm
             if (doc.Selected is not { } item) return;
             float c = MathF.Abs(MathF.Cos(item.RotationRadians)), s = MathF.Abs(MathF.Sin(item.RotationRadians));
             var bounds = c * item.Size + s * new Vector2(item.Size.Y, item.Size.X);
-            freeView = SceneView.Frame(item.Position, bounds, doc.Scene.Size, Pixels);
+            if (item.Camera is not null) bounds = doc.GameSize / item.Camera.Zoom;
+            freeView = SceneView.Frame(doc.Center(item), bounds, doc.Scene.Size, Pixels);
         }
         else freeView = SceneView.Fit(doc.Scene.Size);
         UpdateZoomButtons();
@@ -99,7 +100,9 @@ public partial class MainForm
             var sprites = SceneSprites.BuildDrawList(doc.Workspace, doc.Scene, textures, view);
             if (doc.Selected is { Enabled: true, Sprite: not null } item)
                 sprites = [.. sprites, .. Preview.Outline(item, view.WhiteTexture, camera.Zoom)];
-            view.Render(camera, sprites);
+            var overlays = CameraGuides.Draw(doc, view.WhiteTexture, camera.Zoom);
+            view.Render(camera, [.. sprites, .. overlays]);
+            RenderCameraPreview();
         }
         catch (Exception ex)
         {
@@ -147,7 +150,7 @@ public partial class MainForm
             return;
         }
 
-        var item = Preview.Pick(doc.Scene, world);
+        var item = CameraGuides.Pick(doc, world, camera.Zoom) ?? Preview.Pick(doc.Scene, world);
         if (item is null) listEntities.ClearSelected();
         else
         {
@@ -167,10 +170,16 @@ public partial class MainForm
             RefreshPosition();
     }
 
+    private void ShowCenter()
+    {
+        Vector2? center = doc?.Selected is { } item ? doc.Center(item) : null;
+        ShowValue(numX, center?.X);
+        ShowValue(numY, center?.Y);
+    }
+
     private void RefreshPosition()
     {
-        ShowValue(numX, doc?.Selected?.Position.X);
-        ShowValue(numY, doc?.Selected?.Position.Y);
+        ShowCenter();
         RefreshPreview();
     }
 
@@ -195,6 +204,7 @@ public partial class MainForm
 
     private void DisposePreview()
     {
+        DisposeCameraPreview();
         if (view is null) return;
         var previous = view;
         view = null;

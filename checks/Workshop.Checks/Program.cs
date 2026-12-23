@@ -46,6 +46,7 @@ try
     CheckSpritePicking(sample);
     CheckSceneDrag(sample);
     CheckNavigation();
+    CheckCameraEditing(sample);
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -232,6 +233,37 @@ static void CheckSpritePicking(string sample)
     Require(Preview.Pick(scene, ball.Position + new Vector2(0, 35)) == other &&
         Preview.Pick(scene, ball.Position + new Vector2(35, 0)) is null, "Rotated bounds mismatch.");
     Console.WriteLine("PASS T07: Picking after resize, empty space, edges, overlapping layers and rotation.");
+}
+
+static void CheckCameraEditing(string sample)
+{
+    var doc = new EditorSession(sample);
+    var camera = doc.Scene.Entities.Single(e => e.Id == doc.Scene.ActiveCameraEntityId);
+    doc.SelectedId = camera.Id;
+    var start = camera.Position;
+    Vector2 press = start - new Vector2(0, 11);
+    Require(CameraGuides.Pick(doc, press, 2) == camera && CameraGuides.Pick(doc, start, 2) == null,
+        "Camera handle should leave the focus point clear.");
+    var drag = new SceneDrag(doc, camera, press);
+    drag.Move(press + Vector2.One);
+    drag.End(false);
+    Require(camera.Position == start && !doc.CanUndo, "Camera cancel changed history.");
+    doc.Edit(camera.Name, start + Vector2.One, camera.Size, 1, 2);
+    doc.History(false);
+    Require(camera.Position == start && camera.Camera!.Zoom == 1, "Camera Undo lost lens or position.");
+    doc.History(true);
+    Require(camera.Position == start + Vector2.One && camera.Camera!.Zoom == 2, "Camera Redo failed.");
+    var ball = doc.Scene.Entities.Single(e => e.Id == "ball");
+    camera.Camera!.FollowEntityId = ball.Id;
+    var move = new SceneDrag(doc, camera, ball.Position);
+    move.Move(ball.Position + new Vector2(40, 20));
+    move.End(true);
+    Require(camera.Camera.FollowOffset == new Vector2(40, 20), "Follow lost authored offset.");
+    doc.History(false);
+    Require(doc.Center(camera) == ball.Position, "Camera undo changed the follow target.");
+    var lens = CameraProjection.Fit(new(start, 2), doc.GameSize, new(800, 600));
+    Require(Math.Abs(lens.Zoom - 2 * 800f / 960) < .001f, "Camera preview distorted the game.");
+    Console.WriteLine("PASS T08.2: Camera picking, lens history, follow offset and projection.");
 }
 
 static void CheckNavigation()

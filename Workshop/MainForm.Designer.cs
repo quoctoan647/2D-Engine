@@ -56,6 +56,10 @@ partial class MainForm
         numH = new NumericUpDown();
         lblRadius = new Label();
         numRadius = new NumericUpDown();
+        lblCameraZoom = new Label();
+        numCameraZoom = new NumericUpDown();
+        lblCameraPreview = new Label();
+        pnlCameraPreview = new Panel();
         btnApply = new Button();
         btnImport = new Button();
         lblOutput = new Label();
@@ -65,6 +69,7 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numH).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numCameraZoom).BeginInit();
         tabsViewport.SuspendLayout();
         tabScene.SuspendLayout();
         tabGame.SuspendLayout();
@@ -411,8 +416,45 @@ partial class MainForm
         numRadius.Enabled = false;
         Controls.Add(numRadius);
 
+        lblCameraZoom.Name = "lblCameraZoom";
+        lblCameraZoom.Location = new Point(850, 306);
+        lblCameraZoom.Size = new Size(84, 23);
+        lblCameraZoom.Text = "Lens zoom";
+        lblCameraZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        lblCameraZoom.Visible = false;
+        Controls.Add(lblCameraZoom);
+
+        numCameraZoom.Name = "numCameraZoom";
+        numCameraZoom.Location = new Point(934, 303);
+        numCameraZoom.Size = new Size(154, 27);
+        numCameraZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        numCameraZoom.DecimalPlaces = 3;
+        numCameraZoom.Maximum = 1000M;
+        numCameraZoom.Minimum = 0.001M;
+        numCameraZoom.Increment = 0.1M;
+        numCameraZoom.Visible = false;
+        Controls.Add(numCameraZoom);
+
+        lblCameraPreview.Name = "lblCameraPreview";
+        lblCameraPreview.Location = new Point(850, 372);
+        lblCameraPreview.Size = new Size(238, 21);
+        lblCameraPreview.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        lblCameraPreview.Text = "Camera Preview";
+        lblCameraPreview.Visible = false;
+        Controls.Add(lblCameraPreview);
+
+        pnlCameraPreview.Name = "pnlCameraPreview";
+        pnlCameraPreview.Location = new Point(850, 396);
+        pnlCameraPreview.Size = new Size(238, 144);
+        pnlCameraPreview.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
+        pnlCameraPreview.BackColor = Color.Black;
+        pnlCameraPreview.Visible = false;
+        pnlCameraPreview.Resize += pnlCameraPreview_Resize;
+        pnlCameraPreview.HandleDestroyed += pnlCameraPreview_HandleDestroyed;
+        Controls.Add(pnlCameraPreview);
+
         btnApply.Name = "btnApply";
-        btnApply.Location = new Point(850, 316);
+        btnApply.Location = new Point(850, 333);
         btnApply.Size = new Size(238, 32);
         btnApply.Text = "Apply";
         btnApply.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -421,7 +463,7 @@ partial class MainForm
         Controls.Add(btnApply);
 
         btnImport.Name = "btnImport";
-        btnImport.Location = new Point(850, 357);
+        btnImport.Location = new Point(850, 374);
         btnImport.Size = new Size(238, 32);
         btnImport.Text = "Import PNG...";
         btnImport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -461,6 +503,7 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numW).EndInit();
         ((System.ComponentModel.ISupportInitialize)numH).EndInit();
         ((System.ComponentModel.ISupportInitialize)numRadius).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numCameraZoom).EndInit();
         tabGame.ResumeLayout(false);
         tabScene.ResumeLayout(false);
         tabsViewport.ResumeLayout(false);
@@ -511,6 +554,10 @@ partial class MainForm
     private NumericUpDown numH;
     private Label lblRadius;
     private NumericUpDown numRadius;
+    private NumericUpDown numCameraZoom;
+    private Label lblCameraZoom;
+    private Label lblCameraPreview;
+    private Panel pnlCameraPreview;
     private Button btnApply;
     private Button btnImport;
     private Label lblOutput;
