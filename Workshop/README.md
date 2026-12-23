@@ -9,6 +9,24 @@
 5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
 6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
 
+## Scene hierarchy (T20)
+
+Open a fresh Ball Lab. The scene node is the top of the tree. Old scenes start with every entity directly under it.
+
+| Action | Result |
+| --- | --- |
+| Click the ball in Scene or select **Bouncing Ball** in Hierarchy | The selection and Inspector follow each other. Expand or collapse with the arrow keys. |
+| Drag **Bouncing Ball** onto **Floor**, or choose **Floor** under **Parent** | The ball becomes a child. World X/Y remain 480 and 150. |
+| Switch **World** to **Local** above Name | The ball is 0 pixels across and 350 pixels above Floor. Local X/Y read 0 and -350. |
+| Select **Floor**, change X to 500 and click **Apply** | Both move 20 pixels right. The ball's world X becomes 500. |
+| Edit **Deg** or **Scale** on the parent | Children rotate clockwise or scale around its center. Width, height and collider radius stay in local units. |
+| Drag the ball onto **Main** or choose **(Scene root)** | The ball keeps its world position, angle and size. |
+| Use **Undo**, **Redo**, **Save**, then reopen | Check the branch and its coordinates. Move children out before deleting a parent. Copy duplicates one entity beside its source. |
+
+Scene files keep the original entity order for rendering. The optional `parentId` references an entity in the same scene. Position and angle in JSON are local to that parent. Uniform `localScale` defaults to 1. Cycles and chains longer than 128 parent links are rejected.
+
+Scripts read and write world `Position` and `RotationRadians`. Use `LocalPosition`, `LocalRotationRadians` and `LocalScale` for relative edits. A dynamic rigidbody starts at its composed world pose. Box2D then controls its motion. Attach a sprite without a rigidbody to make it follow a simulated body rigidly. A camera's Follow target controls its center and Zoom controls its lens.
+
 ## First independent change
 
 These exercises can run separately. The initial shell already wires Open, selection and Validate.

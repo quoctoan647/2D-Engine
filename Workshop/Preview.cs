@@ -23,7 +23,7 @@ internal static class Preview
         {
             // Undo the sprite rotation before comparing with its local rectangle.
             var local = Vector2.Transform(world - item.Position, Matrix3x2.CreateRotation(-item.RotationRadians));
-            return MathF.Abs(local.X) <= item.Size.X / 2 && MathF.Abs(local.Y) <= item.Size.Y / 2;
+            return MathF.Abs(local.X) <= item.WorldSize.X / 2 && MathF.Abs(local.Y) <= item.WorldSize.Y / 2;
         });
 
     public static SpriteDraw[] Outline(Entity2D item, TextureHandle white, float scale)
@@ -33,10 +33,10 @@ internal static class Preview
         SpriteDraw Edge(Vector2 offset, Vector2 size) =>
             new(white, item.Position + Vector2.Transform(offset, rotation), size, item.RotationRadians,
                 new(1, 0.84f, 0, 1), new(0, 0, 1, 1));
-        var horizontal = new Vector2(item.Size.X + stroke, stroke);
-        var vertical = new Vector2(stroke, item.Size.Y + stroke);
-        var x = new Vector2(item.Size.X / 2, 0);
-        var y = new Vector2(0, item.Size.Y / 2);
+        var horizontal = new Vector2(item.WorldSize.X + stroke, stroke);
+        var vertical = new Vector2(stroke, item.WorldSize.Y + stroke);
+        var x = new Vector2(item.WorldSize.X / 2, 0);
+        var y = new Vector2(0, item.WorldSize.Y / 2);
         return [Edge(-y, horizontal), Edge(y, horizontal), Edge(-x, vertical), Edge(x, vertical)];
     }
 }

@@ -42,6 +42,7 @@ try
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
     CheckEntityEdits(sample);
+    CheckHierarchy(sample);
     CheckScenePreview(sample);
     CheckSpritePicking(sample);
     CheckSceneDrag(sample);
@@ -366,6 +367,37 @@ static void CheckSceneDrag(string sample)
     }
 }
 
+static void CheckHierarchy(string sample)
+{
+    var doc = new EditorSession(sample);
+    doc.Add(false);
+    var rig = doc.Selected!;
+    var start = rig.Position;
+    doc.SelectedId = "ball";
+    var ball = doc.Selected!;
+    ball.Position = start + new Vector2(20, 0);
+    doc.Reparent(rig);
+    Require(ball.LocalPosition == new Vector2(20, 0), "Reparent lost world position.");
+    doc.SelectedId = rig.Id;
+    try { doc.Delete(); throw new Exception("Deleted a parent."); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("children")) { }
+    doc.Edit("Rig", start, rig.Size, 1, angle: MathF.PI / 2, scale: 2);
+    Require(Vector2.Distance(ball.Position, start + new Vector2(0, 40)) < .001f &&
+        Preview.Pick(doc.Scene, ball.Position) == ball, "Transformed child cannot be picked.");
+    doc.History(false);
+    doc.History(false);
+    Require(ball.Parent == null && doc.Selected == ball && ball.Position == start + new Vector2(20, 0), "Hierarchy undo.");
+    doc.History(true);
+    doc.History(true);
+    Require(ball.Parent == rig && rig.LocalScale == 2, "Hierarchy redo.");
+    doc.SelectedId = ball.Id;
+    doc.Edit(ball.Name, new(30, 0), ball.Size, ball.CircleCollider!.Radius, local: true);
+    Require(Vector2.Distance(ball.Position, start + new Vector2(0, 60)) < .001f, "Local Apply failed.");
+    doc.Add(true);
+    Require(doc.Selected!.Parent == rig && doc.Selected.Id != ball.Id, "Copy lost parent.");
+    Console.WriteLine("PASS T20: Reparent, protected delete, picking, history, local Apply and copy.");
+}
+
 static void CheckEntityEdits(string sample)
 {
     var doc = new EditorSession(sample);
@@ -467,11 +499,12 @@ static async Task CheckLaunchModes(string cli, EditorSession level)
         using var session = Engine2DGame.CreateSession(workspace, Engine2DGame.LaunchSceneId());
         var scene = session.RuntimeScene;
         var camera = scene.Entities.Single(e => e.Id == scene.ActiveCameraEntityId);
-        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}");
+        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}/{camera.Parent?.Id}");
         return 0;
         """);
     level.SelectedId = "camera";
     level.Move(new Vector2(420, 270));
+    level.Reparent(level.Scene.Entities.Single(e => e.Id == "player"));
     foreach (bool current in new[] { true, false })
     {
         var build = await PlayService.BuildForPlay(cli, level, current);
@@ -480,7 +513,7 @@ static async Task CheckLaunchModes(string cli, EditorSession level)
         using var child = Process.Start(start) ?? throw new InvalidOperationException("Launch failed.");
         await child.WaitForExitAsync();
         string result = File.ReadAllText(Path.Combine(start.WorkingDirectory, "scene.txt"));
-        Require(child.ExitCode == 0 && result == (current ? "The Rift/420" : "Flight Deck/480"),
+        Require(child.ExitCode == 0 && result == (current ? "The Rift/420/player" : "Flight Deck/480/"),
             $"Incorrect play target or camera: {result}");
         Require(level.CurrentSceneId == "level2" && !level.Dirty, "Play changed the editor document.");
         Console.WriteLine($"PASS T06.4: {(current ? "Play Scene" : "Play Project")} launched {result}.");

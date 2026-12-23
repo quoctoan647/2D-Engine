@@ -15,14 +15,23 @@ public sealed class EditorSession
     public bool CanUndo => undo.Count > 0;
     public bool CanRedo => redo.Count > 0;
     private record Change(string Id, Pose From, Pose To);
-    internal readonly record struct Pose(Vector2 Position, float Zoom, Vector2 Offset)
+    internal readonly record struct Pose(Entity2D? Parent, Vector2 Position, float Angle, float Scale,
+        string Name, Vector2 Size, Vector2? BoxSize, float Radius, float Zoom, Vector2 Offset)
     {
         public static Pose Read(Entity2D item) =>
-            new(item.Position, item.Camera?.Zoom ?? 1, item.Camera?.FollowOffset ?? default);
+            new(item.Parent, item.LocalPosition, item.LocalRotationRadians, item.LocalScale,
+                item.Name, item.Size, item.BoxCollider?.Size, item.CircleCollider?.Radius ?? 0,
+                item.Camera?.Zoom ?? 1, item.Camera?.FollowOffset ?? default);
 
         public void Restore(Entity2D item)
         {
-            item.Position = Position;
+            item.LocalPosition = Position;
+            item.LocalRotationRadians = Angle;
+            item.LocalScale = Scale;
+            item.Name = Name;
+            item.Size = Size;
+            if (item.BoxCollider is { } box) box.Size = BoxSize;
+            if (item.CircleCollider is { } circle) circle.Radius = Radius;
             if (item.Camera is not { } camera) return;
             camera.Zoom = Zoom;
             camera.FollowOffset = Offset;
@@ -61,7 +70,16 @@ public sealed class EditorSession
 
     public void FinishMove(Vector2 start)
     {
-        if (Selected is { } e) FinishEdit(e, Pose.Read(e) with { Position = start });
+        if (Selected is { } e)
+            FinishEdit(e, Pose.Read(e) with { Position = e.Parent?.InverseTransformPoint(start) ?? start });
+    }
+
+    public void Reparent(Entity2D? parent)
+    {
+        if (Selected is not { } item) return;
+        var start = Pose.Read(item);
+        Scene.Reparent(item, parent);
+        FinishEdit(item, start);
     }
 
     internal void FinishEdit(Entity2D e, Pose start)
@@ -93,7 +111,8 @@ public sealed class EditorSession
         FinishEdit(item, start);
     }
 
-    public void Edit(string name, Vector2 pos, Vector2 size, float radius, float? zoom = null)
+    public void Edit(string name, Vector2 pos, Vector2 size, float radius, float? zoom = null,
+        float? angle = null, float? scale = null, bool local = false)
     {
         if (Selected is not { } e) return;
 
@@ -102,20 +121,31 @@ public sealed class EditorSession
 
         if (zoom.HasValue && (!float.IsFinite(zoom.Value) || zoom.Value <= 0))
             throw new ArgumentException("Camera zoom must be positive.");
+        if (scale is float s && (!float.IsFinite(s) || s <= 0))
+            throw new ArgumentException("Scale must be positive.");
         var start = Pose.Read(e);
         e.Name = name.Trim();
+        if (e.Size != size && e.BoxCollider is { } box) box.Size = size;
         e.Size = size;
 
         if (e.CircleCollider != null)
             e.CircleCollider.Radius = radius;
 
-        if (e.BoxCollider != null)
-            e.BoxCollider.Size = size;
-
+        if (local && e.Parent is { } parent) pos = parent.TransformPoint(pos);
         if (Center(e) != pos) SetCenter(e, pos);
+        if (angle.HasValue)
+        {
+            if (local) e.LocalRotationRadians = angle.Value;
+            else e.RotationRadians = angle.Value;
+        }
+        if (scale.HasValue) e.LocalScale = local ? scale.Value : scale.Value / (e.Parent?.WorldScale ?? 1);
         if (e.Camera is not null && zoom.HasValue) e.Camera.Zoom = zoom.Value;
+        if (Scene.Validate().FirstOrDefault() is { } error)
+        {
+            start.Restore(e);
+            throw new ArgumentException(error);
+        }
         FinishEdit(e, start);
-        Dirty = true;
     }
 
     public void Save()
@@ -142,6 +172,7 @@ public sealed class EditorSession
         }
 
         Scene.Entities.Add(item);
+        redo.Clear();
         SelectedId = item.Id;
         Dirty = true;
     }
@@ -151,6 +182,8 @@ public sealed class EditorSession
         if (Selected is not { } e) return;
         if (Scene.ActiveCameraEntityId == e.Id)
             throw new InvalidOperationException($"Cannot delete the active camera '{e.Name}'.");
+        if (Scene.Entities.Any(item => item.Parent == e))
+            throw new InvalidOperationException($"Move the children of '{e.Name}' before deleting it.");
         var follower = Scene.Entities.FirstOrDefault(item => item.Camera?.FollowEntityId == e.Id);
         if (follower != null)
             throw new InvalidOperationException($"Cannot delete '{e.Name}' while camera '{follower.Name}' follows it.");
@@ -165,10 +198,13 @@ public sealed class EditorSession
     public void History(bool forward)
     {
         var source = forward ? redo : undo;
-        if (!source.TryPop(out var edit)) return;
+        if (!source.TryPeek(out var edit)) return;
         var item = Scene.Entities.FirstOrDefault(entity => entity.Id == edit.Id);
         if (item is null) return;
-        (forward ? edit.To : edit.From).Restore(item);
+        var pose = forward ? edit.To : edit.From;
+        Scene.Reparent(item, pose.Parent);
+        pose.Restore(item);
+        source.Pop();
         SelectedId = item.Id;
         (forward ? undo : redo).Push(edit);
         Dirty = true;

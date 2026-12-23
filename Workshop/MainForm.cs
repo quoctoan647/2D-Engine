@@ -10,6 +10,8 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        cmbSpace.SelectedIndex = 0;
+        treeEntities.ImageList = HierarchyIcons();
     }
 
     private async void btnValidate_Click(object? sender, EventArgs e)
@@ -50,7 +52,32 @@ public partial class MainForm : Form
     private void pnlScene_Resize(object? sender, EventArgs e) => UpdateViewport();
     private void pnlScene_MouseWheel(object? sender, MouseEventArgs e) => ZoomAtPointer(e);
     private void pnlScene_VisibleChanged(object? sender, EventArgs e) => UpdateViewport();
-    private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
+    private void treeEntities_AfterSelect(object? sender, TreeViewEventArgs e)
+    {
+        if (!bindingTree) SelectItem();
+    }
+
+    private void treeEntities_ItemDrag(object? sender, ItemDragEventArgs e)
+    {
+        if (busy || e.Button != MouseButtons.Left || e.Item is not TreeNode { Tag: Entity2D } node) return;
+        treeEntities.SelectedNode = node;
+        treeEntities.DoDragDrop(node, DragDropEffects.Move);
+    }
+
+    private void treeEntities_DragOver(object? sender, DragEventArgs e) =>
+        e.Effect = DropTarget(e) != null ? DragDropEffects.Move : DragDropEffects.None;
+
+    private void treeEntities_DragDrop(object? sender, DragEventArgs e)
+    {
+        if (DropTarget(e) is { } target) SetParent(target.Tag as Entity2D);
+    }
+
+    private void cmbParent_SelectionChangeCommitted(object? sender, EventArgs e)
+    {
+        if (cmbParent.SelectedItem is ParentChoice choice) SetParent(choice.Item);
+    }
+
+    private void cmbSpace_SelectionChangeCommitted(object? sender, EventArgs e) => ShowTransform();
 
     private void btnSave_Click(object? sender, EventArgs e)
     {
@@ -99,7 +126,7 @@ public partial class MainForm : Form
         freeView = SceneView.Fit(next.Scene.Size);
         previewFailed = false;
         output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
-        BindList();
+        BindTree(opening: true);
     }
 
     private void SelectCurrentScene()
@@ -141,8 +168,9 @@ public partial class MainForm : Form
         if (doc is null) return;
 
         CancelDrag();
-        doc.SelectedId = (listEntities.SelectedItem as Entity2D)?.Id;
+        doc.SelectedId = (treeEntities.SelectedNode?.Tag as Entity2D)?.Id;
         var item = doc.Selected;
+        ShowParents(item);
 
         txtName.ReadOnly = item == null;
         numX.Enabled = item != null;
@@ -157,7 +185,7 @@ public partial class MainForm : Form
         numRadius.Enabled = item?.CircleCollider != null;
 
         txtName.Text = item?.Name ?? "";
-        ShowCenter();
+        ShowTransform();
         bool camera = item?.Camera is not null;
         lblCameraZoom.Visible = numCameraZoom.Visible = camera;
         btnImport.Visible = !camera;
@@ -187,8 +215,13 @@ public partial class MainForm : Form
         var position = new Vector2((float)numX.Value, (float)numY.Value);
         var size = new Vector2((float)numW.Value, (float)numH.Value);
         float radius = session.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
+        var e = session.Selected;
+        var angle = LocalSpace ? e.LocalRotationRadians : e.RotationRadians;
+        var scale = LocalSpace ? e.LocalScale : e.WorldScale;
         session.Edit(txtName.Text, position, size, radius,
-            session.Selected.Camera is null ? null : (float)numCameraZoom.Value);
+            e.Camera is null ? null : (float)numCameraZoom.Value,
+            (float)numAngle.Value == float.RadiansToDegrees(angle) ? null : float.DegreesToRadians((float)numAngle.Value),
+            (float)numScale.Value == scale ? null : (float)numScale.Value, LocalSpace);
     }
 
     private void TryEdit(Action action)
@@ -203,39 +236,13 @@ public partial class MainForm : Form
         }
     }
 
-    private void BindList(bool selectFirst = true)
-    {
-        if (doc is null) return;
-
-        RefreshCameraChoices();
-        tabsViewport.SelectedTab = tabScene;
-        ShowPlayTargets();
-        string? selectedId = doc.SelectedId;
-        // A data-bound ListBox restores the first row when the scene requests no selection.
-        listEntities.BeginUpdate();
-        try
-        {
-            listEntities.Items.Clear();
-            listEntities.DisplayMember = nameof(Entity2D.Name);
-            listEntities.Items.AddRange(doc.Scene.Entities.ToArray());
-            int index = doc.Scene.Entities.FindIndex(item => item.Id == selectedId);
-            if (selectedId is null && selectFirst && listEntities.Items.Count > 0) index = 0;
-            listEntities.SelectedIndex = index;
-            if (index == -1) SelectItem();
-        }
-        finally
-        {
-            listEntities.EndUpdate();
-        }
-    }
-
     private void Change(Action<EditorSession> action)
     {
         if (doc is null || busy) return;
         TryEdit(() =>
         {
             action(doc);
-            BindList(selectFirst: false);
+            BindTree();
         });
     }
 

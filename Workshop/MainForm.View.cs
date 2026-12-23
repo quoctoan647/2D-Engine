@@ -30,7 +30,7 @@ public partial class MainForm
         {
             if (doc.Selected is not { } item) return;
             float c = MathF.Abs(MathF.Cos(item.RotationRadians)), s = MathF.Abs(MathF.Sin(item.RotationRadians));
-            var bounds = c * item.Size + s * new Vector2(item.Size.Y, item.Size.X);
+            var bounds = c * item.WorldSize + s * new Vector2(item.WorldSize.Y, item.WorldSize.X);
             if (item.Camera is not null) bounds = doc.GameSize / item.Camera.Zoom;
             freeView = SceneView.Frame(doc.Center(item), bounds, doc.Scene.Size, Pixels);
         }
@@ -178,10 +178,10 @@ public partial class MainForm
         }
 
         var item = CameraGuides.Pick(doc, world, camera.Zoom) ?? Preview.Pick(doc.Scene, world);
-        if (item is null) listEntities.ClearSelected();
+        if (item is null) SelectNode(null);
         else
         {
-            listEntities.SelectedItem = item;
+            SelectNode(item);
             if (sender == view && doc.Selected == item)
                 drag = new SceneDrag(doc, item, world);
         }
@@ -200,6 +200,8 @@ public partial class MainForm
     private void ShowCenter()
     {
         Vector2? center = doc?.Selected is { } item ? doc.Center(item) : null;
+        if (LocalSpace && center.HasValue && doc?.Selected?.Parent is { } parent)
+            center = parent.InverseTransformPoint(center.Value);
         ShowValue(numX, center?.X);
         ShowValue(numY, center?.Y);
     }
