@@ -98,9 +98,12 @@ public partial class MainForm
         numGravity.Enabled = numDamping.Enabled = chkFixed.Enabled = cmbShape.Enabled = body;
         chkTrigger.Enabled = numOffsetX.Enabled = numOffsetY.Enabled = shape;
         numDensity.Enabled = numFriction.Enabled = numBounce.Enabled = shape;
-        chkAutoBox.Visible = lblBox.Visible = numBoxX.Visible = numBoxY.Visible = box;
+        // Keep one scrollable child in the tab while the shape-specific rows reflow.
+        colliderRows.SuspendLayout();
+        boxFields.Visible = box;
+        circleFields.Visible = shape && !box;
+        colliderRows.ResumeLayout();
         numBoxX.Enabled = numBoxY.Enabled = !chkAutoBox.Checked;
-        lblRadius.Visible = numRadius.Visible = shape && !box;
         chkActive.Enabled = camera && doc?.Scene.ActiveCameraEntityId != doc?.SelectedId;
         numCameraZoom.Enabled = cmbFollow.Enabled = camera;
         numFollowX.Enabled = numFollowY.Enabled = camera && cmbFollow.SelectedIndex > 0;
