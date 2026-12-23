@@ -5,9 +5,71 @@
 1. Clone https://github.com/trungdangtapcode/2d-engine.git on Windows x64. The default branch **main** includes Workshop and Ball Lab. Use Visual Studio Community 2026 with **.NET desktop development** and the SDK in [global.json](../global.json).
 2. Open **2D-Engine.sln**, press Ctrl+Alt+L, then right-click **Workshop → Set as Startup Project**.
 3. Press **F5**. Visual Studio builds the project and opens the editor. No scripts are required.
-4. Click **Open...** and choose **Samples/BallLab**. On a fresh copy, expect five entities and a stationary basketball between two walls above the floor. Select **Bouncing Ball** in Hierarchy. Check the gold outline, X 480, Y 150, width and height 56, and radius 28.
+4. Click **Open...** and choose **Samples/BallLab**. On a fresh copy, expect six entities, including a green Goal and a stationary basketball. Select **Bouncing Ball** in Hierarchy. Check the gold outline, X 480, Y 150, width and height 56, and radius 28.
 5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
 6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
+
+## Scene and entity scripts (T18)
+
+Use a copy of Ball Lab under `Practice/Ball Lab T18` to keep the sample project reference at the same depth. Only open trusted game projects in Visual Studio.
+
+| Select in Hierarchy | Inspector | Example |
+| --- | --- | --- |
+| **Main**, the scene root | Scene Script · `ISceneScript` | Set up a round with `OnEnter`. Use `OnUpdate` for the timer and `OnExit` for cleanup. |
+| **Bouncing Ball**, **Main Camera** or another entity | Entity Script · `IGameScript` | **Edit Script** on Bouncing Ball opens `Scripts/BallController.cs` in the game's `MyGame.csproj`. |
+
+1. Select **Main → Create Script...**. Keep **Scene**, enter class **RoundTimer** and ID **round.timer**, then press **Create**. This writes `Scripts/RoundTimer.cs` and opens it in Visual Studio. The game stays outside the engine solution.
+2. Put `System.Console.WriteLine("Round started");` inside `OnEnter`. Save the source in Visual Studio with **Ctrl+S**.
+3. In Workshop, select **RoundTimer (round.timer) → Add Script → Save**. Reopen the project and click **Main** to check the binding. **Play Scene** compiles the game. Look for the message in Output.
+4. Select **Floor**, create an **Entity** script and attach it the same way. The picker filters scripts by the selection. **Remove Script** leaves the file on disk. Undo restores the binding and its saved properties.
+5. To test navigation, temporarily add `#error T18_check` at the top of a script, save and click **Play Scene**. Double-click the CS1029 line in Output. Remove the directive, save and retry.
+
+**Refresh** rescans `Scripts/` and its subfolders. Double-click a file in Scripts to edit it, including helper files. Discovery reads C# syntax without compiling the game. Use a literal `[GameScript("id")]` on a public concrete class directly implementing the appropriate interface with a public parameterless constructor. Duplicate IDs are excluded. A missing binding stays in the scene until you explicitly remove or replace it.
+
+**Save** writes the current scene's JSON. The root stores `script` for the scene, and each entity can store its own `script`. The stable ID connects the binding to its class. Editing existing exported values in the Inspector is tracked separately in #45. See the [runtime lifecycle](../core/ENGINE2D.md#one-script-for-a-scene).
+
+## Inspector and components (T24)
+
+Select an entity, edit any combination of tabs, then click **Apply** before changing selection.
+One **Undo** reverses the entire Apply. **Save** writes the current scene to disk.
+If validation fails, correct the values shown in the Inspector and click **Apply** again.
+
+| Control | Effect |
+| --- | --- |
+| New ID (optional) under Hierarchy | Type the ID before clicking **Add**. A blank field generates one. Renaming an entity leaves its ID intact. |
+| Pose | Change position, dimensions, angle and scale. World / Local switches the transform space. |
+| Sprite | Set RGBA channels from 0 to 1 and draw layer. **Choose PNG** reuses a project file. **Clear** restores solid color. **Import PNG** immediately copies and assigns an external file to an applied sprite. Undo restores the assignment and keeps the file. |
+| Physics | Add a body and one collider. Dynamic bodies require a shape. Paired values are X then Y. **Match sprite size** leaves box dimensions linked. Uncheck it for an independent hitbox. |
+| Camera | Set zoom, Follow target and world offset. **Active game camera** controls Play. Free View only changes the editor. Activate another camera before disabling or removing the active one. |
+| Scene root | Set scene gravity in pixels per second squared and click **Apply gravity**. An Empty project starts at zero. Set Y to 900 to make dynamic objects fall. |
+
+Use **Add Component** or the first checkbox on each tab. To remove a component, uncheck it and apply. Removing a body also removes its collider. Set Collider to **None** to remove only the shape from a static or kinematic body.
+
+### Create the Ball Lab trigger (T09)
+
+1. Open a copy of Ball Lab without an existing `goal`. Type `goal` in **New ID** and click **Add**.
+2. Type **Goal** in Name. Set X to 800, Y to 440, Width to 100 and Height to 88.
+3. In **Sprite**, keep the solid color. Set Layer to 1 and Red, Green, Blue, Alpha to 0.1, 0.8, 0.4, 0.65.
+4. Choose **Add Component → Box collider**. In Physics, choose **Static**, check **Is Trigger** and keep **Match sprite size** checked.
+5. Click **Apply**, then **Save**. Reopen the scene and check the green area. A trigger reports overlap without blocking the ball. The win rule belongs to the game script.
+
+## Scene hierarchy (T20)
+
+Open a fresh Ball Lab. The scene node is the top of the tree. Old scenes start with every entity directly under it.
+
+| Action | Result |
+| --- | --- |
+| Click the ball in Scene or select **Bouncing Ball** in Hierarchy | The selection and Inspector follow each other. Expand or collapse with the arrow keys. |
+| Drag **Bouncing Ball** onto **Floor**, or choose **Floor** under **Parent** | The ball becomes a child. World X/Y remain 480 and 150. |
+| Switch **World** to **Local** above Name | The ball is 0 pixels across and 350 pixels above Floor. Local X/Y read 0 and -350. |
+| Select **Floor**, change X to 500 and click **Apply** | Both move 20 pixels right. The ball's world X becomes 500. |
+| Edit **Angle** or **Scale** on the parent | Children rotate clockwise or scale around its center. Width, height and collider radius stay in local units. |
+| Drag the ball onto **Main** or choose **(Scene root)** | The ball keeps its world position, angle and size. |
+| Use **Undo**, **Redo**, **Save**, then reopen | Check the branch and its coordinates. Move children out before deleting a parent. Copy duplicates one entity beside its source. |
+
+Scene files keep the original entity order for rendering. The optional `parentId` references an entity in the same scene. Position and angle in JSON are local to that parent. Uniform `localScale` defaults to 1. Cycles and chains longer than 128 parent links are rejected.
+
+Scripts read and write world `Position` and `RotationRadians`. Use `LocalPosition`, `LocalRotationRadians` and `LocalScale` for relative edits. A dynamic rigidbody starts at its composed world pose. Box2D then controls its motion. Attach a sprite without a rigidbody to make it follow a simulated body rigidly. A camera's Follow target controls its center and Zoom controls its lens.
 
 ## First independent change
 
@@ -37,7 +99,20 @@ To trace a click in Visual Studio, set a breakpoint in `MainForm.View.cs → Vie
 3. Click **+** to reach 125% and repeat. Use **–** to zoom out or click the percentage to fit the room. The range is 25% to 400%. This changes only the Scene view and leaves the game camera untouched.
 4. Press **Esc** during a drag to cancel it. Switching away from Workshop also cancels it. A normal release outside the panel commits the move, even beyond the room. Use **Undo** to bring the sprite back.
 
-In Visual Studio, put breakpoints in `SceneDrag.Move` and `EditorSession.FinishMove`. Each move uses the displacement from the initial press in room coordinates. Only a completed drag with a changed position adds an Undo entry. Use **Save** to persist the change.
+In Visual Studio, put breakpoints in `SceneDrag.Move` and `EditorSession.FinishEdit`. Each move uses the displacement from the initial press in room coordinates. Only a completed drag with a changed position adds an Undo entry. Use **Save** to persist the change.
+
+## Navigate and edit cameras (T08+)
+
+Open **Samples/BallLab** and stay on the **Scene** tab. The list above the viewport starts in **Free View**. This view belongs to the editor. Middle-drag pans and the wheel zooms around the pointer. Focus the scene or Hierarchy and press **F** to frame the selection or **Home** to fit the room. Both shortcuts return to Free View.
+
+1. Select **Main Camera** in Hierarchy or drag its camera icon above the small crosshair. The crosshair marks the center. The frame shows the game window at the current lens zoom. For a following camera, moving it edits the offset from its target.
+2. In **Inspector → Camera**, set **Lens zoom** to 1.5 and click **Apply**. The yellow rectangle shrinks to 640 × 360 room units for a 960 × 540 game. **Camera Preview** shows the authored scene without running gameplay scripts.
+3. To compose a shot using the editor, pan and zoom in Free View. With a camera selected, click **Align Camera to View**. This copies the center and screen scale in one Undo step. The game aspect ratio defines the crop.
+4. Choose a camera in the view list. The viewport shows its framing with black bars where needed. The camera marked **(active)** still controls Play. Selecting another view never changes that assignment.
+5. Turn on **Lock Camera to View** to edit the viewed camera with middle-drag, wheel or the zoom buttons. Release to commit a pan, or press **Esc** to cancel it. Each wheel event changes the lens and center together. **Undo** and **Redo** restore both. **Save** writes applied edits.
+6. Select **Free View** to restore your earlier editor view. Switching scenes resets the view and lock.
+
+The navigation math follows Ember's `EditorViewModel.PanByPixels` and `ChangeCameraZoom`. Workshop uses a room-relative scale for free navigation and shares `CameraProjection.Fit` with the embedded player. Scene guides and the Inspector preview use Direct3D 11 through `GraphicsViewport`. Each viewport owns its texture handles.
 
 ## How the files cooperate
 
@@ -79,7 +154,7 @@ The WinForms panel supplies the parent handle at
 No WPF or Stride dependency is required.
 
 - MainForm.cs creates one EditorSession after a successful Open. All partial MainForm files share the same `doc`. Only TV2 edits the Designer and the constructor. Do not duplicate event subscriptions.
-- MainForm.View.cs owns the Scene panel's GPU viewport. The editor and player share SceneSprites for texture loading and layer order. Preview.Fit centers the room independently of the game camera. At 480 × 270 the default ball center projects to (240, 75). At 600 × 270 it projects to (300, 75).
+  - MainForm.View.cs owns the Scene panel's GPU viewport. The editor and player share SceneSprites for texture loading and layer order. SceneView.Fit centers the room independently of the game camera. At 480 × 270 the default ball center projects to (240, 75). At 600 × 270 it projects to (300, 75).
 - Open Star Relay, switch scenes, then reopen Ball Lab. Check that the textures and selection belong to the current scene. If the preview fails, read the error in Output and reopen the project to retry.
 - **Play** saves applied changes and calls the CLI's `prepare-play` command. It starts the validated Debug executable from `bin/Debug/net10.0-windows`. Stop requests a normal window close.
 - **Build** saves applied changes and publishes a Release to `Build/MyGame.exe` without launching it. **Validate** checks the project on disk. Click Apply and Save first to include Inspector changes.

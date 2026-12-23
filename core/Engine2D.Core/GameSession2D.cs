@@ -5,7 +5,9 @@ namespace Engine2D.Core;
 public sealed class GameSession2D : IDisposable
 {
     private Scene2D _authoredScene;
-    private readonly IReadOnlyDictionary<string, Func<IGameScript>> _factories;
+    private readonly ScriptRegistry _registry;
+    private ISceneScript? _sceneScript;
+    private bool _entered;
     private readonly Dictionary<string, ScriptInstance> _scripts = new(StringComparer.Ordinal);
     private readonly int _maxCatchUpSteps;
     private string? _nextSceneId;
@@ -24,6 +26,7 @@ public sealed class GameSession2D : IDisposable
     private bool _disposed;
 
     public Scene2D RuntimeScene { get; private set; }
+    public string? StatusText { get; private set; }
     public float FixedStepSeconds => _authoredScene.Physics.FixedStepSeconds;
     public Func<string, Scene2D>? SceneLoader { private get; init; }
     public double DroppedTimeSeconds { get; private set; }
@@ -33,15 +36,22 @@ public sealed class GameSession2D : IDisposable
 
     public GameSession2D(Scene2D authoredScene, IReadOnlyDictionary<string, Func<IGameScript>> scriptFactories,
         InputActionMap2D inputActions, int maxCatchUpSteps = 8)
+        : this(authoredScene, new ScriptRegistry(scriptFactories), inputActions, maxCatchUpSteps) { }
+
+    public GameSession2D(Scene2D authoredScene, ScriptRegistry registry)
+        : this(authoredScene, registry, InputActionMap2D.Empty) { }
+
+    public GameSession2D(Scene2D authoredScene, ScriptRegistry registry,
+        InputActionMap2D inputActions, int maxCatchUpSteps = 8)
     {
         ArgumentNullException.ThrowIfNull(authoredScene);
-        ArgumentNullException.ThrowIfNull(scriptFactories);
+        ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(inputActions);
         if (maxCatchUpSteps is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(maxCatchUpSteps));
         IReadOnlyList<string> errors = authoredScene.Validate();
         if (errors.Count != 0) throw new InvalidDataException("Cannot start invalid scene:\n- " + string.Join("\n- ", errors));
         _authoredScene = authoredScene.DeepClone();
-        _factories = scriptFactories;
+        _registry = registry;
         _actions = new InputActionTracker2D(inputActions);
         _maxCatchUpSteps = maxCatchUpSteps;
         RuntimeScene = _authoredScene.DeepClone();
@@ -144,6 +154,7 @@ public sealed class GameSession2D : IDisposable
         }
         _physics.Dispose();
         _nextSceneId = null;
+        StatusText = null;
         if (nextScene is not null) _authoredScene = nextScene.DeepClone();
         RuntimeScene = _authoredScene.DeepClone();
         _physics = CreatePhysics(RuntimeScene);
@@ -184,6 +195,16 @@ public sealed class GameSession2D : IDisposable
 
     private void RunFixedStep()
     {
+        if (_sceneScript != null)
+        {
+            var context = new SceneContext(this, _input, FixedStepSeconds);
+            if (!_entered)
+            {
+                _sceneScript.OnEnter(context);
+                _entered = true;
+            }
+            _sceneScript.OnUpdate(context, FixedStepSeconds);
+        }
         SynchronizeScripts();
         foreach (Entity2D entity in RuntimeScene.Entities.ToArray())
         {
@@ -244,25 +265,31 @@ public sealed class GameSession2D : IDisposable
             if (!entity.Enabled || entity.Script is not { } attachment) continue;
             if (_scripts.TryGetValue(entity.Id, out ScriptInstance? current) && current.TypeId == attachment.TypeId) continue;
             StopScript(entity.Id);
-            if (!_factories.TryGetValue(attachment.TypeId, out Func<IGameScript>? factory))
-                throw new InvalidOperationException($"No game script is registered for type ID '{attachment.TypeId}'.");
-            IGameScript script = factory() ?? throw new InvalidOperationException($"Factory for '{attachment.TypeId}' returned null.");
-            ScriptPropertyBinder.Apply(script, attachment.Properties);
-            _scripts.Add(entity.Id, new ScriptInstance(attachment.TypeId, script));
+            _scripts.Add(entity.Id, CreateEntityScript(attachment));
         }
     }
 
     private void PrepareScriptInstances()
     {
-        foreach (Entity2D entity in RuntimeScene.Entities)
+        if (RuntimeScene.Script is { } binding)
         {
-            if (entity.Script is not { } attachment) continue;
-            if (!_factories.TryGetValue(attachment.TypeId, out Func<IGameScript>? factory))
-                throw new InvalidOperationException($"No game script is registered for type ID '{attachment.TypeId}'.");
-            IGameScript script = factory() ?? throw new InvalidOperationException($"Factory for '{attachment.TypeId}' returned null.");
-            ScriptPropertyBinder.Apply(script, attachment.Properties);
-            _scripts.Add(entity.Id, new ScriptInstance(attachment.TypeId, script));
+            if (!_registry.SceneFactories.TryGetValue(binding.TypeId, out var factory))
+                throw new InvalidOperationException($"No scene script is registered for type ID '{binding.TypeId}'.");
+            _sceneScript = factory();
+            ScriptPropertyBinder.Apply(_sceneScript, binding.Properties);
         }
+        foreach (Entity2D entity in RuntimeScene.Entities)
+            if (entity.Script is { } attachment)
+                _scripts.Add(entity.Id, CreateEntityScript(attachment));
+    }
+
+    private ScriptInstance CreateEntityScript(ScriptComponent attachment)
+    {
+        if (!_registry.Factories.TryGetValue(attachment.TypeId, out var factory))
+            throw new InvalidOperationException($"No game script is registered for type ID '{attachment.TypeId}'.");
+        IGameScript script = factory() ?? throw new InvalidOperationException($"Factory for '{attachment.TypeId}' returned null.");
+        ScriptPropertyBinder.Apply(script, attachment.Properties);
+        return new ScriptInstance(attachment.TypeId, script);
     }
 
     private void StopScripts()
@@ -273,6 +300,13 @@ public sealed class GameSession2D : IDisposable
             try { StopScript(id); }
             catch (Exception exception) { failures.Add(exception); }
         }
+        if (_entered)
+        {
+            try { _sceneScript!.OnExit(new SceneContext(this, _input, FixedStepSeconds)); }
+            catch (Exception exception) { failures.Add(exception); }
+        }
+        _entered = false;
+        _sceneScript = null;
         if (failures.Count != 0) throw new AggregateException("One or more game scripts failed while stopping.", failures);
     }
 
@@ -302,7 +336,12 @@ public sealed class GameSession2D : IDisposable
     internal void DestroyEntity(string id)
     {
         try { StopScript(id); }
-        finally { RuntimeScene.Entities.RemoveAll(entity => entity.Id == id); }
+        finally
+        {
+            foreach (var child in RuntimeScene.Entities.Where(e => e.ParentId == id))
+                RuntimeScene.Reparent(child, null);
+            RuntimeScene.Entities.RemoveAll(entity => entity.Id == id);
+        }
     }
     internal void ApplyForce(string id, Vector2 force) => _physics.ApplyForce(id, force);
     internal void ApplyImpulse(string id, Vector2 impulse) => _physics.ApplyImpulse(id, impulse);
@@ -315,6 +354,11 @@ public sealed class GameSession2D : IDisposable
         entity.Position = position;
         entity.RotationRadians = rotationRadians;
         _physics.SetTransform(id, position, rotationRadians);
+    }
+    internal void SetStatusText(string? text)
+    {
+        VerifyUsable();
+        StatusText = string.IsNullOrWhiteSpace(text) ? null : text.ReplaceLineEndings(" ");
     }
     internal void RequestReset() => _resetRequested = true;
     internal void RequestScene(string sceneId)
@@ -339,30 +383,42 @@ public sealed class GameSession2D : IDisposable
         Entity2D? entity = Find(cameraId);
         if (entity?.Camera is null) throw new InvalidOperationException($"'{cameraId}' is not a camera entity.");
         if (targetId is not null && Find(targetId) is null) throw new KeyNotFoundException($"Entity '{targetId}' does not exist.");
+        for (var target = targetId is null ? null : Find(targetId); target != null; target = target.Parent)
+            if (target == entity) throw new InvalidOperationException("A camera cannot follow itself or its descendants.");
         entity.Camera.FollowEntityId = targetId;
     }
 
     private static bool Intersects(Entity2D left, Entity2D right)
     {
-        Vector2 leftOffset = left.BoxCollider?.Offset ?? left.CircleCollider?.Offset ?? Vector2.Zero;
-        Vector2 rightOffset = right.BoxCollider?.Offset ?? right.CircleCollider?.Offset ?? Vector2.Zero;
-        Vector2 a = left.Position + leftOffset, b = right.Position + rightOffset;
+        static Vector2 Center(Entity2D e) =>
+            e.Position + Vector2.Transform(e.ColliderOffset, Matrix3x2.CreateRotation(e.RotationRadians));
+        Vector2 a = Center(left), b = Center(right);
         bool leftCircle = left.CircleCollider is not null, rightCircle = right.CircleCollider is not null;
         if (leftCircle && rightCircle)
         {
-            float sum = left.CircleCollider!.Radius + right.CircleCollider!.Radius;
+            float sum = left.CircleRadius + right.CircleRadius;
             return Vector2.DistanceSquared(a, b) <= sum * sum;
         }
-        Vector2 leftSize = left.BoxCollider?.Size ?? left.Size;
-        Vector2 rightSize = right.BoxCollider?.Size ?? right.Size;
         if (!leftCircle && !rightCircle)
-            return MathF.Abs(a.X - b.X) * 2 <= leftSize.X + rightSize.X && MathF.Abs(a.Y - b.Y) * 2 <= leftSize.Y + rightSize.Y;
+        {
+            // Test the two local axes of each oriented box.
+            static bool OnAxes(Entity2D box, Entity2D other, Vector2 delta)
+            {
+                var distance = Vector2.Abs(Vector2.Transform(delta, Matrix3x2.CreateRotation(-box.RotationRadians)));
+                float angle = other.RotationRadians - box.RotationRadians;
+                var size = other.BoxSize;
+                var extent = box.BoxSize + MathF.Abs(MathF.Cos(angle)) * size +
+                    MathF.Abs(MathF.Sin(angle)) * new Vector2(size.Y, size.X);
+                return distance.X * 2 <= extent.X && distance.Y * 2 <= extent.Y;
+            }
+            return OnAxes(left, right, b - a) && OnAxes(right, left, a - b);
+        }
         Entity2D circle = leftCircle ? left : right;
         Entity2D box = leftCircle ? right : left;
         Vector2 circleCenter = leftCircle ? a : b, boxCenter = leftCircle ? b : a;
-        Vector2 boxSize = box.BoxCollider?.Size ?? box.Size;
-        Vector2 closest = Vector2.Clamp(circleCenter, boxCenter - boxSize * .5f, boxCenter + boxSize * .5f);
-        return Vector2.DistanceSquared(circleCenter, closest) <= circle.CircleCollider!.Radius * circle.CircleCollider.Radius;
+        var point = Vector2.Transform(circleCenter - boxCenter, Matrix3x2.CreateRotation(-box.RotationRadians));
+        var half = box.BoxSize * .5f;
+        return Vector2.DistanceSquared(point, Vector2.Clamp(point, -half, half)) <= circle.CircleRadius * circle.CircleRadius;
     }
 
     private static Box2DWorld2D CreatePhysics(Scene2D scene) =>
@@ -385,16 +441,15 @@ public sealed class GameSession2D : IDisposable
     }
 }
 
-public sealed class GameContext
+public class SceneContext
 {
-    private readonly GameSession2D _session;
-    public Entity2D Entity { get; }
+    private protected readonly GameSession2D _session;
     public Scene2D Scene => _session.RuntimeScene;
     public InputSnapshot Input { get; }
     public float DeltaTime { get; }
 
-    internal GameContext(GameSession2D session, Entity2D entity, InputSnapshot input, float deltaTime)
-    { _session = session; Entity = entity; Input = input; DeltaTime = deltaTime; }
+    internal SceneContext(GameSession2D session, InputSnapshot input, float deltaTime)
+    { _session = session; Input = input; DeltaTime = deltaTime; }
 
     public Entity2D? Find(string id) => _session.Find(id);
     public Entity2D CreateEntity(string name)
@@ -404,13 +459,8 @@ public sealed class GameContext
         return entity;
     }
     public void DestroyEntity(string id) => _session.DestroyEntity(id);
-    public void ApplyForce(Vector2 force) => _session.ApplyForce(Entity.Id, force);
-    public void ApplyImpulse(Vector2 impulse) => _session.ApplyImpulse(Entity.Id, impulse);
-    /// <summary>Returns the current Box2D contact manifold data for this body's solid fixture.</summary>
-    public IReadOnlyList<PhysicsContact2D> GetContacts() => _session.GetContacts(Entity.Id);
-    /// <summary>Returns exact current overlaps for this entity when its collider is a trigger.</summary>
-    public IReadOnlyList<string> GetTriggerOverlaps() => _session.GetTriggerOverlaps(Entity.Id);
-    public void Teleport(Vector2 position, float rotationRadians = 0) => _session.Teleport(Entity.Id, position, rotationRadians);
+    /// <summary>Show a single line until replaced, cleared with null, or the scene restarts or changes.</summary>
+    public void SetStatusText(string? text) => _session.SetStatusText(text);
     /// <summary>Restarts from the authored scene after the current script-update phase finishes.</summary>
     public void RequestRestart() => _session.RequestReset();
     /// <summary>Loads a project scene by manifest ID after script updates. The first scene request wins over restarts.</summary>
@@ -419,6 +469,22 @@ public sealed class GameContext
     public void SetInputActionMap(InputActionMap2D map) => _session.SetInputActionMap(map);
     /// <summary>Adds or replaces the bindings for one action for subsequent updates.</summary>
     public void RebindInputAction(string name, InputActionBinding2D controls) => _session.RebindInputAction(name, controls);
-    public IReadOnlyList<Entity2D> Overlaps(string? excludeEntityId = null) => _session.Overlaps(excludeEntityId ?? Entity.Id);
     public void SetCameraFollow(string cameraEntityId, string? targetEntityId) => _session.SetCameraFollow(cameraEntityId, targetEntityId);
+}
+
+public sealed class GameContext : SceneContext
+{
+    public Entity2D Entity { get; }
+
+    internal GameContext(GameSession2D session, Entity2D entity, InputSnapshot input, float deltaTime)
+        : base(session, input, deltaTime) => Entity = entity;
+
+    public void ApplyForce(Vector2 force) => _session.ApplyForce(Entity.Id, force);
+    public void ApplyImpulse(Vector2 impulse) => _session.ApplyImpulse(Entity.Id, impulse);
+    /// <summary>Returns the current Box2D contact manifold data for this body's solid fixture.</summary>
+    public IReadOnlyList<PhysicsContact2D> GetContacts() => _session.GetContacts(Entity.Id);
+    /// <summary>Returns exact current overlaps for this entity when its collider is a trigger.</summary>
+    public IReadOnlyList<string> GetTriggerOverlaps() => _session.GetTriggerOverlaps(Entity.Id);
+    public void Teleport(Vector2 position, float rotationRadians = 0) => _session.Teleport(Entity.Id, position, rotationRadians);
+    public IReadOnlyList<Entity2D> Overlaps(string? excludeEntityId = null) => _session.Overlaps(excludeEntityId ?? Entity.Id);
 }

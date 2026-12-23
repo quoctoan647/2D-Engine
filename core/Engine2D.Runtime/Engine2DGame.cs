@@ -75,41 +75,49 @@ public static class Engine2DGame
         Engine2DWorkspace workspace,
         IReadOnlyDictionary<string, Func<IGameScript>>? scriptFactories = null,
         Assembly? scriptAssembly = null)
+        => ValidateContent(workspace, scriptFactories, scriptAssembly, out _);
+
+    private static WorkspaceValidationResult ValidateContent(Engine2DWorkspace workspace,
+        IReadOnlyDictionary<string, Func<IGameScript>>? scriptFactories, Assembly? scriptAssembly,
+        out ScriptRegistry? registry)
     {
         ArgumentNullException.ThrowIfNull(workspace);
+        registry = null;
         List<string> errors = [.. workspace.Validate().Errors];
         if (errors.Count != 0) return new WorkspaceValidationResult(errors);
 
-        IReadOnlyDictionary<string, Func<IGameScript>> factories;
-        try { factories = ResolveFactories(scriptFactories, scriptAssembly); }
+        try { registry = ResolveScripts(scriptFactories, scriptAssembly); }
         catch (Exception exception) when (exception is InvalidOperationException or ReflectionTypeLoadException or ArgumentException)
         {
             errors.Add($"Game scripts could not be discovered: {exception.Message}");
             return new WorkspaceValidationResult(errors);
         }
 
+        void CheckBinding<T>(string owner, ScriptComponent? binding, IReadOnlyDictionary<string, Func<T>> factories) where T : class
+        {
+            if (binding is null) return;
+            if (!factories.TryGetValue(binding.TypeId, out var factory))
+            {
+                errors.Add($"{owner} refers to unregistered script '{binding.TypeId}'.");
+                return;
+            }
+            try
+            {
+                foreach (string error in ScriptPropertyBinder.Validate(factory().GetType(), binding.Properties))
+                    errors.Add($"{owner} script '{binding.TypeId}': {error}");
+            }
+            catch (Exception exception)
+            {
+                errors.Add($"{owner} script '{binding.TypeId}' could not be constructed: {exception.Message}");
+            }
+        }
+
         foreach (Engine2DSceneEntry entry in workspace.Settings.Scenes)
         {
             Scene2D scene = Scene2D.Load(workspace.GetScenePath(entry.Id));
-            foreach (Entity2D entity in scene.Entities.Where(entity => entity.Script is not null))
-            {
-                string typeId = entity.Script!.TypeId;
-                if (!factories.TryGetValue(typeId, out Func<IGameScript>? factory))
-                {
-                    errors.Add($"Scene '{entry.Id}' entity '{entity.Name}' refers to unregistered script '{typeId}'.");
-                    continue;
-                }
-                try
-                {
-                    IGameScript instance = factory();
-                    foreach (string error in ScriptPropertyBinder.Validate(instance.GetType(), entity.Script.Properties))
-                        errors.Add($"Scene '{entry.Id}' entity '{entity.Name}' script '{typeId}': {error}");
-                }
-                catch (Exception exception)
-                {
-                    errors.Add($"Scene '{entry.Id}' entity '{entity.Name}' script '{typeId}' could not be constructed: {exception.Message}");
-                }
-            }
+            CheckBinding($"Scene '{entry.Id}'", scene.Script, registry.SceneFactories);
+            foreach (Entity2D entity in scene.Entities)
+                CheckBinding($"Scene '{entry.Id}' entity '{entity.Name}'", entity.Script, registry.Factories);
         }
         return new WorkspaceValidationResult(errors);
     }
@@ -122,13 +130,12 @@ public static class Engine2DGame
         Assembly? scriptAssembly = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
-        WorkspaceValidationResult validation = ValidateContent(workspace, scriptFactories, scriptAssembly);
+        WorkspaceValidationResult validation = ValidateContent(workspace, scriptFactories, scriptAssembly, out var registry);
         if (!validation.IsValid)
             throw new InvalidDataException("Workspace validation failed:\n- " + string.Join("\n- ", validation.Errors));
         string selectedScene = sceneId ?? workspace.Settings.StartupScene;
         Scene2D scene = Scene2D.Load(workspace.GetScenePath(selectedScene));
-        IReadOnlyDictionary<string, Func<IGameScript>> factories = ResolveFactories(scriptFactories, scriptAssembly);
-        return new GameSession2D(scene, factories, workspace.CreateInputActionMap())
+        return new GameSession2D(scene, registry!, workspace.CreateInputActionMap())
         {
             SceneLoader = id => Scene2D.Load(workspace.GetScenePath(id))
         };
@@ -224,14 +231,13 @@ public static class Engine2DGame
         {
             var camera = ResolveCamera(session.RuntimeScene);
             if (!window.Embedded) return camera;
-            float scale = MathF.Min((float)viewport.Width / workspace.Settings.Window.Width,
-                (float)viewport.Height / workspace.Settings.Window.Height);
-            return camera with { Zoom = camera.Zoom * scale };
+            var design = workspace.Settings.Window;
+            return CameraProjection.Fit(camera, new(design.Width, design.Height), new(viewport.Width, viewport.Height));
         }
 
         void RenderFrame()
         {
-            string? status = statusText?.Invoke();
+            string? status = session.StatusText ?? statusText?.Invoke();
             if (!string.Equals(displayedStatus, status, StringComparison.Ordinal))
             {
                 window.SetTitle(string.IsNullOrWhiteSpace(status)
@@ -247,17 +253,13 @@ public static class Engine2DGame
         }
     }
 
-    private static IReadOnlyDictionary<string, Func<IGameScript>> ResolveFactories(
-        IReadOnlyDictionary<string, Func<IGameScript>>? supplied,
-        Assembly? scriptAssembly)
+    private static ScriptRegistry ResolveScripts(
+        IReadOnlyDictionary<string, Func<IGameScript>>? supplied, Assembly? scriptAssembly)
     {
-        var factories = new Dictionary<string, Func<IGameScript>>(StringComparer.Ordinal);
-        if (supplied is not null) return supplied;
         Assembly? assembly = scriptAssembly ?? Assembly.GetEntryAssembly();
-        if (assembly is not null)
-            foreach ((string id, Func<IGameScript> factory) in ScriptRegistry.FromAssembly(assembly).Factories)
-                factories.Add(id, factory);
-        return factories;
+        return assembly is null
+            ? new ScriptRegistry(supplied ?? new Dictionary<string, Func<IGameScript>>())
+            : ScriptRegistry.FromAssembly(assembly, supplied);
     }
 
     private static Dictionary<string, TextureHandle> LoadSceneTextures(

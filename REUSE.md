@@ -1,5 +1,17 @@
 # Dependencies and provenance
 
+T18 uses [Microsoft.CodeAnalysis.CSharp 5.3.0](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp/5.3.0)
+([Roslyn source](https://github.com/dotnet/roslyn/tree/16f9bd284cd49604ac82998bfe778a8eb16d4347),
+[MIT](https://github.com/dotnet/roslyn/blob/16f9bd284cd49604ac82998bfe778a8eb16d4347/License.txt))
+in Workshop to [parse C# syntax](https://learn.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/get-started/syntax-analysis)
+without loading a game assembly. Runtime validation checks the compiled types.
+The Windows launcher uses the locally installed [vswhere](https://github.com/microsoft/vswhere)
+and Visual Studio automation to [open a source file](https://learn.microsoft.com/en-us/dotnet/api/envdte.itemoperations.openfile)
+and [select the diagnostic location](https://learn.microsoft.com/en-us/dotnet/api/envdte.textselection.movetolineandoffset).
+The editor does not redistribute Visual Studio or add Roslyn to exported games.
+
+T20 uses the existing [WinForms TreeView](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.treeview.itemdrag) for selection, expansion and drag events. [Unity SetParent](https://docs.unity3d.com/ja/6000.0/ScriptReference/Transform.SetParent.html) provided the world-pose preservation reference. The scene uses System.Numerics and a positive uniform scale to keep circles round under rotation. No third-party code or packages were added.
+
 The engine grew out of the IT008 coursework. The historical Ember integration at 1738de250e335e5c6e7a36e1eeb07530dbe8112a provides the starting point for the graphics and physics adapters.
 
 | Source | Decision | What it provides |

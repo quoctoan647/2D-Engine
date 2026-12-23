@@ -8,6 +8,8 @@ Directory.CreateDirectory(scratch);
 var checks = new (string Name, Action Run)[]
 {
     ("scene schema serializes components and active camera", SceneRoundTrip),
+    ("scene scripts bind, enter, update and exit across restart and scene changes", SceneScriptLifecycle),
+    ("script status is local to one session and clears on restart and transition", ScriptStatus),
     ("exported script properties bind and reject invalid values", ScriptProperties),
     ("Box2D dynamic circle rebounds from a static floor", Box2DRebound),
     ("Box2D reports manifold contacts and sensor overlaps", Box2DContactAndSensor),
@@ -19,6 +21,8 @@ var checks = new (string Name, Action Run)[]
     ("runtime action-map rebinding baselines held controls and discards stale edges", RuntimeActionRebinding),
     ("raw virtual-key input supports OEM, F5, numpad, taps, and validation", RawVirtualKeys),
     ("camera entity follows its target after fixed update", CameraFollow),
+    ("hierarchy round-trip, world transforms and invalid parents", Hierarchy),
+    ("scaled Box2D colliders, camera and child follow the simulated pose", HierarchyPhysics),
     ("script lifecycle runs start, update, and stop", ScriptLifecycle)
 };
 
@@ -89,6 +93,62 @@ void ScriptProperties()
         ["speed"] = JsonDocument.Parse("true").RootElement.Clone()
     };
     Check(ScriptPropertyBinder.Validate(typeof(MoveScript), wrongType).Count > 0, "a value with the wrong JSON type was accepted");
+}
+
+void Hierarchy()
+{
+    var parent = new Entity2D { Id = "rig", Position = new(50, 50), RotationRadians = MathF.PI / 2, LocalScale = 2 };
+    var child = new Entity2D { Id = "child", Position = new(50, 70), Size = new(5, 8) };
+    var leaf = new Entity2D { Id = "leaf", Position = new(60, 70) };
+    var scene = new Scene2D { Entities = [leaf, child, parent] };
+    scene.Reparent(leaf, child);
+    scene.Reparent(child, parent);
+    Check(Vector2.Distance(child.LocalPosition, new(10, 0)) < .001f && child.LocalScale == .5f &&
+        leaf.Position == new Vector2(60, 70) && leaf.RotationRadians == 0, "reparent changed world pose");
+    try { scene.Reparent(parent, leaf); throw new Exception("cycle accepted"); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("cycle")) { }
+    Check(parent.Parent == null && leaf.Parent == child, "cycle mutated the hierarchy");
+    parent.LocalScale = 4;
+    parent.RotationRadians = MathF.PI;
+    parent.Position = new(100, 100);
+    Check(Vector2.Distance(leaf.Position, new(60, 120)) < .001f &&
+        child.WorldSize == new Vector2(10, 16), "ancestor transforms did not propagate");
+    string file = Path.Combine(scratch, "nested.scene.json");
+    scene.Save(file);
+    var loaded = Scene2D.Load(file);
+    Check(loaded.Entities[0].Parent == loaded.Entities[1] && loaded.Entities[1].Parent == loaded.Entities[2] &&
+        loaded.Entities[0].Position == leaf.Position, "forward parent IDs were lost");
+    scene.Reparent(child, null);
+    Check(child.ParentId == null && child.WorldScale == 2 && Vector2.Distance(leaf.Position, new(60, 120)) < .001f,
+        "detaching changed the world transform");
+    foreach (string invalid in new[] { "missing", "leaf" })
+    {
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"parentId\": \"rig\"", $"\"parentId\": \"{invalid}\""));
+        try { Scene2D.Load(file); throw new Exception("invalid parent accepted"); }
+        catch (InvalidDataException) { }
+        loaded.Save(file);
+    }
+}
+
+void HierarchyPhysics()
+{
+    var rig = new Entity2D { Id = "rig" };
+    var ball = new Entity2D { Id = "ball", Position = new(100, 50), Rigidbody = new(), CircleCollider = new() { Radius = 10 } };
+    var marker = new Entity2D { Id = "marker", Position = new(100, 45) };
+    var camera = new Entity2D { Id = "cam", Camera = new() { FollowEntityId = "marker" } };
+    var floor = new Entity2D { Id = "floor", Position = new(100, 150), Rigidbody = new() { BodyType = BodyType2D.Static },
+        BoxCollider = new() { Size = new Vector2(100, 20) } };
+    var scene = new Scene2D { Entities = [camera, marker, ball, floor, rig], ActiveCameraEntityId = camera.Id };
+    scene.Reparent(ball, rig);
+    scene.Reparent(floor, rig);
+    scene.Reparent(marker, ball);
+    rig.LocalScale = 2;
+    using var game = new GameSession2D(scene, new Dictionary<string, Func<IGameScript>>());
+    for (int i = 0; i < 180; i++) game.Advance(1f / 60, new InputSnapshot());
+    var items = game.RuntimeScene.Entities;
+    Check(Math.Abs(items[2].Position.Y - 260) < 2, $"scaled floor or ball mismatch: {items[2].Position}");
+    Check(items[0].Position == items[1].Position && Math.Abs(items[1].Position.Y - 250) < 2, "camera lost simulated child");
+    Check(ball.Position.Y == 100 && items[2].Parent == items[4], "runtime leaked references to authored hierarchy");
 }
 
 void Box2DRebound()
@@ -192,6 +252,59 @@ void CameraFollow()
     Entity2D camera = session.RuntimeScene.Entities.Single(entity => entity.Id == "camera");
     Check(player.Position.X > 100, "test player did not move");
     Check(camera.Position == player.Position + camera.Camera!.FollowOffset, "camera entity did not follow its target");
+}
+
+void SceneScriptLifecycle()
+{
+    var scene = new Scene2D { Name = "A", Script = new() { TypeId = "checks.round" } };
+    scene.Script.Properties["score"] = JsonSerializer.SerializeToElement(7);
+    string path = Path.Combine(scratch, "round.scene.json");
+    scene.Save(path);
+    var loaded = Scene2D.Load(path);
+    var scripts = ScriptRegistry.FromAssembly(typeof(RoundScript).Assembly);
+    RoundScript.Events.Clear();
+    using (var session = new GameSession2D(loaded, scripts)
+    {
+        SceneLoader = id => id == "next" ? new Scene2D { Name = "B", Script = new() { TypeId = "checks.round" } }
+            : throw new InvalidOperationException(id)
+    })
+    {
+        Check(RoundScript.Events.Count == 0, "Construction must not run gameplay.");
+        session.StepOnce(new InputSnapshot());
+        session.StepOnce(new InputSnapshot([GameKey2D.R]));
+        session.StepOnce(new InputSnapshot([GameKey2D.Enter]));
+        session.StepOnce(new InputSnapshot());
+        Check(loaded.Entities.Count == 0 && session.RuntimeScene.Entities.Count == 1, "Scene edits leaked into the authored scene.");
+    }
+    Check(string.Join(" ", RoundScript.Events) == "A+ 7 8 A- A+ 7 A- B+ 0 B-", "Incorrect scene lifecycle or property reset.");
+    loaded.Script!.TypeId = "checks.player";
+    try
+    {
+        using var wrong = new GameSession2D(loaded, scripts);
+        throw new Exception("An entity script was allowed on a scene.");
+    }
+    catch (InvalidOperationException error) when (error.Message.Contains("checks.player")) { }
+    loaded.Script.TypeId = " ";
+    Check(loaded.Validate().Count > 0, "Empty scene script ID accepted.");
+}
+
+void ScriptStatus()
+{
+    var scene = new Scene2D { Entities = [new Entity2D { Id = "notice", Script = new() { TypeId = "notice" } }] };
+    var scripts = new Dictionary<string, Func<IGameScript>> { ["notice"] = () => new NoticeScript() };
+    using var game = new GameSession2D(scene, scripts) { SceneLoader = _ => new Scene2D() };
+    using var other = new GameSession2D(scene, scripts);
+    void Step(params GameKey2D[] keys) => game.StepOnce(new InputSnapshot(keys));
+
+    Step(GameKey2D.A);
+    Step();
+    Check(game.StatusText == "New round" && other.StatusText is null, "Status must persist in the writing session only.");
+    Step(GameKey2D.C);
+    Check(game.StatusText is null, "Explicit clear failed.");
+    Step(GameKey2D.A, GameKey2D.R);
+    Check(game.StatusText is null, "Restart kept the previous status.");
+    Step(GameKey2D.A, GameKey2D.Enter);
+    Check(game.StatusText is null && game.RuntimeScene.Entities.Count == 0, "Scene change kept the previous status.");
 }
 
 void ScriptLifecycle()
@@ -611,6 +724,36 @@ static InputActionMap2D VirtualKeyActionMap(string action, int virtualKey) =>
 static void Check(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+[GameScript("checks.round")]
+public sealed class RoundScript : ISceneScript
+{
+    public static readonly List<string> Events = [];
+    [SceneProperty] public int Score { get; set; }
+    public void OnEnter(SceneContext context)
+    {
+        Events.Add(context.Scene.Name + "+");
+        context.CreateEntity("Scoreboard");
+    }
+    public void OnUpdate(SceneContext context, float deltaTime)
+    {
+        Events.Add((Score++).ToString());
+        if (context.Input.WasPressed(GameKey2D.R)) context.RequestRestart();
+        if (context.Input.WasPressed(GameKey2D.Enter)) context.RequestScene("next");
+    }
+    public void OnExit(SceneContext context) => Events.Add(context.Scene.Name + "-");
+}
+
+public sealed class NoticeScript : IGameScript
+{
+    public void OnUpdate(GameContext context, float deltaTime)
+    {
+        if (context.Input.IsDown(GameKey2D.A)) context.SetStatusText("New\r\nround");
+        if (context.Input.IsDown(GameKey2D.C)) context.SetStatusText(null);
+        if (context.Input.IsDown(GameKey2D.R)) context.RequestRestart();
+        if (context.Input.IsDown(GameKey2D.Enter)) context.RequestScene("next");
+    }
 }
 
 public sealed class RouteScript : IGameScript

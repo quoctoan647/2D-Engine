@@ -21,6 +21,13 @@ public sealed class ScenePropertyAttribute : Attribute
 
 public sealed record ScenePropertyDescriptor(string Name, string DisplayName, string? Description, Type PropertyType, double? Min, double? Max);
 
+public interface ISceneScript
+{
+    void OnEnter(SceneContext context) { }
+    void OnUpdate(SceneContext context, float deltaTime) { }
+    void OnExit(SceneContext context) { }
+}
+
 public interface IGameScript
 {
     void OnStart(GameContext context) { }
@@ -32,7 +39,9 @@ public interface IGameScript
 public sealed class ScriptRegistry
 {
     private readonly Dictionary<string, Func<IGameScript>> _factories;
+    private readonly Dictionary<string, Func<ISceneScript>> _sceneFactories = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, Func<IGameScript>> Factories => _factories;
+    public IReadOnlyDictionary<string, Func<ISceneScript>> SceneFactories => _sceneFactories;
 
     public ScriptRegistry(IEnumerable<KeyValuePair<string, Func<IGameScript>>> factories)
     {
@@ -46,20 +55,30 @@ public sealed class ScriptRegistry
     }
 
     /// <summary>Discovers script types only in the explicitly supplied, host-owned assembly.</summary>
-    public static ScriptRegistry FromAssembly(Assembly assembly)
+    public static ScriptRegistry FromAssembly(Assembly assembly) => FromAssembly(assembly, null);
+
+    public static ScriptRegistry FromAssembly(Assembly assembly, IReadOnlyDictionary<string, Func<IGameScript>>? supplied)
     {
         ArgumentNullException.ThrowIfNull(assembly);
-        List<KeyValuePair<string, Func<IGameScript>>> factories = [];
+        var registry = new ScriptRegistry(supplied ?? new Dictionary<string, Func<IGameScript>>());
         foreach (Type type in assembly.GetTypes())
         {
             GameScriptAttribute? attribute = type.GetCustomAttribute<GameScriptAttribute>();
             if (attribute is null) continue;
+            bool scene = typeof(ISceneScript).IsAssignableFrom(type);
+            bool entity = typeof(IGameScript).IsAssignableFrom(type);
+            // Explicit entity factories own their dependencies, including constructor arguments.
+            if (supplied != null && entity && !scene) continue;
+            string id = attribute.Id;
+            if (registry._factories.ContainsKey(id) || registry._sceneFactories.ContainsKey(id))
+                throw new ArgumentException($"Duplicate script ID '{id}'.");
             if (type.IsAbstract || type.ContainsGenericParameters || !type.IsPublic && !type.IsNestedPublic ||
-                !typeof(IGameScript).IsAssignableFrom(type) || type.GetConstructor(Type.EmptyTypes) is null)
-                throw new InvalidOperationException($"Script '{type.FullName}' must be a public, non-abstract IGameScript with a public parameterless constructor.");
-            factories.Add(new(attribute.Id, () => (IGameScript)Activator.CreateInstance(type)!));
+                scene == entity || type.GetConstructor(Type.EmptyTypes) is null)
+                throw new InvalidOperationException($"Script '{type.FullName}' must be public and concrete, implement either IGameScript or ISceneScript and have a public parameterless constructor.");
+            if (scene) registry._sceneFactories.Add(id, () => (ISceneScript)Activator.CreateInstance(type)!);
+            else registry._factories.Add(id, () => (IGameScript)Activator.CreateInstance(type)!);
         }
-        return new ScriptRegistry(factories);
+        return registry;
     }
 }
 
@@ -111,7 +130,10 @@ public static class ScriptPropertyBinder
         return errors;
     }
 
-    public static void Apply(IGameScript script, IReadOnlyDictionary<string, JsonElement> values)
+    public static void Apply(IGameScript script, IReadOnlyDictionary<string, JsonElement> values) => Bind(script, values);
+    public static void Apply(ISceneScript script, IReadOnlyDictionary<string, JsonElement> values) => Bind(script, values);
+
+    private static void Bind(object script, IReadOnlyDictionary<string, JsonElement> values)
     {
         ArgumentNullException.ThrowIfNull(script);
         IReadOnlyList<string> errors = Validate(script.GetType(), values);

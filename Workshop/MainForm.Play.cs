@@ -118,6 +118,7 @@ public partial class MainForm
         // Restore only controls that were enabled before the operation.
         var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c != tabsViewport && c is not Label).ToArray();
         pnlScene.Enabled = false;
+        cameraBar.Enabled = false;
         foreach (Control control in locked) control.Enabled = false;
         return locked;
     }
@@ -126,6 +127,7 @@ public partial class MainForm
     {
         foreach (Control control in locked) control.Enabled = true;
         pnlScene.Enabled = true;
+        cameraBar.Enabled = true;
         busy = false;
         UpdateZoomButtons();
         output.SelectionStart = output.TextLength;
@@ -135,7 +137,15 @@ public partial class MainForm
     private async Task RunProjectCommandAsync(bool export)
     {
         if (busy || doc is null) return;
+        if (export && HasPendingEdits(doc))
+        {
+            var apply = doc.Selected is null ? btnGravity : btnApply;
+            output.Text = $"Unapplied changes. Click {apply.Text}, then click Build again.";
+            apply.Focus();
+            return;
+        }
         string root = doc.Workspace.RootDirectory;
+        string destination = Path.Combine(root, "Build");
         string action = export ? "Release build" : "Validation";
         string? tool = ConfirmCli(export && doc.Dirty ? "Save applied changes and export Release" : action, root);
         if (tool is null) return;
@@ -149,7 +159,7 @@ public partial class MainForm
             output.Text = $"{action} in {root}...";
             string log = await PlayService.RunCli(tool, root, export ? "build" : "validate");
             timer.Stop();
-            output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
+            output.Text = $"{log}\r\nProject: {projectName}\r\nFolder: {(export ? destination : root)}\r\n" +
                 $"Status: PASS\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
         }
         catch (Exception ex)
@@ -157,6 +167,8 @@ public partial class MainForm
             timer.Stop();
             output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
                 $"Status: FAIL\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
+            if (export && File.Exists(Path.Combine(destination, "MyGame.exe")))
+                output.AppendText($"\r\nPrevious build in {destination} may be out of date. Fix the error and build again.");
         }
         finally
         {
@@ -166,9 +178,15 @@ public partial class MainForm
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (drag is not null && keyData == Keys.Escape)
+        if (Navigating && keyData == Keys.Escape)
         {
             CancelDrag();
+            return true;
+        }
+        if (!busy && pnlScene.Visible && (pnlScene.ContainsFocus || treeEntities.Focused)
+            && keyData is Keys.F or Keys.Home)
+        {
+            FrameScene(selected: keyData == Keys.F);
             return true;
         }
         if (!busy && doc is not null && keyData is Keys.F5 or Keys.F6)
@@ -195,6 +213,7 @@ public partial class MainForm
         try
         {
             tabsViewport.SelectedTab = tabGame;
+            lblCameraPreview.Visible = pnlCameraPreview.Visible = false;
             lblGame.Text = $"Preparing {projectName} / {sceneId}…";
             output.Text = $"Preparing Debug game in {root}...";
             var build = await PlayService.BuildForPlay(tool, doc, currentScene);
@@ -232,6 +251,7 @@ public partial class MainForm
             ShowPlayTargets();
             tabsViewport.SelectedTab = tabScene;
             UnlockEditor(locked);
+            RefreshPreview();
         }
     }
 }

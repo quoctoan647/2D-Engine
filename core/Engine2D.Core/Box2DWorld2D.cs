@@ -123,12 +123,17 @@ internal sealed class Box2DWorld2D : IDisposable
         if (fixedStepSeconds > 0)
             b2World_Step(_world, fixedStepSeconds, _substeps);
 
-        foreach (Entity2D entity in scene.Entities)
+        // Convert Box2D world poses to local space after their parents have settled.
+        IEnumerable<Entity2D> bodies = scene.Entities;
+        if (scene.Entities.Exists(e => e.Parent != null && e.Rigidbody != null))
+            bodies = scene.Entities.Where(e => e.Rigidbody != null).OrderBy(e => e.Depth);
+        foreach (Entity2D entity in bodies)
         {
             if (!entity.Enabled || entity.Rigidbody is null ||
                 !_bodies.TryGetValue(entity.Id, out Entry? entry))
                 continue;
 
+            if (entity.Rigidbody.BodyType == BodyType2D.Static) continue;
             B2Vec2 position = b2Body_GetPosition(entry.Native);
             B2Vec2 velocity = b2Body_GetLinearVelocity(entry.Native);
             entity.Position = FromPhysics(position);
@@ -261,23 +266,22 @@ internal sealed class Box2DWorld2D : IDisposable
         shape.density = rigidbody.BodyType == BodyType2D.Dynamic ? density : 0;
 
         B2ShapeId nativeShape;
-        if (entity.CircleCollider is CircleCollider2D circleCollider)
+        if (entity.CircleCollider is not null)
         {
             B2Circle circle = new()
             {
-                center = ToPhysics(circleCollider.Offset),
-                radius = circleCollider.Radius / _pixelsPerMeter
+                center = ToPhysics(entity.ColliderOffset),
+                radius = entity.CircleRadius / _pixelsPerMeter
             };
             nativeShape = b2CreateCircleShape(nativeBody, shape, circle);
         }
         else
         {
-            BoxCollider2D boxCollider = entity.BoxCollider!;
-            Vector2 size = boxCollider.Size ?? entity.Size;
+            Vector2 size = entity.BoxSize;
             B2Polygon polygon = b2MakeOffsetBox(
                 size.X / (2 * _pixelsPerMeter),
                 size.Y / (2 * _pixelsPerMeter),
-                ToPhysics(boxCollider.Offset),
+                ToPhysics(entity.ColliderOffset),
                 b2MakeRot(0));
             nativeShape = b2CreatePolygonShape(nativeBody, shape, polygon);
         }
@@ -298,15 +302,15 @@ internal sealed class Box2DWorld2D : IDisposable
     {
         BoxCollider2D? box = entity.BoxCollider;
         CircleCollider2D? circle = entity.CircleCollider;
-        Vector2 size = box?.Size ?? entity.Size;
-        Vector2 offset = box?.Offset ?? circle?.Offset ?? Vector2.Zero;
+        Vector2 size = entity.BoxSize;
+        Vector2 offset = entity.ColliderOffset;
         return new ColliderSignature(
             body.BodyType,
             body.FixedRotation,
             box is not null,
             box?.IsTrigger ?? circle?.IsTrigger ?? false,
             size,
-            circle?.Radius ?? 0,
+            entity.CircleRadius,
             offset,
             box?.Density ?? circle?.Density ?? 0,
             box?.Friction ?? circle?.Friction ?? 0,
@@ -324,18 +328,18 @@ internal sealed class Box2DWorld2D : IDisposable
 
         if (entity.BoxCollider is BoxCollider2D box)
         {
-            Vector2 size = box.Size ?? entity.Size;
+            Vector2 size = entity.BoxSize;
             RequireFinite(size, nameof(box.Size));
-            RequireFinite(box.Offset, nameof(box.Offset));
+            RequireFinite(entity.ColliderOffset, nameof(box.Offset));
             ValidateMaterial(box.Density, box.Friction, box.Restitution);
             if (size.X <= 0 || size.Y <= 0)
                 throw new ArgumentOutOfRangeException(nameof(box.Size), "Box dimensions must be greater than zero.");
         }
         if (entity.CircleCollider is CircleCollider2D circle)
         {
-            RequireFinite(circle.Offset, nameof(circle.Offset));
+            RequireFinite(entity.ColliderOffset, nameof(circle.Offset));
             ValidateMaterial(circle.Density, circle.Friction, circle.Restitution);
-            if (!float.IsFinite(circle.Radius) || circle.Radius <= 0)
+            if (!float.IsFinite(entity.CircleRadius) || entity.CircleRadius <= 0)
                 throw new ArgumentOutOfRangeException(nameof(circle.Radius), "Circle radius must be finite and greater than zero.");
         }
     }

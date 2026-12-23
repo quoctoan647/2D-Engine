@@ -41,10 +41,18 @@ try
     if (!File.Exists(cli) || !Directory.Exists(sample))
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
+    ScriptCatalogChecks.Run(sample);
+    Workshop.Checks.VisualStudioChecks.Run(sample);
     CheckEntityEdits(sample);
+    CheckPngImport(sample, Path.Combine(repo, "tutorial", "assets", "basketball.png"), copy);
+    ComponentChecks.Run(sample, copy);
+    CheckHierarchy(sample);
     CheckScenePreview(sample);
     CheckSpritePicking(sample);
     CheckSceneDrag(sample);
+    CheckNavigation();
+    CheckCameraEditing(sample);
+    CheckCameraBinding(sample);
     if (args.Contains("--scenes-only"))
     {
         var level = CheckScenes(Path.Combine(repo, "Samples", "StarRelay"), copy);
@@ -72,6 +80,7 @@ try
         File.Copy(Path.Combine(sample, relative), target);
     }
 
+    CheckScriptBindings(copy);
     string log = await PlayService.RunCli(cli, copy, "validate");
     Require(log.Contains("Validated Engine2D"), log);
     Console.WriteLine("PASS TV4: Validate a sample in a path with spaces.");
@@ -99,8 +108,11 @@ try
         await child.WaitForExitAsync();
         Require(child.ExitCode == 0, "The built game failed its content check.");
         Console.WriteLine("PASS TV4: Build and run the saved scene at Y = 300 in validation mode.");
-        await PlayService.RunCli(cli, copy, "build");
-        Require(File.Exists(Path.Combine(copy, "Build", "MyGame.exe")), "Release export missing.");
+        string release = Path.Combine(copy, "Build");
+        string executable = Path.Combine(release, "MyGame.exe");
+        float ExportedY() => new EditorSession(release).Scene.Entities.Single(e => e.Id == "ball").Position.Y;
+        string exportLog = await PlayService.RunCli(cli, copy, "build");
+        Require(exportLog.Contains(executable) && File.Exists(executable) && ExportedY() == 300, "Release export missing.");
         Console.WriteLine("PASS T06.2: Only Release export writes Build/MyGame.exe.");
         string brokenScript = Path.Combine(copy, "Scripts", "Broken.cs");
         File.WriteAllText(brokenScript, "#error Test invalid script");
@@ -113,7 +125,21 @@ try
         {
             Console.WriteLine("PASS T06.2: A compiler error blocks launch.");
         }
+        saved.Move(new Vector2(480, 200));
+        saved.Save();
+        try
+        {
+            await PlayService.RunCli(cli, copy, "build");
+            throw new InvalidOperationException("Release export accepted a broken script.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("CS1029") && ex.Message.Contains("Broken.cs"))
+        {
+            Require(File.Exists(executable) && ExportedY() == 300, "Failed export replaced the previous build.");
+        }
         File.Delete(brokenScript);
+        await PlayService.RunCli(cli, copy, "build");
+        Require(File.Exists(executable) && ExportedY() == 200, "Retry did not export the updated scene.");
+        Console.WriteLine("PASS T11: Failed export preserves the previous build and retry publishes the saved scene.");
     }
 
     // Remove only the copy's texture. The tracked sample stays intact.
@@ -153,6 +179,87 @@ finally
     if (Directory.Exists(copy)) Directory.Delete(copy, recursive: true);
 }
 
+static void CheckScriptBindings(string copy)
+{
+    var catalog = ScriptCatalog.Scan(copy);
+    var ball = catalog.Scripts.Single(s => s.TypeId == "lab.ball");
+    var round = catalog.Create("RoundTimer", "test.round", isScene: true);
+    var floor = catalog.Create("FloorScript", "test.floor");
+    var doc = new EditorSession(copy) { SelectedId = "ball" };
+    var original = doc.SelectedScript;
+    doc.SetScript(ball);
+    Require(!doc.Dirty && ReferenceEquals(doc.SelectedScript, original), "Reselecting the same ID must keep properties.");
+    doc.SetScript(floor);
+    doc.History(false);
+    Require(doc.SelectedScript == original && original!.Properties.ContainsKey("moveSpeed"), "Undo lost script values.");
+    doc.SelectedId = null;
+    try { doc.SetScript(ball); throw new Exception("Entity binding on a scene."); }
+    catch (InvalidOperationException) { }
+    doc.SetScript(round);
+    doc.SelectedId = "floor";
+    doc.SetScript(floor);
+    doc.Save();
+    var saved = new EditorSession(copy);
+    Require(saved.SelectedScript?.TypeId == round.TypeId, "Save lost the scene script.");
+    saved.SelectedId = "floor";
+    Require(saved.SelectedScript?.TypeId == floor.TypeId, "Save lost the entity script.");
+    saved.SetScript(null);
+    saved.SelectedId = null;
+    saved.SetScript(null);
+    saved.History(false);
+    Require(saved.SelectedId == null && saved.SelectedScript?.TypeId == round.TypeId, "Scene undo failed.");
+    saved.History(true);
+    Require(saved.Dirty && saved.Scene.Script == null && File.Exists(Path.Combine(copy, floor.RelativePath)),
+        "Detaching should keep source and clear the binding.");
+    Console.WriteLine("PASS T18: scene and entity binding, Save, reopen, properties, detach and history.");
+}
+
+static void CheckPngImport(string sample, string png, string scratch)
+{
+    string root = Path.Combine(scratch, "K03");
+    foreach (string relative in new[] { "project.engine2d.json", "Scenes/Main.scene.json", "Assets/Textures/ball.png" })
+    {
+        string dest = Path.Combine(root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+        File.Copy(Path.Combine(sample, relative), dest);
+    }
+
+    var session = new EditorSession(root) { SelectedId = "ball" };
+    var ball = session.Selected!;
+    string original = ball.Sprite!.AssetPath;
+    string bad = Path.Combine(scratch, "bad.png");
+    File.WriteAllText(bad, "broken");
+    RejectInvalidImage();
+    using (var bitmap = new System.Drawing.Bitmap(2, 2))
+        bitmap.Save(bad, System.Drawing.Imaging.ImageFormat.Bmp);
+    RejectInvalidImage();
+
+    void RejectInvalidImage()
+    {
+        try { session.ImportPng(bad); throw new Exception("Invalid PNG accepted."); }
+        catch (InvalidDataException) { }
+        Require(!session.Dirty && ball.Sprite!.AssetPath == original &&
+            !Directory.EnumerateFiles(session.Workspace.AssetRootPath).Any(), "Invalid import changed the game.");
+    }
+
+    session.ImportPng(png).Validate();
+    string first = ball.Sprite.AssetPath;
+    session.ImportPng(png).Validate();
+    string second = ball.Sprite.AssetPath;
+    Require(first != second && second.StartsWith("Assets/") && !second.Contains('\\') &&
+        File.Exists(session.Workspace.ResolveAssetPath(first)) && session.Dirty, "Expected two distinct relative PNGs.");
+    session.Edit(ball.Name, ball.Position, new(80, 80), 40);
+    session.Save();
+    string moved = Path.Combine(scratch, "K03 moved");
+    Directory.Move(root, moved);
+    var reopened = new EditorSession(moved) { SelectedId = "ball" };
+    var saved = reopened.Selected!;
+    Require(saved.Sprite?.AssetPath == second && saved.Size == new Vector2(80) && saved.CircleCollider?.Radius == 40 &&
+        saved.Script?.TypeId == ball.Script?.TypeId && File.ReadAllBytes(png).SequenceEqual(
+            File.ReadAllBytes(reopened.Workspace.ResolveAssetPath(second))), "Moved sample lost its sprite or collider.");
+    Console.WriteLine("PASS T10 K03: invalid images, unique PNG imports, size and radius after move/reopen.");
+}
+
 static void CheckScenePreview(string sample)
 {
     var doc = new EditorSession(sample);
@@ -179,8 +286,11 @@ static void CheckScenePreview(string sample)
     }
     SpriteDraw[] Frame() => SceneSprites.BuildDrawList(doc.Workspace, scene, textures, white, Upload);
     var first = Frame();
-    Require(first.Length == 4 && first.Take(3).All(sprite => sprite.Texture == white) &&
-        first[3].Texture == image && first[3].Position == ball.Position, "Incorrect Ball Lab sprites.");
+    var goal = scene.Entities.Single(e => e.Id == "goal");
+    Require(goal.Rigidbody?.BodyType == BodyType2D.Static && goal.BoxCollider?.IsTrigger == true,
+        "The Ball Lab goal must be a static trigger.");
+    Require(first.Length == 5 && first.Take(4).All(sprite => sprite.Texture == white) &&
+        first[3].Position == goal.Position && first[^1].Texture == image && first[^1].Position == ball.Position, "Incorrect Ball Lab sprites.");
     Require(first.SequenceEqual(Frame()) && uploads == 1 && !doc.Dirty, "Preview changed or reloaded the scene.");
     var copy = ball.DeepClone();
     copy.Id = "second";
@@ -189,7 +299,7 @@ static void CheckScenePreview(string sample)
     copy.Size = new(80, 20);
     scene.Entities.Add(copy);
     var frame = Frame();
-    Require(frame.Length == 5 && frame[4].Position == copy.Position && frame[4].Rotation == copy.RotationRadians &&
+    Require(frame.Length == first.Length + 1 && frame[^1].Position == copy.Position && frame[^1].Rotation == copy.RotationRadians &&
         uploads == 1, "Layer ties must preserve scene order and share the texture.");
     var edges = Preview.Outline(copy, white, 0.5f);
     Require(edges.Length == 4 && edges[0].Size.Y == 4 &&
@@ -231,6 +341,76 @@ static void CheckSpritePicking(string sample)
     Require(Preview.Pick(scene, ball.Position + new Vector2(0, 35)) == other &&
         Preview.Pick(scene, ball.Position + new Vector2(35, 0)) is null, "Rotated bounds mismatch.");
     Console.WriteLine("PASS T07: Picking after resize, empty space, edges, overlapping layers and rotation.");
+}
+
+static void CheckCameraBinding(string sample)
+{
+    var doc = new EditorSession(sample);
+    var active = doc.Scene.ActiveCameraEntityId;
+    doc.SelectedId = active;
+    doc.Add(copy: true);
+    var second = doc.Selected!;
+    var original = EditorSession.Pose.Read(second);
+    var free = new SceneView(new(665, 123), 2);
+    Vector2 room = new(1920, 1080), panel = new(621, 489);
+    var aligned = free.Align(room, doc.GameSize, panel);
+    Require(aligned.Center == free.Center && Math.Abs(aligned.Zoom - 1) < .0001f &&
+        aligned.Project(doc.GameSize, panel) == free.Project(room, panel), "Alignment changed the free view scale.");
+    doc.SetCameraView(second, aligned);
+    doc.History(false);
+    Require(original == EditorSession.Pose.Read(second) && !doc.CanUndo, "Align must undo in one step.");
+    doc.History(true);
+    Require(doc.Center(second) == aligned.Center && doc.Scene.ActiveCameraEntityId == active,
+        "Viewing a second camera changed the game camera.");
+    Console.WriteLine("PASS T08.3: Align at different room/window sizes, two cameras and one-step history.");
+}
+
+static void CheckCameraEditing(string sample)
+{
+    var doc = new EditorSession(sample);
+    var camera = doc.Scene.Entities.Single(e => e.Id == doc.Scene.ActiveCameraEntityId);
+    doc.SelectedId = camera.Id;
+    camera.Camera!.Zoom = 1;
+    var start = camera.Position;
+    Vector2 press = start - new Vector2(0, 11);
+    Require(CameraGuides.Pick(doc, press, 2) == camera && CameraGuides.Pick(doc, start, 2) == null,
+        "Camera handle should leave the focus point clear.");
+    var drag = new SceneDrag(doc, camera, press);
+    drag.Move(press + Vector2.One);
+    drag.End(false);
+    Require(camera.Position == start && !doc.CanUndo, "Camera cancel changed history.");
+    doc.Edit(camera.Name, start + Vector2.One, camera.Size, 1, 2);
+    doc.History(false);
+    Require(camera.Position == start && camera.Camera!.Zoom == 1, "Camera Undo lost lens or position.");
+    doc.History(true);
+    Require(camera.Position == start + Vector2.One && camera.Camera!.Zoom == 2, "Camera Redo failed.");
+    var ball = doc.Scene.Entities.Single(e => e.Id == "ball");
+    camera.Camera!.FollowEntityId = ball.Id;
+    var move = new SceneDrag(doc, camera, ball.Position);
+    move.Move(ball.Position + new Vector2(40, 20));
+    move.End(true);
+    Require(camera.Camera.FollowOffset == new Vector2(40, 20), "Follow lost authored offset.");
+    doc.History(false);
+    Require(doc.Center(camera) == ball.Position, "Camera undo changed the follow target.");
+    var lens = CameraProjection.Fit(new(start, 2), doc.GameSize, new(800, 600));
+    Require(Math.Abs(lens.Zoom - 2 * 800f / 960) < .001f, "Camera preview distorted the game.");
+    Console.WriteLine("PASS T08.2: Camera picking, lens history, follow offset and projection.");
+}
+
+static void CheckNavigation()
+{
+    Vector2 room = new(960, 540), pixels = new(600, 270), pointer = new(185, 125);
+    var initial = SceneView.Fit(room);
+    var camera = initial.Project(room, pixels);
+    var moved = initial.Pan(new(20, -40), camera.Zoom);
+    Require(moved.Center == new Vector2(440, 350), "Pan ignored room scale.");
+    var zoomed = moved.ZoomAt(1.25f, pointer - pixels / 2, camera.Zoom);
+    var before = moved.Project(room, pixels).ScreenToWorld(pointer, 600, 270);
+    var after = zoomed.Project(room, pixels).ScreenToWorld(pointer, 600, 270);
+    Require(Vector2.Distance(before, after) < 0.001f, "Wheel zoom moved the cursor anchor.");
+    var framed = SceneView.Frame(before, new(56, 56), room, pixels);
+    Require(framed.Center == before && framed.Zoom == 4, "Selection frame failed.");
+    Console.WriteLine("PASS T08.1: Pan, wheel anchor and frame selection.");
 }
 
 static void CheckSceneDrag(string sample)
@@ -291,6 +471,37 @@ static void CheckSceneDrag(string sample)
         Require(originalCamera == (gameCamera.Position, gameCamera.Camera.Zoom), "Editor moved the game camera.");
         Console.WriteLine($"PASS T08 K02 at {zoom * 100}%: {start} -> {end}, Undo, Redo, cancel and branch.");
     }
+}
+
+static void CheckHierarchy(string sample)
+{
+    var doc = new EditorSession(sample);
+    doc.Add(false);
+    var rig = doc.Selected!;
+    var start = rig.Position;
+    doc.SelectedId = "ball";
+    var ball = doc.Selected!;
+    ball.Position = start + new Vector2(20, 0);
+    doc.Reparent(rig);
+    Require(ball.LocalPosition == new Vector2(20, 0), "Reparent lost world position.");
+    doc.SelectedId = rig.Id;
+    try { doc.Delete(); throw new Exception("Deleted a parent."); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("children")) { }
+    doc.Edit("Rig", start, rig.Size, 1, angle: MathF.PI / 2, scale: 2);
+    Require(Vector2.Distance(ball.Position, start + new Vector2(0, 40)) < .001f &&
+        Preview.Pick(doc.Scene, ball.Position) == ball, "Transformed child cannot be picked.");
+    doc.History(false);
+    doc.History(false);
+    Require(ball.Parent == null && doc.Selected == ball && ball.Position == start + new Vector2(20, 0), "Hierarchy undo.");
+    doc.History(true);
+    doc.History(true);
+    Require(ball.Parent == rig && rig.LocalScale == 2, "Hierarchy redo.");
+    doc.SelectedId = ball.Id;
+    doc.Edit(ball.Name, new(30, 0), ball.Size, ball.CircleCollider!.Radius, local: true);
+    Require(Vector2.Distance(ball.Position, start + new Vector2(0, 60)) < .001f, "Local Apply failed.");
+    doc.Add(true);
+    Require(doc.Selected!.Parent == rig && doc.Selected.Id != ball.Id, "Copy lost parent.");
+    Console.WriteLine("PASS T20: Reparent, protected delete, picking, history, local Apply and copy.");
 }
 
 static void CheckEntityEdits(string sample)
@@ -366,8 +577,15 @@ static EditorSession CheckScenes(string source, string folder)
     }
     catch (KeyNotFoundException) { }
     Require(level.Dirty && level.Selected?.Position.X == 215, "Failed switch discarded edits.");
+    var gameCamera = level.Scene.Entities.Single(e => e.Id == level.Scene.ActiveCameraEntityId);
+    var shot = new SceneView(new(450, 275), 1.25f);
+    level.SetCameraView(gameCamera, shot);
     level.Save();
     var reopened = menu.OpenScene("level2");
+    var restored = reopened.Scene.Entities.Single(e => e.Id == gameCamera.Id);
+    Require(reopened.Center(restored) == shot.Center && restored.Camera?.Zoom == shot.Zoom &&
+        reopened.Scene.ActiveCameraEntityId == gameCamera.Id, "Save lost the camera or its framing.");
+    Console.WriteLine("PASS T08.3: Saved and reopened camera position, lens and active ID.");
     Require(!level.Dirty && reopened.Scene.Entities.Single(e => e.Id == "player").Position.X == 215,
         "Saved changes missing from level 2.");
     Require(File.ReadAllText(menu.CurrentScenePath) == menuText &&
@@ -387,11 +605,12 @@ static async Task CheckLaunchModes(string cli, EditorSession level)
         using var session = Engine2DGame.CreateSession(workspace, Engine2DGame.LaunchSceneId());
         var scene = session.RuntimeScene;
         var camera = scene.Entities.Single(e => e.Id == scene.ActiveCameraEntityId);
-        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}");
+        File.WriteAllText("scene.txt", $"{scene.Name}/{camera.Position.X}/{camera.Parent?.Id}");
         return 0;
         """);
     level.SelectedId = "camera";
     level.Move(new Vector2(420, 270));
+    level.Reparent(level.Scene.Entities.Single(e => e.Id == "player"));
     foreach (bool current in new[] { true, false })
     {
         var build = await PlayService.BuildForPlay(cli, level, current);
@@ -400,7 +619,7 @@ static async Task CheckLaunchModes(string cli, EditorSession level)
         using var child = Process.Start(start) ?? throw new InvalidOperationException("Launch failed.");
         await child.WaitForExitAsync();
         string result = File.ReadAllText(Path.Combine(start.WorkingDirectory, "scene.txt"));
-        Require(child.ExitCode == 0 && result == (current ? "The Rift/420" : "Flight Deck/480"),
+        Require(child.ExitCode == 0 && result == (current ? "The Rift/420/player" : "Flight Deck/480/"),
             $"Incorrect play target or camera: {result}");
         Require(level.CurrentSceneId == "level2" && !level.Dirty, "Play changed the editor document.");
         Console.WriteLine($"PASS T06.4: {(current ? "Play Scene" : "Play Project")} launched {result}.");

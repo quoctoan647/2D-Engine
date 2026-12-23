@@ -120,6 +120,41 @@ The entity's scene attachment selects the script and sets the property:
 
 Supported exported property types are string, Boolean, integer, float, double, `Vector2`, and enums. Numeric properties can declare inclusive minimum and maximum values. Unknown property names or values with an incompatible type fail validation. The registry can be built from the explicitly selected game assembly with `ScriptRegistry.FromAssembly(assembly)` or from factories supplied by the host.
 
+### One script for a scene
+
+Use a scene script for a round timer, a wave counter or a level transition. The scene root can own one optional `script` with the same `typeId` and `properties` fields as an entity. Existing scenes omit it. Script IDs are unique across both kinds.
+
+```csharp
+using Engine2D.Core;
+
+[GameScript("round.timer")]
+public sealed class RoundTimer : ISceneScript
+{
+    [SceneProperty] public float Seconds { get; set; } = 60;
+    private float remaining;
+
+    public void OnEnter(SceneContext context) => remaining = Seconds;
+    public void OnUpdate(SceneContext context, float deltaTime)
+    {
+        remaining -= deltaTime;
+        if (remaining <= 0) context.RequestRestart();
+    }
+}
+```
+
+On the first fixed tick, `OnEnter` runs once before `OnUpdate`. The scene updates before entity scripts and physics. A transition requested during the tick takes effect after the scripts finish. On restart, transition or disposal, entity scripts stop first, then the entered scene receives `OnExit`. Restart creates a fresh script instance with the saved properties.
+
+`SceneContext` exposes the runtime scene, input, entity lookup, creation and removal, camera follow and transitions. `GameContext` extends it with the current entity and its physics operations.
+
+### Gameplay status
+
+Both scene and entity scripts can call `context.SetStatusText("Checkpoint reached")`.
+Workshop shows the message in embedded Play. A standalone player appends it to
+the window title. The last message stays visible until a script replaces it,
+calls `context.SetStatusText(null)` or the scene restarts or changes. When the
+script message clears, the optional `Engine2DGame.Run` status callback resumes.
+The message belongs to the running session and is never saved in a scene.
+
 ## Runtime and graphics boundary
 
 The CPU-only workspace and session entry points are:
@@ -128,7 +163,7 @@ The CPU-only workspace and session entry points are:
 var workspace = Engine2DWorkspace.Load(projectDirectory);
 var authoredScene = Scene2D.Load(workspace.GetScenePath("main"));
 ScriptRegistry scripts = ScriptRegistry.FromAssembly(typeof(Program).Assembly);
-using var session = new GameSession2D(authoredScene, scripts.Factories);
+using var session = new GameSession2D(authoredScene, scripts, workspace.CreateInputActionMap());
 session.Advance(1f / 60f, new InputSnapshot([GameKey2D.Right]));
 ```
 
