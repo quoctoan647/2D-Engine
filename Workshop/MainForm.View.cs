@@ -38,7 +38,8 @@ public partial class MainForm
             bool active = tool == choice;
             button.BackColor = active ? SystemColors.Highlight : SystemColors.Control;
             button.ForeColor = active ? SystemColors.HighlightText : SystemColors.ControlText;
-            button.UseVisualStyleBackColor = !active;
+            button.FlatAppearance.MouseOverBackColor = active ? SystemColors.Highlight : SystemColors.ControlLightLight;
+            button.FlatAppearance.MouseDownBackColor = active ? SystemColors.Highlight : SystemColors.ControlLight;
         }
         Mark(btnSelect, SceneTool.Select);
         Mark(btnMove, SceneTool.Move);

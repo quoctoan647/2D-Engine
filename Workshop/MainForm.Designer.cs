@@ -402,39 +402,47 @@ partial class MainForm
         toolBar.Padding = new Padding(0, 0, 0, 3);
 
         btnSelect.Name = "btnSelect";
-        btnSelect.Text = "Select  Q";
-        btnSelect.AutoSize = true;
-        btnSelect.Size = new Size(78, 28);
+        btnSelect.AccessibleName = "Select";
+        btnSelect.FlatStyle = FlatStyle.Flat;
+        btnSelect.FlatAppearance.BorderSize = 0;
+        btnSelect.Size = new Size(32, 28);
         btnSelect.Margin = new Padding(0, 1, 3, 1);
         btnSelect.Click += btnSelect_Click;
-        cameraHelp.SetToolTip(btnSelect, "Select only. Click empty space to clear selection.");
+        btnSelect.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnSelect, "Select (Q) — Click empty space to clear the selection.");
         toolBar.Controls.Add(btnSelect);
 
         btnMove.Name = "btnMove";
-        btnMove.Text = "Move  W";
-        btnMove.AutoSize = true;
-        btnMove.Size = new Size(78, 28);
+        btnMove.AccessibleName = "Move";
+        btnMove.FlatStyle = FlatStyle.Flat;
+        btnMove.FlatAppearance.BorderSize = 0;
+        btnMove.Size = new Size(32, 28);
         btnMove.Margin = new Padding(0, 1, 3, 1);
         btnMove.Click += btnMove_Click;
-        cameraHelp.SetToolTip(btnMove, "Drag a sprite or camera. Red moves along X, green along Y. Hold Ctrl to snap.");
+        btnMove.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnMove, "Move (W) — Drag a sprite or camera. Red locks X, green locks Y. Hold Ctrl to snap.");
         toolBar.Controls.Add(btnMove);
 
         btnRotate.Name = "btnRotate";
-        btnRotate.Text = "Rotate  E";
-        btnRotate.AutoSize = true;
-        btnRotate.Size = new Size(78, 28);
+        btnRotate.AccessibleName = "Rotate";
+        btnRotate.FlatStyle = FlatStyle.Flat;
+        btnRotate.FlatAppearance.BorderSize = 0;
+        btnRotate.Size = new Size(32, 28);
         btnRotate.Margin = new Padding(0, 1, 3, 1);
         btnRotate.Click += btnRotate_Click;
-        cameraHelp.SetToolTip(btnRotate, "Drag the blue ring. Hold Ctrl to snap to 15° increments.");
+        btnRotate.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnRotate, "Rotate (E) — Drag the ring. Hold Ctrl to snap to 15° steps.");
         toolBar.Controls.Add(btnRotate);
 
         btnResize.Name = "btnResize";
-        btnResize.Text = "Resize  R";
-        btnResize.AutoSize = true;
-        btnResize.Size = new Size(78, 28);
+        btnResize.AccessibleName = "Resize";
+        btnResize.FlatStyle = FlatStyle.Flat;
+        btnResize.FlatAppearance.BorderSize = 0;
+        btnResize.Size = new Size(32, 28);
         btnResize.Margin = new Padding(0, 1, 3, 1);
         btnResize.Click += btnResize_Click;
-        cameraHelp.SetToolTip(btnResize, "Drag a handle. Shift keeps proportions, Alt keeps the center, Ctrl snaps to the grid.");
+        btnResize.Paint += toolButton_Paint;
+        cameraHelp.SetToolTip(btnResize, "Resize (R) — Drag a handle. Shift keeps proportions, Alt keeps the center, Ctrl snaps to the grid.");
         toolBar.Controls.Add(btnResize);
 
         lblSnap.Name = "lblSnap";

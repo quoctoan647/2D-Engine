@@ -139,6 +139,13 @@ public partial class MainForm : Form
     private void btnMove_Click(object? sender, EventArgs e) => SetTool(SceneTool.Move);
     private void btnRotate_Click(object? sender, EventArgs e) => SetTool(SceneTool.Rotate);
     private void btnResize_Click(object? sender, EventArgs e) => SetTool(SceneTool.Resize);
+    private void toolButton_Paint(object? sender, PaintEventArgs e)
+    {
+        if (sender is not Button button) return;
+        var icon = button == btnSelect ? SceneTool.Select : button == btnMove ? SceneTool.Move :
+            button == btnRotate ? SceneTool.Rotate : SceneTool.Resize;
+        ToolIcon.Draw(e.Graphics, button.ClientSize, icon, button.Enabled ? button.ForeColor : SystemColors.GrayText);
+    }
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
