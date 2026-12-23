@@ -24,9 +24,12 @@ public partial class MainForm : Form
     private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
     private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
-    private void btnMinus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: false));
+    private void btnMinus_Click(object? sender, EventArgs e) => SetZoom(ZoomStep(zoomIn: false));
     private void btnZoom_Click(object? sender, EventArgs e) => FrameScene(selected: false);
-    private void btnPlus_Click(object? sender, EventArgs e) => SetZoom(Preview.ZoomStep(zoom, zoomIn: true));
+    private void btnPlus_Click(object? sender, EventArgs e) => SetZoom(ZoomStep(zoomIn: true));
+    private void cmbView_SelectionChangeCommitted(object? sender, EventArgs e) => BindCamera();
+    private void chkLockCamera_CheckedChanged(object? sender, EventArgs e) => UpdateZoomButtons();
+    private void btnAlignCamera_Click(object? sender, EventArgs e) => AlignCamera();
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
@@ -91,6 +94,8 @@ public partial class MainForm : Form
     {
         DisposePreview();
         doc = next;
+        boundCamera = null;
+        chkLockCamera.Checked = false;
         freeView = SceneView.Fit(next.Scene.Size);
         previewFailed = false;
         output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
@@ -160,6 +165,7 @@ public partial class MainForm : Form
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
         ShowValue(numRadius, item?.CircleCollider?.Radius);
+        UpdateZoomButtons();
         RefreshPreview();
     }
 
@@ -201,6 +207,7 @@ public partial class MainForm : Form
     {
         if (doc is null) return;
 
+        RefreshCameraChoices();
         tabsViewport.SelectedTab = tabScene;
         ShowPlayTargets();
         string? selectedId = doc.SelectedId;

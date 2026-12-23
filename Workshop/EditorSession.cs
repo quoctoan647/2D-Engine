@@ -73,6 +73,18 @@ public sealed class EditorSession
         Dirty = true;
     }
 
+    internal void SetCameraView(Entity2D item, SceneView next)
+    {
+        if (item.Camera is null || !Scene.Entities.Contains(item) ||
+            !float.IsFinite(next.Zoom) || next.Zoom <= 0 ||
+            !float.IsFinite(next.Center.X) || !float.IsFinite(next.Center.Y))
+            throw new ArgumentException("Choose a valid scene camera and a positive zoom.");
+        var start = Pose.Read(item);
+        if (Center(item) != next.Center) SetCenter(item, next.Center);
+        item.Camera.Zoom = next.Zoom;
+        FinishEdit(item, start);
+    }
+
     public void Move(Vector2 point)
     {
         if (Selected is not { } item || Center(item) == point) return;

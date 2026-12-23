@@ -14,6 +14,9 @@ internal readonly record struct SceneView(Vector2 Center, float Zoom)
 
     public SceneView Pan(Vector2 delta, float scale) => this with { Center = Center - delta / scale };
 
+    public SceneView Align(Vector2 room, Vector2 window, Vector2 pixels) =>
+        new(Center, Project(room, pixels).Zoom / CameraProjection.FitScale(window, pixels));
+
     public SceneView ZoomAt(float value, Vector2 offset, float scale)
     {
         // Keep the same room point under the cursor before and after zooming.

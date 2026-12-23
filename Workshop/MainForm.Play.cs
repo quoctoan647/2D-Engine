@@ -118,6 +118,7 @@ public partial class MainForm
         // Restore only controls that were enabled before the operation.
         var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c != tabsViewport && c is not Label).ToArray();
         pnlScene.Enabled = false;
+        cameraBar.Enabled = false;
         foreach (Control control in locked) control.Enabled = false;
         return locked;
     }
@@ -126,6 +127,7 @@ public partial class MainForm
     {
         foreach (Control control in locked) control.Enabled = true;
         pnlScene.Enabled = true;
+        cameraBar.Enabled = true;
         busy = false;
         UpdateZoomButtons();
         output.SelectionStart = output.TextLength;

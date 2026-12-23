@@ -34,6 +34,12 @@ partial class MainForm
         cmbScene = new ComboBox();
         tabsViewport = new TabControl();
         tabScene = new TabPage();
+        cameraBar = new TableLayoutPanel();
+        cmbView = new ComboBox();
+        chkLockCamera = new CheckBox();
+        btnAlignCamera = new Button();
+        components = new System.ComponentModel.Container();
+        cameraHelp = new ToolTip(components);
         tabGame = new TabPage();
         pnlGame = new Panel();
         chkExternal = new CheckBox();
@@ -232,6 +238,46 @@ partial class MainForm
         tabScene.Name = "tabScene";
         tabScene.Text = "Scene";
         tabScene.Controls.Add(pnlScene);
+        tabScene.Controls.Add(cameraBar);
+
+        cameraBar.Name = "cameraBar";
+        cameraBar.Dock = DockStyle.Top;
+        cameraBar.Size = new Size(602, 34);
+        cameraBar.ColumnCount = 3;
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        cameraBar.RowCount = 1;
+        cameraBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        cameraBar.Controls.Add(cmbView, 0, 0);
+        cameraBar.Controls.Add(chkLockCamera, 1, 0);
+        cameraBar.Controls.Add(btnAlignCamera, 2, 0);
+
+        cmbView.Name = "cmbView";
+        cmbView.AccessibleName = "Scene view camera";
+        cmbView.Margin = new Padding(0, 2, 6, 2);
+        cmbView.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        cmbView.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbView.Enabled = false;
+        cmbView.SelectionChangeCommitted += cmbView_SelectionChangeCommitted;
+        cameraHelp.SetToolTip(cmbView, "Free View: middle-drag to pan, wheel to zoom, F to frame selection, Home to fit. Choose a camera to look through it.");
+
+        chkLockCamera.Name = "chkLockCamera";
+        chkLockCamera.Text = "Lock Camera to View";
+        chkLockCamera.AutoSize = true;
+        chkLockCamera.Anchor = AnchorStyles.Left;
+        chkLockCamera.Enabled = false;
+        chkLockCamera.CheckedChanged += chkLockCamera_CheckedChanged;
+        cameraHelp.SetToolTip(chkLockCamera, "Middle-drag and zoom now edit the viewed camera. Undo restores the previous pose.");
+
+        btnAlignCamera.Name = "btnAlignCamera";
+        btnAlignCamera.Text = "Align Camera to View";
+        btnAlignCamera.Margin = new Padding(6, 2, 0, 2);
+        btnAlignCamera.Size = new Size(165, 28);
+        btnAlignCamera.Anchor = AnchorStyles.Right;
+        btnAlignCamera.Enabled = false;
+        btnAlignCamera.Click += btnAlignCamera_Click;
+        cameraHelp.SetToolTip(btnAlignCamera, "Select a camera in Hierarchy, then copy the center and scale of Free View to that camera.");
 
         tabGame.Name = "tabGame";
         tabGame.Text = "Game";
@@ -532,6 +578,11 @@ partial class MainForm
     private ComboBox cmbScene;
     private TabControl tabsViewport;
     private TabPage tabScene;
+    private TableLayoutPanel cameraBar;
+    private ComboBox cmbView;
+    private CheckBox chkLockCamera;
+    private Button btnAlignCamera;
+    private ToolTip cameraHelp;
     private TabPage tabGame;
     private Panel pnlGame;
     private CheckBox chkExternal;
