@@ -10,6 +10,7 @@ internal static class GameplayCheck
         {
             CheckDirectStarts(workspace);
             CheckSelection(workspace);
+            CheckSceneButtons(workspace);
             CheckLossAndRestart(workspace);
             CheckCompleteRun(workspace);
             Console.WriteLine("StarRelay gameplay: direct starts, loss/retry, and all three levels passed.");
@@ -20,6 +21,29 @@ internal static class GameplayCheck
             Console.Error.WriteLine($"StarRelay gameplay check failed: {exception.Message}");
             return 1;
         }
+    }
+
+    private static void CheckSceneButtons(Engine2DWorkspace workspace)
+    {
+        using var session = Engine2DGame.CreateSession(workspace);
+        Entity2D marker = Find(session, "cursor")!;
+        Tap(session, GameKey2D.Down);
+        Require(marker.Position == Find(session, "level2")!.Position,
+            "Down should move the built-in button selection marker to route 2.");
+        Tap(session, GameKey2D.Down);
+        Require(marker.Position == Find(session, "level3")!.Position,
+            "Down should move the built-in button selection marker to route 3.");
+        Tap(session, GameKey2D.Down);
+        Require(marker.Position == Find(session, "level1")!.Position,
+            "Menu navigation should wrap to the first button.");
+
+        Entity2D second = Find(session, "level2")!;
+        Advance(session, session.FixedStepSeconds, pointer: new PointerSnapshot2D(WorldPosition: second.Position));
+        Require(marker.Position == second.Position && session.RuntimeScene.Name == "Flight Deck",
+            "Pointer hover should select a route without activating it.");
+        Tap(session, GameKey2D.Digit3);
+        Require(session.RuntimeScene.Name == "Crown Array",
+            "A button's configured input action should open its configured scene.");
     }
 
     private static void CheckDirectStarts(Engine2DWorkspace workspace)
@@ -116,6 +140,9 @@ internal static class GameplayCheck
 
     private static void Advance(GameSession2D session, float seconds, params GameKey2D[] keys) =>
         session.Advance(seconds, new InputSnapshot(keys));
+
+    private static void Advance(GameSession2D session, float seconds, PointerSnapshot2D pointer) =>
+        session.Advance(seconds, new InputSnapshot(pointer));
 
     private static void Require(bool condition, string message)
     {

@@ -17,6 +17,12 @@ the front row reaches your ship. A hit grants a short shield while the ship flas
 6. After a win press Enter for the next sector. After a defeat press Enter
    to retry. After sector 3, Enter returns to the flight deck.
 
+The flight deck uses one built-in **SceneButton** on each route. In Workshop,
+select a route and edit **Target scene**, **Input action** and **Navigation order**
+in the script property panel. The route's entity sprite is its hit area. The
+selection marker follows keyboard focus, while pointer hover and click use the
+same route objects. Use **Create → Scene Button** to add another route.
+
 For standalone development open `MyGame.csproj` directly in
 Visual Studio and press F5. It references Engine2D.Runtime in this repository.
 
@@ -37,12 +43,12 @@ In Workshop select **The Rift (level2)** in the Scene list. **Play Scene**
 (F6) opens The Rift directly. **Play Project** (F5) opens the flight deck.
 Selecting a route in the running game leaves the editor document unchanged.
 
-In each level, select the `player` entity in the JSON to change
-`script.properties.speed` (fleet speed), `fireInterval` (seconds between
-enemy shots), `shotSpeed` or `nextScene`. Each enemy has an ID starting
+In each level, select **Pilot → Properties** to change Speed (fleet speed),
+FireInterval (seconds between enemy shots), ShotSpeed or NextScene. Click
+**Apply** and save the scene. Each enemy has an ID starting
 with `drone-`. Change its position to reshape a formation. Every level
-owns its camera and ship. The menu script uses the route entities' world
-bounds for mouse selection. All PNGs are original artwork for this sample.
+owns its camera and ship. Buttons test the pointer in their local coordinates.
+All PNGs are original artwork for this sample.
 
 ## Verify without opening a window
 
