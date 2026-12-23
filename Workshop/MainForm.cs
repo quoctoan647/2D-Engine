@@ -30,8 +30,11 @@ public partial class MainForm : Form
     private void btnPause_Click(object? sender, EventArgs e) => SendPlayback(paused ? "resume" : "pause");
     private void btnStep_Click(object? sender, EventArgs e) => SendPlayback("step");
     private void MainForm_FormClosing(object? sender, FormClosingEventArgs e) => CheckClosing(e);
-    private void pnlScene_Resize(object? sender, EventArgs e) => pnlScene.Invalidate();
-    private void pnlScene_Paint(object? sender, PaintEventArgs e) => DrawBounds(e);
+    private void MainForm_FormClosed(object? sender, FormClosedEventArgs e) => DisposePreview();
+    private void pnlScene_HandleCreated(object? sender, EventArgs e) => RefreshPreview();
+    private void pnlScene_HandleDestroyed(object? sender, EventArgs e) => DisposePreview();
+    private void pnlScene_Resize(object? sender, EventArgs e) => RefreshPreview();
+    private void pnlScene_VisibleChanged(object? sender, EventArgs e) => RefreshPreview();
     private void listEntities_SelectedIndexChanged(object? sender, EventArgs e) => SelectItem();
 
     private void btnSave_Click(object? sender, EventArgs e)
@@ -57,21 +60,28 @@ public partial class MainForm : Form
         {
             var next = new EditorSession(dialog.SelectedPath);
             if (!CanDiscard()) return;
-            doc = next;
             cmbScene.Items.Clear();
-            foreach (var scene in doc.Workspace.Settings.Scenes)
+            foreach (var scene in next.Workspace.Settings.Scenes)
                 cmbScene.Items.Add($"{scene.Name} ({scene.Id})");
+            Text = $"Workshop — {next.Workspace.Settings.Name}";
+            OpenDocument(next);
             SelectCurrentScene();
             cmbScene.Enabled = cmbScene.Items.Count > 1;
-            Text = $"Workshop — {next.Workspace.Settings.Name}";
-            BindList();
             btnSave.Enabled = btnValidate.Enabled = btnBuild.Enabled = btnPlay.Enabled = btnPlayProject.Enabled = true;
-            output.Text = $"Opened {next.Workspace.RootDirectory}\r\n{next.Scene.Entities.Count} entities";
         }
         catch (Exception ex)
         {
             output.Text = $"Cannot open {dialog.SelectedPath}\r\n{ex.Message}";
         }
+    }
+
+    private void OpenDocument(EditorSession next)
+    {
+        DisposePreview();
+        doc = next;
+        previewFailed = false;
+        output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
+        BindList();
     }
 
     private void SelectCurrentScene()
@@ -96,9 +106,7 @@ public partial class MainForm : Form
                 if (choice == DialogResult.Cancel) return;
                 if (choice == DialogResult.Yes) doc.Save();
             }
-            doc = next;
-            BindList();
-            output.Text = $"Opened {doc.CurrentScenePath}\r\n{doc.Scene.Entities.Count} entities";
+            OpenDocument(next);
         }
         catch (Exception error)
         {
@@ -135,7 +143,7 @@ public partial class MainForm : Form
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
         ShowValue(numRadius, item?.CircleCollider?.Radius);
-        pnlScene.Invalidate();
+        RefreshPreview();
     }
 
     private static void ShowValue(NumericUpDown box, float? value)

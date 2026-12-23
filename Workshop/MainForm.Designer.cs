@@ -39,6 +39,7 @@ partial class MainForm
         chkExternal = new CheckBox();
         lblGame = new Label();
         pnlScene = new Panel();
+        lblSceneStatus = new Label();
         btnMinus = new Button();
         btnPlus = new Button();
         lblInspector = new Label();
@@ -261,8 +262,17 @@ partial class MainForm
         pnlScene.Name = "pnlScene";
         pnlScene.Dock = DockStyle.Fill;
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
-        pnlScene.Paint += pnlScene_Paint;
+        pnlScene.Controls.Add(lblSceneStatus);
         pnlScene.Resize += pnlScene_Resize;
+        pnlScene.VisibleChanged += pnlScene_VisibleChanged;
+        pnlScene.HandleCreated += pnlScene_HandleCreated;
+        pnlScene.HandleDestroyed += pnlScene_HandleDestroyed;
+
+        lblSceneStatus.Name = "lblSceneStatus";
+        lblSceneStatus.Dock = DockStyle.Fill;
+        lblSceneStatus.ForeColor = Color.LightGray;
+        lblSceneStatus.TextAlign = ContentAlignment.MiddleCenter;
+        lblSceneStatus.Text = "Open a project to preview its scene.";
 
         btnMinus.Name = "btnMinus";
         btnMinus.Location = new Point(762, 48);
@@ -429,6 +439,7 @@ partial class MainForm
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Workshop";
         FormClosing += MainForm_FormClosing;
+        FormClosed += MainForm_FormClosed;
         ((System.ComponentModel.ISupportInitialize)numX).EndInit();
         ((System.ComponentModel.ISupportInitialize)numY).EndInit();
         ((System.ComponentModel.ISupportInitialize)numW).EndInit();
@@ -467,6 +478,7 @@ partial class MainForm
     private CheckBox chkExternal;
     private Label lblGame;
     private Panel pnlScene;
+    private Label lblSceneStatus;
     private Button btnMinus;
     private Button btnPlus;
     private Label lblInspector;
