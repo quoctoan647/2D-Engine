@@ -70,9 +70,27 @@ internal static class PlayService
         var stderr = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
 
-        string log = (await stdout + Environment.NewLine + await stderr).Trim();
+        string standard = await stdout;
+        string errors = await stderr;
+        string log = (standard + Environment.NewLine + errors).Trim();
         if (process.ExitCode != 0)
-            throw new InvalidOperationException($"{workspace}\r\nExit {process.ExitCode}\r\n{log}");
+            throw new CliFailure(process.ExitCode, workspace, log, errors);
         return log;
+    }
+}
+
+internal sealed class CliFailure : InvalidOperationException
+{
+    public string Summary { get; }
+
+    public CliFailure(int exitCode, string root, string log, string stderr)
+        : base($"{root}\r\nExit {exitCode}\r\n{log}")
+    {
+        // MSBuild includes diagnostics in stdout. Content validation writes to stderr.
+        var first = log.Split('\n').FirstOrDefault(line => line.Contains(": error ", StringComparison.OrdinalIgnoreCase));
+        string detail = first?.Trim() ?? (string.IsNullOrWhiteSpace(stderr) ? log : stderr)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "";
+        string prefix = Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar;
+        Summary = $"Exit {exitCode}\r\n" + detail.Replace(prefix, "", StringComparison.OrdinalIgnoreCase);
     }
 }

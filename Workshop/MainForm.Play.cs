@@ -134,6 +134,18 @@ public partial class MainForm
         output.ScrollToCaret();
     }
 
+    private void ReportFailure(Exception error, string action, string project, string root, Stopwatch timer, string? staleBuild = null)
+    {
+        timer.Stop();
+        // UnlockEditor scrolls to the end. Keep the actionable error visible there.
+        var failure = error as CliFailure;
+        string details = failure is null ? "" : failure.Message + "\r\n";
+        string warning = staleBuild is null ? "" :
+            $"Previous build in {staleBuild} may be out of date. Fix the error and build again.\r\n";
+        output.Text = $"{details}Project: {project}\r\nFolder: {root}\r\n" +
+            $"Status: FAIL\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s\r\n{warning}{failure?.Summary ?? error.Message}";
+    }
+
     private async Task RunProjectCommandAsync(bool export)
     {
         if (busy || doc is null) return;
@@ -164,11 +176,8 @@ public partial class MainForm
         }
         catch (Exception ex)
         {
-            timer.Stop();
-            output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
-                $"Status: FAIL\r\n{action} time: {timer.Elapsed.TotalSeconds:F2} s";
-            if (export && File.Exists(Path.Combine(destination, "MyGame.exe")))
-                output.AppendText($"\r\nPrevious build in {destination} may be out of date. Fix the error and build again.");
+            ReportFailure(ex, action, projectName, root, timer,
+                export && File.Exists(Path.Combine(destination, "MyGame.exe")) ? destination : null);
         }
         finally
         {
@@ -235,8 +244,7 @@ public partial class MainForm
         }
         catch (Exception ex)
         {
-            output.Text = $"{ex.Message}\r\nProject: {projectName}\r\nFolder: {root}\r\n" +
-                $"Status: FAIL\r\nPlay time: {timer.Elapsed.TotalSeconds:F2} s";
+            ReportFailure(ex, "Play", projectName, root, timer);
         }
         finally
         {

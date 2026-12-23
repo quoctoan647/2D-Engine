@@ -121,9 +121,12 @@ try
             await PlayService.BuildForPlay(cli, saved);
             throw new InvalidOperationException("Play accepted a stale Debug game after a compiler error.");
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("CS1029"))
+        catch (CliFailure ex) when (ex.Message.Contains("CS1029"))
         {
-            Console.WriteLine("PASS T06.2: A compiler error blocks launch.");
+            Require(ex.Summary.Contains("Exit 1") && VisualStudioLauncher.TryParseDiagnostic(copy,
+                ex.Summary.Split('\n').Last(), out var file, out int line, out _) && file == "Scripts/Broken.cs" && line == 1,
+                "The first compiler error must be visible and open the correct source line.");
+            Console.WriteLine("PASS T13: A compiler error blocks launch and identifies the source line.");
         }
         saved.Move(new Vector2(480, 200));
         saved.Save();
@@ -149,9 +152,9 @@ try
         await PlayService.RunCli(cli, copy, "validate");
         throw new InvalidOperationException("Validation accepted a missing texture.");
     }
-    catch (InvalidOperationException ex) when (ex.Message.Contains("Exit 1") &&
-                                               ex.Message.Contains("Assets/Textures/ball.png"))
+    catch (CliFailure ex) when (ex.Message.Contains("Exit 1") && ex.Message.Contains("Assets/Textures/ball.png"))
     {
+        Require(ex.Summary.Contains("Assets/Textures/ball.png"), "The failure summary lost the missing file path.");
         Console.WriteLine("PASS TV4: Report the missing image path and exit code.");
     }
     if (checkPlay)
