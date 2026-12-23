@@ -212,6 +212,7 @@ partial class MainForm
         btnOpen.Size = new Size(88, 32);
         btnOpen.Text = "Open...";
         btnOpen.Click += btnOpen_Click;
+        cameraHelp.SetToolTip(btnOpen, "Open project (Ctrl+O)");
         Controls.Add(btnOpen);
 
         btnSave.Name = "btnSave";
@@ -220,6 +221,7 @@ partial class MainForm
         btnSave.Text = "Save";
         btnSave.Enabled = false;
         btnSave.Click += btnSave_Click;
+        cameraHelp.SetToolTip(btnSave, "Save current scene (Ctrl+S)");
         Controls.Add(btnSave);
 
         btnUndo.Name = "btnUndo";
@@ -228,6 +230,7 @@ partial class MainForm
         btnUndo.Text = "Undo";
         btnUndo.Enabled = false;
         btnUndo.Click += btnUndo_Click;
+        cameraHelp.SetToolTip(btnUndo, "Undo (Ctrl+Z)");
         Controls.Add(btnUndo);
 
         btnRedo.Name = "btnRedo";
@@ -236,6 +239,7 @@ partial class MainForm
         btnRedo.Text = "Redo";
         btnRedo.Enabled = false;
         btnRedo.Click += btnRedo_Click;
+        cameraHelp.SetToolTip(btnRedo, "Redo (Ctrl+Y or Ctrl+Shift+Z)");
         Controls.Add(btnRedo);
 
         btnValidate.Name = "btnValidate";

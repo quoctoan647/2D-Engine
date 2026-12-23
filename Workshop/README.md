@@ -9,6 +9,17 @@
 5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
 6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
 
+## Editor shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+O | Open a game folder. |
+| Ctrl+S | Save the current scene. Apply Inspector changes first. |
+| Ctrl+Z | Undo the last scene edit. |
+| Ctrl+Y or Ctrl+Shift+Z | Redo the last undone edit. |
+
+Undo and Redo stay with editable text and number fields while typing. Focus Scene or Hierarchy to use scene history. The four transform icons in Free View show their names and shortcuts on hover.
+
 ## Scene and entity scripts (T18)
 
 Use a copy of Ball Lab under `Practice/Ball Lab T18` to keep the sample project reference at the same depth. Only open trusted game projects in Visual Studio.

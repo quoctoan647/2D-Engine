@@ -196,6 +196,13 @@ public partial class MainForm : Form
     private void btnSave_Click(object? sender, EventArgs e)
     {
         if (busy || doc is null) return;
+        if (HasPendingEdits(doc))
+        {
+            var apply = doc.Selected is null ? btnGravity : btnApply;
+            output.Text = $"Unapplied changes. Click {apply.Text}, then save again.";
+            apply.Focus();
+            return;
+        }
         TryEdit(() =>
         {
             doc.Save();

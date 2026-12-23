@@ -188,6 +188,24 @@ public partial class MainForm
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (!busy && !Navigating && keyData.HasFlag(Keys.Control))
+        {
+            // Leave text editing shortcuts to the focused field.
+            bool typing = ActiveControl is TextBoxBase { ReadOnly: false } or UpDownBase;
+            Button? command = keyData switch
+            {
+                Keys.Control | Keys.O => btnOpen,
+                Keys.Control | Keys.S => btnSave,
+                Keys.Control | Keys.Z when !typing => btnUndo,
+                (Keys.Control | Keys.Y) or (Keys.Control | Keys.Shift | Keys.Z) when !typing => btnRedo,
+                _ => null
+            };
+            if (command is { Enabled: true })
+            {
+                command.PerformClick();
+                return true;
+            }
+        }
         if (Navigating && (keyData & Keys.KeyCode) == Keys.Escape)
         {
             CancelDrag();
