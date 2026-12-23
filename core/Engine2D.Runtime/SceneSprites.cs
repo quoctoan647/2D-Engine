@@ -31,7 +31,7 @@ public static class SceneSprites
                 texture = upload(PngTextureLoader.Load(path));
                 textures.Add(sprite.AssetPath, texture);
             }
-            return new SpriteDraw(texture, entity.Position, entity.Size, entity.RotationRadians,
+            return new SpriteDraw(texture, entity.Position, entity.WorldSize, entity.RotationRadians,
                 sprite.Tint, new Vector4(0, 0, 1, 1));
         }).ToArray();
     }

@@ -6,7 +6,8 @@ namespace Workshop;
 // A drag edits one object in place. History only sees its start and final positions.
 internal sealed class SceneDrag(EditorSession session, Entity2D item, Vector2 press)
 {
-    private readonly Vector2 start = item.Position;
+    private readonly EditorSession.Pose original = EditorSession.Pose.Read(item);
+    private readonly Vector2 start = session.Center(item);
     private bool ended;
 
     public bool Move(Vector2 pointer)
@@ -14,8 +15,9 @@ internal sealed class SceneDrag(EditorSession session, Entity2D item, Vector2 pr
         if (ended || session.Selected != item) return false;
         // Use total displacement to retain the grab offset without accumulating rounding errors.
         var position = start + (pointer - press);
-        if (position == item.Position) return false;
-        item.Position = position;
+        if (position == session.Center(item)) return false;
+        if (position == start) original.Restore(item);
+        else session.SetCenter(item, position);
         return true;
     }
 
@@ -24,8 +26,8 @@ internal sealed class SceneDrag(EditorSession session, Entity2D item, Vector2 pr
         if (ended) return;
         ended = true;
         if (commit && session.Selected == item)
-            session.FinishMove(start);
+            session.FinishEdit(item, original);
         else
-            item.Position = start;
+            original.Restore(item);
     }
 }

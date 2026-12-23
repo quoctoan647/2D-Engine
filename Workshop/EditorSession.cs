@@ -1,4 +1,5 @@
 using Engine2D.Core;
+using Engine2D.Graphics;
 using Engine2D.Runtime;
 using System.Numerics;
 
@@ -14,7 +15,26 @@ public sealed class EditorSession
     public bool Dirty { get; private set; }
     public bool CanUndo => undo.Count > 0;
     public bool CanRedo => redo.Count > 0;
-    private record Change(string Id, Vector2 From, Vector2 To);
+    private abstract record Change;
+    private sealed record EntityChange(string Id, Pose From, Pose To, string? PreviousCamera, string? NextCamera) : Change;
+    private sealed record GravityChange(Vector2 From, Vector2 To) : Change;
+    internal readonly record struct Pose(Entity2D? Parent, Vector2 Position, float Angle, float Scale,
+        string Name, Vector2 Size, ComponentState Components)
+    {
+        public static Pose Read(Entity2D item) =>
+            new(item.Parent, item.LocalPosition, item.LocalRotationRadians, item.LocalScale,
+                item.Name, item.Size, ComponentState.Read(item));
+
+        public void Restore(Entity2D item)
+        {
+            item.LocalPosition = Position;
+            item.LocalRotationRadians = Angle;
+            item.LocalScale = Scale;
+            item.Name = Name;
+            item.Size = Size;
+            if (Components != ComponentState.Read(item)) Components.Restore(item);
+        }
+    }
     private readonly Stack<Change> undo = new();
     private readonly Stack<Change> redo = new();
 
@@ -32,40 +52,125 @@ public sealed class EditorSession
     // Keep selection, undo and unsaved edits on the old document until the form accepts the switch.
     public EditorSession OpenScene(string sceneId) => new(Workspace, sceneId);
 
+    public Vector2 GameSize => new(Workspace.Settings.Window.Width, Workspace.Settings.Window.Height);
+
+    private Entity2D? Target(Entity2D item) => item.Camera?.FollowEntityId is { Length: > 0 } id
+        ? Scene.Entities.FirstOrDefault(e => e.Id == id) : null;
+
+    public Vector2 Center(Entity2D item) =>
+        Target(item) is { } target ? target.Position + item.Camera!.FollowOffset : item.Position;
+
+    internal void SetCenter(Entity2D item, Vector2 point)
+    {
+        if (Target(item) is { } target) item.Camera!.FollowOffset = point - target.Position;
+        item.Position = point;
+    }
+
     public void FinishMove(Vector2 start)
     {
-        if (Selected is not { } e || e.Position == start) return;
-        undo.Push(new(e.Id, start, e.Position));
+        if (Selected is { } e)
+            FinishEdit(e, Pose.Read(e) with { Position = e.Parent?.InverseTransformPoint(start) ?? start });
+    }
+
+    public void Reparent(Entity2D? parent)
+    {
+        if (Selected is not { } item) return;
+        var start = Pose.Read(item);
+        Scene.Reparent(item, parent);
+        FinishEdit(item, start);
+    }
+
+    internal void FinishEdit(Entity2D e, Pose start)
+        => FinishEdit(e, start, Scene.ActiveCameraEntityId);
+
+    private void FinishEdit(Entity2D e, Pose start, string? previousCamera)
+    {
+        var end = Pose.Read(e);
+        if (start == end && previousCamera == Scene.ActiveCameraEntityId) return;
+        undo.Push(new EntityChange(e.Id, start, end, previousCamera, Scene.ActiveCameraEntityId));
         redo.Clear();
         Dirty = true;
     }
 
-    public void Move(Vector2 point)
+    internal void SetCameraView(Entity2D item, SceneView next)
     {
-        if (Selected is not { } item || item.Position == point) return;
-        var start = item.Position;
-        item.Position = point;
-        FinishMove(start);
+        if (item.Camera is null || !Scene.Entities.Contains(item) ||
+            !float.IsFinite(next.Zoom) || next.Zoom <= 0 ||
+            !float.IsFinite(next.Center.X) || !float.IsFinite(next.Center.Y))
+            throw new ArgumentException("Choose a valid scene camera and a positive zoom.");
+        var start = Pose.Read(item);
+        if (Center(item) != next.Center) SetCenter(item, next.Center);
+        item.Camera.Zoom = next.Zoom;
+        FinishEdit(item, start);
     }
 
-    public void Edit(string name, Vector2 pos, Vector2 size, float radius)
+    public void Move(Vector2 point)
+    {
+        if (Selected is not { } item || Center(item) == point) return;
+        var start = Pose.Read(item);
+        SetCenter(item, point);
+        FinishEdit(item, start);
+    }
+
+    public void Edit(string name, Vector2 pos, Vector2 size, float radius, float? zoom = null,
+        float? angle = null, float? scale = null, bool local = false)
     {
         if (Selected is not { } e) return;
 
         if (string.IsNullOrWhiteSpace(name) || size.X <= 0 || size.Y <= 0 || radius <= 0)
             throw new ArgumentException("Check name and size");
 
-        e.Name = name.Trim();
-        e.Size = size;
+        if (zoom.HasValue && (!float.IsFinite(zoom.Value) || zoom.Value <= 0))
+            throw new ArgumentException("Camera zoom must be positive.");
+        if (scale is float s && (!float.IsFinite(s) || s <= 0))
+            throw new ArgumentException("Scale must be positive.");
+        var parts = ComponentState.Read(e);
+        if (parts.Shape is { Radius: not null } circle)
+            parts = parts with { Shape = circle with { Radius = radius } };
+        if (parts.Camera is { } lens && zoom.HasValue)
+            parts = parts with { Camera = lens with { Zoom = zoom.Value } };
+        Apply(name, pos, size, angle, scale, local, parts, Scene.ActiveCameraEntityId);
+    }
 
-        if (e.CircleCollider != null)
-            e.CircleCollider.Radius = radius;
+    internal void Apply(string name, Vector2 position, Vector2 size, float? angle, float? scale,
+        bool local, ComponentState parts, string? activeCamera)
+    {
+        if (Selected is not { } item) return;
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var start = Pose.Read(item);
+        string? previous = Scene.ActiveCameraEntityId;
+        // Validate the whole draft before changing the selected object or its history.
+        var candidate = Scene.DeepClone();
+        var draft = candidate.Entities.Single(e => e.Id == item.Id);
+        parts.Restore(draft);
+        draft.Name = name.Trim();
+        draft.Size = size;
+        if (angle.HasValue)
+        {
+            if (local) draft.LocalRotationRadians = angle.Value;
+            else draft.RotationRadians = angle.Value;
+        }
+        if (scale.HasValue)
+            draft.LocalScale = local ? scale.Value : scale.Value / (draft.Parent?.WorldScale ?? 1);
+        if (local && draft.Parent is { } parent)
+            position = position == parent.InverseTransformPoint(Center(item)) ? Center(item) : parent.TransformPoint(position);
+        if (Target(draft) is { } target)
+        {
+            var lens = draft.Camera!;
+            if (item.Camera is { } old && lens.FollowEntityId == old.FollowEntityId &&
+                lens.FollowOffset == old.FollowOffset && position != Center(item))
+                lens.FollowOffset = position - target.Position;
+            draft.Position = target.Position + lens.FollowOffset;
+        }
+        else if (position != Center(item) || Target(item) != null) draft.Position = position;
+        candidate.ActiveCameraEntityId = activeCamera;
+        if (candidate.Validate().FirstOrDefault() is { } error) throw new ArgumentException(error);
+        if (parts.Sprite is { Path.Length: > 0 } sprite && sprite.Path != item.Sprite?.AssetPath)
+            PngTextureLoader.Load(Workspace.ResolveAssetPath(sprite.Path));
 
-        if (e.BoxCollider != null)
-            e.BoxCollider.Size = size;
-
-        Move(pos);
-        Dirty = true;
+        Pose.Read(draft).Restore(item);
+        Scene.ActiveCameraEntityId = activeCamera;
+        FinishEdit(item, start, previous);
     }
 
     public void Save()
@@ -74,8 +179,11 @@ public sealed class EditorSession
         Dirty = false;
     }
 
-    public void Add(bool copy)
+    public void Add(bool copy, string? id = null)
     {
+        id = id?.Trim();
+        if (!string.IsNullOrEmpty(id) && Scene.Entities.Any(e => e.Id == id))
+            throw new ArgumentException($"ID '{id}' is already in use.");
         Entity2D item;
         if (copy)
         {
@@ -91,7 +199,9 @@ public sealed class EditorSession
             item = new Entity2D { Sprite = new(), Position = Scene.Size / 2 };
         }
 
+        if (!string.IsNullOrEmpty(id)) item.Id = id;
         Scene.Entities.Add(item);
+        redo.Clear();
         SelectedId = item.Id;
         Dirty = true;
     }
@@ -101,6 +211,8 @@ public sealed class EditorSession
         if (Selected is not { } e) return;
         if (Scene.ActiveCameraEntityId == e.Id)
             throw new InvalidOperationException($"Cannot delete the active camera '{e.Name}'.");
+        if (Scene.Entities.Any(item => item.Parent == e))
+            throw new InvalidOperationException($"Move the children of '{e.Name}' before deleting it.");
         var follower = Scene.Entities.FirstOrDefault(item => item.Camera?.FollowEntityId == e.Id);
         if (follower != null)
             throw new InvalidOperationException($"Cannot delete '{e.Name}' while camera '{follower.Name}' follows it.");
@@ -112,15 +224,74 @@ public sealed class EditorSession
         Dirty = true;
     }
 
+    internal void SetGravity(Vector2 value)
+    {
+        if (value == Scene.Physics.Gravity) return;
+        if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
+            throw new ArgumentException("Gravity must be finite.");
+        undo.Push(new GravityChange(Scene.Physics.Gravity, value));
+        Scene.Physics.Gravity = value;
+        redo.Clear();
+        Dirty = true;
+    }
+
     public void History(bool forward)
     {
         var source = forward ? redo : undo;
-        if (!source.TryPop(out var edit)) return;
-        var item = Scene.Entities.FirstOrDefault(entity => entity.Id == edit.Id);
-        if (item is null) return;
-        item.Position = forward ? edit.To : edit.From;
-        SelectedId = item.Id;
-        (forward ? undo : redo).Push(edit);
+        if (!source.TryPeek(out var change)) return;
+        if (change is GravityChange gravity)
+        {
+            Scene.Physics.Gravity = forward ? gravity.To : gravity.From;
+            SelectedId = null;
+        }
+        else if (change is EntityChange edit)
+        {
+            var item = Scene.Entities.Single(entity => entity.Id == edit.Id);
+            var pose = forward ? edit.To : edit.From;
+            Scene.Reparent(item, pose.Parent);
+            pose.Restore(item);
+            Scene.ActiveCameraEntityId = forward ? edit.NextCamera : edit.PreviousCamera;
+            SelectedId = item.Id;
+        }
+        source.Pop();
+        (forward ? undo : redo).Push(change);
         Dirty = true;
+    }
+
+    public TextureData ImportPng(string file)
+    {
+        if (Selected?.Sprite is not { } sprite)
+            throw new InvalidOperationException("Select an entity with a sprite.");
+        if (!string.Equals(Path.GetExtension(file), ".png", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Choose a PNG file.");
+
+        // Decode and copy the same open file. An invalid image must leave the scene untouched.
+        using var source = File.OpenRead(file);
+        TextureData texture;
+        try { texture = PngTextureLoader.Load(source); }
+        catch (ArgumentException error)
+        {
+            throw new InvalidDataException($"Cannot decode '{Path.GetFileName(file)}' as PNG.", error);
+        }
+        source.Position = 0;
+
+        string dest = Path.Combine(Workspace.AssetRootPath, Guid.NewGuid().ToString("N") + ".png");
+        Directory.CreateDirectory(Workspace.AssetRootPath);
+        using (var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write))
+        {
+            try { source.CopyTo(output); }
+            catch
+            {
+                output.Dispose();
+                File.Delete(dest);
+                throw;
+            }
+        }
+
+        var start = Pose.Read(Selected);
+        sprite.AssetPath = Path.GetRelativePath(Workspace.RootDirectory, dest).Replace('\\', '/');
+
+        FinishEdit(Selected, start);
+        return texture;
     }
 }
