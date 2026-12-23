@@ -10,7 +10,11 @@ if (args.Length != 1)
 string labRoot = Path.GetFullPath(args[0]);
 Scene2D authored = Scene2D.Load(Path.Combine(labRoot, "Scenes", "Main.scene.json"));
 IReadOnlyDictionary<string, Func<IGameScript>> scripts =
-    new Dictionary<string, Func<IGameScript>> { ["lab.ball"] = static () => new BallController() };
+    new Dictionary<string, Func<IGameScript>>
+    {
+        ["lab.ball"] = static () => new BallController(),
+        ["lab.goal"] = static () => new Goal()
+    };
 
 using (GameSession2D session = new(authored, scripts))
 {
@@ -61,6 +65,28 @@ using (GameSession2D session = new(authored, scripts))
     Require(MathF.Abs(velocity.X - 220) < 0.01f,
         $"keyboard control should keep its authored 220 px/s speed; got {velocity}");
     Console.WriteLine($"PASS right key compatibility: velocity {velocity}");
+}
+
+// The original tutorial has no goal. The Workshop sample adds a movable trigger.
+if (authored.Entities.SingleOrDefault(e => e.Id == "goal") is { } goal)
+{
+    Require(goal.Script?.TypeId == "lab.goal", "Attach lab.goal to Goal in Workshop.");
+    Vector2 previous = goal.Position;
+    goal.Position = new(180, 440);
+    using var session = new GameSession2D(authored, scripts);
+    Vector2 start = Ball(session).Position;
+    for (int round = 0; round < 2; round++)
+    {
+        Require(session.StatusText is null, "A new round must start without a win message.");
+        for (int i = 0; i < 240; i++) session.StepOnce(new InputSnapshot([GameKey2D.D]));
+        Require(Ball(session).Position.X > previous.X && session.StatusText is null, "The old goal still wins.");
+        for (int i = 0; i < 300; i++) session.StepOnce(new InputSnapshot([GameKey2D.A]));
+        Require(session.StatusText == "You win! Press R", "The moved goal did not latch the win.");
+        session.StepOnce(new InputSnapshot([GameKey2D.R]));
+        Require(session.StatusText is null && Ball(session).Position == start,
+            $"Expected restart at {start}, got {Ball(session).Position} with status '{session.StatusText}'.");
+    }
+    Console.WriteLine("PASS T12: moved trigger, no win at the old position, two wins and two restarts.");
 }
 
 return 0;

@@ -71,7 +71,7 @@ try
     foreach (var relative in new[]
     {
         "MyGame.csproj", "Program.cs", "project.engine2d.json", "packages.lock.json",
-        "Scenes/Main.scene.json", "Scripts/BallController.cs", "Assets/Textures/ball.png",
+        "Scenes/Main.scene.json", "Scripts/BallController.cs", "Scripts/Goal.cs", "Assets/Textures/ball.png",
         "Assets/Textures/ASSET-LICENSE.txt"
     })
     {
