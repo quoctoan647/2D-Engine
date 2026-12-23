@@ -106,12 +106,8 @@ public partial class MainForm
         numFollowX.Enabled = numFollowY.Enabled = camera && cmbFollow.SelectedIndex > 0;
     }
 
-    private void Apply(EditorSession session)
+    private ComponentState ReadComponents(ComponentState before, Vector2 size)
     {
-        if (session.Selected is not { } item) return;
-        static Vector2 Pair(NumericUpDown x, NumericUpDown y, Vector2 original) =>
-            new(ReadValue(x, original.X), ReadValue(y, original.Y));
-        var before = ComponentState.Read(item);
         var tint = before.Sprite?.Tint ?? Vector4.One;
         var original = before.Shape;
         SpriteValues? sprite = chkSprite.Checked ? new(txtAsset.Text,
@@ -121,7 +117,7 @@ public partial class MainForm
             Pair(numVelocityX, numVelocityY, before.Body?.Velocity ?? default),
             ReadValue(numGravity, before.Body?.Gravity ?? 1), ReadValue(numDamping, before.Body?.Damping ?? 0), chkFixed.Checked) : null;
         ColliderValues? shape = body != null && cmbShape.SelectedIndex > 0 ? new(
-            cmbShape.SelectedIndex == 1 && !chkAutoBox.Checked ? Pair(numBoxX, numBoxY, original?.Size ?? item.Size) : null,
+            cmbShape.SelectedIndex == 1 && !chkAutoBox.Checked ? Pair(numBoxX, numBoxY, original?.Size ?? size) : null,
             cmbShape.SelectedIndex == 2 ? ReadValue(numRadius, original?.Radius ?? 16) : null,
             Pair(numOffsetX, numOffsetY, original?.Offset ?? default), chkTrigger.Checked,
             ReadValue(numDensity, original?.Density ?? 1), ReadValue(numFriction, original?.Friction ?? 0.3f),
@@ -129,7 +125,34 @@ public partial class MainForm
         var target = (cmbFollow.SelectedItem as CameraChoice)?.Item;
         CameraValues? camera = chkCamera.Checked ? new(ReadValue(numCameraZoom, before.Camera?.Zoom ?? 1), target?.Id,
             Pair(numFollowX, numFollowY, before.Camera?.Offset ?? default)) : null;
-        var parts = new ComponentState(chkEnabled.Checked, sprite, body, shape, camera);
+        return new ComponentState(chkEnabled.Checked, sprite, body, shape, camera);
+    }
+
+    private static Vector2 Pair(NumericUpDown x, NumericUpDown y, Vector2 original) =>
+        new(ReadValue(x, original.X), ReadValue(y, original.Y));
+
+    private bool HasPendingEdits(EditorSession session)
+    {
+        if (session.Selected is not { } item)
+        {
+            var gravity = session.Scene.Physics.Gravity;
+            return Pair(numGravityX, numGravityY, gravity) != gravity;
+        }
+        var before = ComponentState.Read(item);
+        var center = session.Center(item);
+        if (LocalSpace && item.Parent != null) center = item.Parent.InverseTransformPoint(center);
+        var angle = LocalSpace ? item.LocalRotationRadians : item.RotationRadians;
+        return txtName.Text != item.Name || Pair(numX, numY, center) != center ||
+            Pair(numW, numH, item.Size) != item.Size ||
+            numAngle.Value != DisplayValue(numAngle, float.RadiansToDegrees(angle)) ||
+            numScale.Value != DisplayValue(numScale, LocalSpace ? item.LocalScale : item.WorldScale) ||
+            ReadComponents(before, item.Size) != before || (chkActive.Checked && item.Id != session.Scene.ActiveCameraEntityId);
+    }
+
+    private void Apply(EditorSession session)
+    {
+        if (session.Selected is not { } item) return;
+        var parts = ReadComponents(ComponentState.Read(item), item.Size);
         var angle = LocalSpace ? item.LocalRotationRadians : item.RotationRadians;
         var scale = LocalSpace ? item.LocalScale : item.WorldScale;
         var center = session.Center(item);
@@ -139,7 +162,7 @@ public partial class MainForm
         session.Apply(txtName.Text, position, size,
             numAngle.Value == DisplayValue(numAngle, float.RadiansToDegrees(angle)) ? null : float.DegreesToRadians((float)numAngle.Value),
             numScale.Value == DisplayValue(numScale, scale) ? null : (float)numScale.Value, LocalSpace, parts,
-            camera != null && chkActive.Checked ? item.Id : session.Scene.ActiveCameraEntityId);
+            parts.Camera != null && chkActive.Checked ? item.Id : session.Scene.ActiveCameraEntityId);
         output.Text = $"Applied changes to {item.Name}. Save to write the scene.";
     }
 }
