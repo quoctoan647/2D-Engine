@@ -65,6 +65,7 @@ public partial class MainForm
             if (doc.Selected == item)
             {
                 ShowCenter();
+                ShowFollowOffset();
                 ShowValue(numCameraZoom, item.Camera!.Zoom);
             }
             btnUndo.Enabled = doc.CanUndo;
@@ -84,7 +85,7 @@ public partial class MainForm
     {
         if (doc is null) return;
         var item = doc.Selected;
-        bool show = item?.Camera is not null && item.Enabled && pnlScene.Visible;
+        bool show = item?.Camera is not null && item.Enabled && pnlScene.Visible && tabsInspector.SelectedTab == tabCamera;
         lblCameraPreview.Visible = show;
         if (cameraPreviewFailed) return;
         lblCameraPreview.Text = "Camera Preview";

@@ -15,14 +15,15 @@ public sealed class EditorSession
     public bool Dirty { get; private set; }
     public bool CanUndo => undo.Count > 0;
     public bool CanRedo => redo.Count > 0;
-    private record Change(string Id, Pose From, Pose To);
+    private abstract record Change;
+    private sealed record EntityChange(string Id, Pose From, Pose To, string? PreviousCamera, string? NextCamera) : Change;
+    private sealed record GravityChange(Vector2 From, Vector2 To) : Change;
     internal readonly record struct Pose(Entity2D? Parent, Vector2 Position, float Angle, float Scale,
-        string Name, Vector2 Size, Vector2? BoxSize, float Radius, float Zoom, Vector2 Offset)
+        string Name, Vector2 Size, ComponentState Components)
     {
         public static Pose Read(Entity2D item) =>
             new(item.Parent, item.LocalPosition, item.LocalRotationRadians, item.LocalScale,
-                item.Name, item.Size, item.BoxCollider?.Size, item.CircleCollider?.Radius ?? 0,
-                item.Camera?.Zoom ?? 1, item.Camera?.FollowOffset ?? default);
+                item.Name, item.Size, ComponentState.Read(item));
 
         public void Restore(Entity2D item)
         {
@@ -31,11 +32,7 @@ public sealed class EditorSession
             item.LocalScale = Scale;
             item.Name = Name;
             item.Size = Size;
-            if (item.BoxCollider is { } box) box.Size = BoxSize;
-            if (item.CircleCollider is { } circle) circle.Radius = Radius;
-            if (item.Camera is not { } camera) return;
-            camera.Zoom = Zoom;
-            camera.FollowOffset = Offset;
+            if (Components != ComponentState.Read(item)) Components.Restore(item);
         }
     }
     private readonly Stack<Change> undo = new();
@@ -84,10 +81,13 @@ public sealed class EditorSession
     }
 
     internal void FinishEdit(Entity2D e, Pose start)
+        => FinishEdit(e, start, Scene.ActiveCameraEntityId);
+
+    private void FinishEdit(Entity2D e, Pose start, string? previousCamera)
     {
         var end = Pose.Read(e);
-        if (start == end) return;
-        undo.Push(new(e.Id, start, end));
+        if (start == end && previousCamera == Scene.ActiveCameraEntityId) return;
+        undo.Push(new EntityChange(e.Id, start, end, previousCamera, Scene.ActiveCameraEntityId));
         redo.Clear();
         Dirty = true;
     }
@@ -124,29 +124,53 @@ public sealed class EditorSession
             throw new ArgumentException("Camera zoom must be positive.");
         if (scale is float s && (!float.IsFinite(s) || s <= 0))
             throw new ArgumentException("Scale must be positive.");
-        var start = Pose.Read(e);
-        e.Name = name.Trim();
-        if (e.Size != size && e.BoxCollider is { } box) box.Size = size;
-        e.Size = size;
+        var parts = ComponentState.Read(e);
+        if (parts.Shape is { Radius: not null } circle)
+            parts = parts with { Shape = circle with { Radius = radius } };
+        if (parts.Camera is { } lens && zoom.HasValue)
+            parts = parts with { Camera = lens with { Zoom = zoom.Value } };
+        Apply(name, pos, size, angle, scale, local, parts, Scene.ActiveCameraEntityId);
+    }
 
-        if (e.CircleCollider != null)
-            e.CircleCollider.Radius = radius;
-
-        if (local && e.Parent is { } parent) pos = parent.TransformPoint(pos);
-        if (Center(e) != pos) SetCenter(e, pos);
+    internal void Apply(string name, Vector2 position, Vector2 size, float? angle, float? scale,
+        bool local, ComponentState parts, string? activeCamera)
+    {
+        if (Selected is not { } item) return;
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var start = Pose.Read(item);
+        string? previous = Scene.ActiveCameraEntityId;
+        // Validate the whole draft before changing the selected object or its history.
+        var candidate = Scene.DeepClone();
+        var draft = candidate.Entities.Single(e => e.Id == item.Id);
+        parts.Restore(draft);
+        draft.Name = name.Trim();
+        draft.Size = size;
         if (angle.HasValue)
         {
-            if (local) e.LocalRotationRadians = angle.Value;
-            else e.RotationRadians = angle.Value;
+            if (local) draft.LocalRotationRadians = angle.Value;
+            else draft.RotationRadians = angle.Value;
         }
-        if (scale.HasValue) e.LocalScale = local ? scale.Value : scale.Value / (e.Parent?.WorldScale ?? 1);
-        if (e.Camera is not null && zoom.HasValue) e.Camera.Zoom = zoom.Value;
-        if (Scene.Validate().FirstOrDefault() is { } error)
+        if (scale.HasValue)
+            draft.LocalScale = local ? scale.Value : scale.Value / (draft.Parent?.WorldScale ?? 1);
+        if (local && draft.Parent is { } parent)
+            position = position == parent.InverseTransformPoint(Center(item)) ? Center(item) : parent.TransformPoint(position);
+        if (Target(draft) is { } target)
         {
-            start.Restore(e);
-            throw new ArgumentException(error);
+            var lens = draft.Camera!;
+            if (item.Camera is { } old && lens.FollowEntityId == old.FollowEntityId &&
+                lens.FollowOffset == old.FollowOffset && position != Center(item))
+                lens.FollowOffset = position - target.Position;
+            draft.Position = target.Position + lens.FollowOffset;
         }
-        FinishEdit(e, start);
+        else if (position != Center(item) || Target(item) != null) draft.Position = position;
+        candidate.ActiveCameraEntityId = activeCamera;
+        if (candidate.Validate().FirstOrDefault() is { } error) throw new ArgumentException(error);
+        if (parts.Sprite is { Path.Length: > 0 } sprite && sprite.Path != item.Sprite?.AssetPath)
+            PngTextureLoader.Load(Workspace.ResolveAssetPath(sprite.Path));
+
+        Pose.Read(draft).Restore(item);
+        Scene.ActiveCameraEntityId = activeCamera;
+        FinishEdit(item, start, previous);
     }
 
     public void Save()
@@ -155,8 +179,11 @@ public sealed class EditorSession
         Dirty = false;
     }
 
-    public void Add(bool copy)
+    public void Add(bool copy, string? id = null)
     {
+        id = id?.Trim();
+        if (!string.IsNullOrEmpty(id) && Scene.Entities.Any(e => e.Id == id))
+            throw new ArgumentException($"ID '{id}' is already in use.");
         Entity2D item;
         if (copy)
         {
@@ -172,6 +199,7 @@ public sealed class EditorSession
             item = new Entity2D { Sprite = new(), Position = Scene.Size / 2 };
         }
 
+        if (!string.IsNullOrEmpty(id)) item.Id = id;
         Scene.Entities.Add(item);
         redo.Clear();
         SelectedId = item.Id;
@@ -196,18 +224,37 @@ public sealed class EditorSession
         Dirty = true;
     }
 
+    internal void SetGravity(Vector2 value)
+    {
+        if (value == Scene.Physics.Gravity) return;
+        if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
+            throw new ArgumentException("Gravity must be finite.");
+        undo.Push(new GravityChange(Scene.Physics.Gravity, value));
+        Scene.Physics.Gravity = value;
+        redo.Clear();
+        Dirty = true;
+    }
+
     public void History(bool forward)
     {
         var source = forward ? redo : undo;
-        if (!source.TryPeek(out var edit)) return;
-        var item = Scene.Entities.FirstOrDefault(entity => entity.Id == edit.Id);
-        if (item is null) return;
-        var pose = forward ? edit.To : edit.From;
-        Scene.Reparent(item, pose.Parent);
-        pose.Restore(item);
+        if (!source.TryPeek(out var change)) return;
+        if (change is GravityChange gravity)
+        {
+            Scene.Physics.Gravity = forward ? gravity.To : gravity.From;
+            SelectedId = null;
+        }
+        else if (change is EntityChange edit)
+        {
+            var item = Scene.Entities.Single(entity => entity.Id == edit.Id);
+            var pose = forward ? edit.To : edit.From;
+            Scene.Reparent(item, pose.Parent);
+            pose.Restore(item);
+            Scene.ActiveCameraEntityId = forward ? edit.NextCamera : edit.PreviousCamera;
+            SelectedId = item.Id;
+        }
         source.Pop();
-        SelectedId = item.Id;
-        (forward ? undo : redo).Push(edit);
+        (forward ? undo : redo).Push(change);
         Dirty = true;
     }
 
@@ -241,9 +288,10 @@ public sealed class EditorSession
             }
         }
 
+        var start = Pose.Read(Selected);
         sprite.AssetPath = Path.GetRelativePath(Workspace.RootDirectory, dest).Replace('\\', '/');
 
-        Dirty = true;
+        FinishEdit(Selected, start);
         return texture;
     }
 }

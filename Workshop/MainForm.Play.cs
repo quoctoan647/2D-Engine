@@ -203,6 +203,7 @@ public partial class MainForm
         try
         {
             tabsViewport.SelectedTab = tabGame;
+            lblCameraPreview.Visible = pnlCameraPreview.Visible = false;
             lblGame.Text = $"Preparing {projectName} / {sceneId}…";
             output.Text = $"Preparing Debug game in {root}...";
             var build = await PlayService.BuildForPlay(tool, doc, currentScene);
@@ -240,6 +241,7 @@ public partial class MainForm
             ShowPlayTargets();
             tabsViewport.SelectedTab = tabScene;
             UnlockEditor(locked);
+            RefreshPreview();
         }
     }
 }

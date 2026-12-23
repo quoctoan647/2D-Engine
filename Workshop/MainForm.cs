@@ -12,6 +12,13 @@ public partial class MainForm : Form
         InitializeComponent();
         cmbSpace.SelectedIndex = 0;
         treeEntities.ImageList = HierarchyIcons();
+        cameraHelp.SetToolTip(txtNewId, "Choose a unique ID before clicking Add. Leave blank to generate one.");
+        cameraHelp.SetToolTip(chkActive, "To replace the active camera, activate another camera first.");
+        cameraHelp.SetToolTip(btnAsset, "Reuse an image in Assets. Apply to assign it.");
+        cameraHelp.SetToolTip(btnImport, "Immediately copy a new file into Assets and assign it to the current sprite.");
+        cameraHelp.SetToolTip(chkBody, "Uncheck and Apply to remove the body and its collider.");
+        cameraHelp.SetToolTip(chkCamera, "Uncheck and Apply to remove the camera.");
+        cameraHelp.SetToolTip(chkSprite, "Uncheck and Apply to remove the sprite.");
     }
 
     private async void btnValidate_Click(object? sender, EventArgs e)
@@ -21,7 +28,66 @@ public partial class MainForm : Form
 
     private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
     private void btnApply_Click(object? sender, EventArgs e) => Change(Apply);
-    private void btnAdd_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: false));
+    private void btnGravity_Click(object? sender, EventArgs e) => Change(session =>
+        session.SetGravity(new Vector2((float)numGravityX.Value, (float)numGravityY.Value)));
+    private void btnAdd_Click(object? sender, EventArgs e) => Change(session =>
+    {
+        session.Add(copy: false, id: txtNewId.Text);
+        txtNewId.Clear();
+        tabsInspector.SelectedTab = tabTransform;
+    });
+
+    private void btnCopyId_Click(object? sender, EventArgs e) => TryEdit(() => Clipboard.SetText(txtId.Text));
+    private void Component_CheckedChanged(object? sender, EventArgs e) => UpdateComponentFields();
+    private void tabsInspector_SelectedIndexChanged(object? sender, EventArgs e) => RefreshPreview();
+
+    private void cmbAddComponent_SelectionChangeCommitted(object? sender, EventArgs e)
+    {
+        string? component = cmbAddComponent.SelectedItem as string;
+        switch (component)
+        {
+            case "Sprite":
+                chkSprite.Checked = true;
+                tabsInspector.SelectedTab = tabSprite;
+                break;
+            case "Rigidbody":
+                chkBody.Checked = true;
+                tabsInspector.SelectedTab = tabPhysics;
+                break;
+            case "Box collider":
+            case "Circle collider":
+                chkBody.Checked = true;
+                cmbShape.SelectedIndex = component == "Box collider" ? 1 : 2;
+                tabsInspector.SelectedTab = tabPhysics;
+                break;
+            case "Camera":
+                chkCamera.Checked = true;
+                tabsInspector.SelectedTab = tabCamera;
+                break;
+        }
+        cmbAddComponent.SelectedIndex = 0;
+    }
+
+    private void btnClearAsset_Click(object? sender, EventArgs e) => txtAsset.Clear();
+
+    private void btnAsset_Click(object? sender, EventArgs e)
+    {
+        if (busy || doc == null) return;
+        var workspace = doc.Workspace;
+        using var file = new OpenFileDialog
+        {
+            InitialDirectory = workspace.AssetRootPath,
+            Title = "Choose an existing project PNG",
+            Filter = "PNG images (*.png)|*.png"
+        };
+        if (file.ShowDialog(this) != DialogResult.OK) return;
+        TryEdit(() =>
+        {
+            string path = Path.GetRelativePath(workspace.RootDirectory, file.FileName).Replace('\\', '/');
+            workspace.ResolveAssetPath(path);
+            txtAsset.Text = path;
+        });
+    }
     private void btnCopy_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: true));
     private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
@@ -126,6 +192,9 @@ public partial class MainForm : Form
         TryEdit(() =>
         {
             var texture = doc.ImportPng(file.FileName);
+            txtAsset.Text = sprite.AssetPath;
+            btnUndo.Enabled = doc.CanUndo;
+            btnRedo.Enabled = doc.CanRedo;
             output.Text = $"Imported {Path.GetFileName(file.FileName)} into {sprite.AssetPath}";
             if (view != null) textures.Add(sprite.AssetPath, view.CreateTexture(texture));
             RefreshPreview();
@@ -136,11 +205,13 @@ public partial class MainForm : Form
     {
         DisposePreview();
         doc = next;
+        txtNewId.Clear();
         boundCamera = null;
         chkLockCamera.Checked = false;
         freeView = SceneView.Fit(next.Scene.Size);
         previewFailed = false;
         output.Text = $"Opened {next.CurrentScenePath}\r\n{next.Scene.Entities.Count} entities";
+        tabsInspector.SelectedTab = tabTransform;
         BindTree(opening: true);
     }
 
@@ -185,6 +256,10 @@ public partial class MainForm : Form
         CancelDrag();
         doc.SelectedId = (treeEntities.SelectedNode?.Tag as Entity2D)?.Id;
         var item = doc.Selected;
+        gravityPanel.Visible = item == null;
+        tabsInspector.Visible = btnApply.Visible = item != null;
+        ShowValue(numGravityX, doc.Scene.Physics.Gravity.X);
+        ShowValue(numGravityY, doc.Scene.Physics.Gravity.Y);
         ShowParents(item);
 
         txtName.ReadOnly = item == null;
@@ -193,22 +268,15 @@ public partial class MainForm : Form
         numW.Enabled = item != null;
         numH.Enabled = item != null;
         btnApply.Enabled = item != null && !busy;
-        btnAdd.Enabled = !busy;
+        txtNewId.Enabled = btnAdd.Enabled = !busy;
         btnCopy.Enabled = btnDelete.Enabled = item != null && !busy;
         btnUndo.Enabled = doc.CanUndo && !busy;
         btnRedo.Enabled = doc.CanRedo && !busy;
-        btnImport.Enabled = item?.Sprite != null && !busy;
-        numRadius.Enabled = item?.CircleCollider != null;
-
         txtName.Text = item?.Name ?? "";
         ShowTransform();
-        bool camera = item?.Camera is not null;
-        lblCameraZoom.Visible = numCameraZoom.Visible = camera;
-        btnImport.Visible = !camera;
-        if (camera) ShowValue(numCameraZoom, item!.Camera!.Zoom);
         ShowValue(numW, item?.Size.X);
         ShowValue(numH, item?.Size.Y);
-        ShowValue(numRadius, item?.CircleCollider?.Radius);
+        ShowComponents(item);
         UpdateZoomButtons();
         RefreshPreview();
     }
@@ -220,25 +288,16 @@ public partial class MainForm : Form
             box.Text = "";
             return;
         }
-        box.Value = (decimal)Math.Clamp(value.Value, (float)box.Minimum, (float)box.Maximum);
+        box.Value = DisplayValue(box, value.Value);
         box.Text = box.Value.ToString($"F{box.DecimalPlaces}");
     }
 
-    private void Apply(EditorSession session)
-    {
-        if (session.Selected is null) return;
+    // Applying another component must preserve a transform more precise than its display.
+    private static decimal DisplayValue(NumericUpDown box, float value) =>
+        (decimal)Math.Clamp(value, (float)box.Minimum, (float)box.Maximum);
 
-        var position = new Vector2((float)numX.Value, (float)numY.Value);
-        var size = new Vector2((float)numW.Value, (float)numH.Value);
-        float radius = session.Selected.CircleCollider is null ? 1f : (float)numRadius.Value;
-        var e = session.Selected;
-        var angle = LocalSpace ? e.LocalRotationRadians : e.RotationRadians;
-        var scale = LocalSpace ? e.LocalScale : e.WorldScale;
-        session.Edit(txtName.Text, position, size, radius,
-            e.Camera is null ? null : (float)numCameraZoom.Value,
-            (float)numAngle.Value == float.RadiansToDegrees(angle) ? null : float.DegreesToRadians((float)numAngle.Value),
-            (float)numScale.Value == scale ? null : (float)numScale.Value, LocalSpace);
-    }
+    private static float ReadValue(NumericUpDown box, float original) =>
+        DisplayValue(box, original) == box.Value ? original : (float)box.Value;
 
     private void TryEdit(Action action)
     {
