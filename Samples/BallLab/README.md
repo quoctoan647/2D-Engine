@@ -3,8 +3,7 @@
 Open this folder in Workshop and choose **Play Project**, or open
 `MyGame.csproj` in Visual Studio Community and press **F5**.
 
-Click inside the game to push the ball toward the pointer. Steer with A/D
-or the arrow keys. Enter the green goal to win and press R to restart.
+Click inside the game to push the ball toward the pointer. The default bindings are A/D or arrow keys to steer, left click to push and R to restart. Rebind these actions in Project Settings without changing C#. Enter the green goal to win.
 
 | Select in Workshop | Inspect |
 | --- | --- |

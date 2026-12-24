@@ -3,6 +3,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Workshop.Checks" />
     <Compile Update="MainForm.cs" SubType="Form" />
+    <Compile Update="MainForm.Project.cs" SubType="Code" DependentUpon="MainForm.cs" />
+    <Compile Update="MainForm.Properties.cs" SubType="Code" DependentUpon="MainForm.cs" />
     <Compile Update="MainForm.Play.cs" SubType="Code" DependentUpon="MainForm.cs" />
     <Compile Update="MainForm.Hierarchy.cs" SubType="Code" DependentUpon="MainForm.cs" />
     <Compile Update="MainForm.View.cs" SubType="Code" DependentUpon="MainForm.cs" />

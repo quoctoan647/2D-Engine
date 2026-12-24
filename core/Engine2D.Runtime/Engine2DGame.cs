@@ -117,10 +117,27 @@ public static class Engine2DGame
             Scene2D scene = Scene2D.Load(workspace.GetScenePath(entry.Id));
             CheckBinding($"Scene '{entry.Id}'", scene.Script, registry.SceneFactories);
             foreach (Entity2D entity in scene.Entities)
+            {
                 CheckBinding($"Scene '{entry.Id}' entity '{entity.Name}'", entity.Script, registry.Factories);
+                if (entity.Script?.TypeId != "engine2d.scene-button") continue;
+                string prefix = $"Scene '{entry.Id}' entity '{entity.Name}' scene button";
+                string targetScene = ReadString(entity.Script.Properties, "targetSceneId");
+                if (string.IsNullOrWhiteSpace(targetScene) || !workspace.Settings.Scenes.Any(item => item.Id == targetScene))
+                    errors.Add($"{prefix} refers to missing scene '{targetScene}'.");
+                string action = ReadString(entity.Script.Properties, "inputActionName");
+                if (!string.IsNullOrWhiteSpace(action) && !workspace.Settings.InputActions.ContainsKey(action))
+                    errors.Add($"{prefix} refers to missing input action '{action}'.");
+                string marker = ReadString(entity.Script.Properties, "selectionEntityId");
+                if (!string.IsNullOrWhiteSpace(marker) && !scene.Entities.Any(item => item.Id == marker))
+                    errors.Add($"{prefix} refers to missing selection entity '{marker}'.");
+            }
         }
         return new WorkspaceValidationResult(errors);
     }
+
+    private static string ReadString(IReadOnlyDictionary<string, System.Text.Json.JsonElement> properties, string name) =>
+        properties.TryGetValue(name, out System.Text.Json.JsonElement value) && value.ValueKind == System.Text.Json.JsonValueKind.String
+            ? value.GetString() ?? "" : "";
 
     /// <summary>Creates a CPU-only session for deterministic headless use. This does not create a window or graphics device.</summary>
     public static GameSession2D CreateSession(
@@ -257,9 +274,18 @@ public static class Engine2DGame
         IReadOnlyDictionary<string, Func<IGameScript>>? supplied, Assembly? scriptAssembly)
     {
         Assembly? assembly = scriptAssembly ?? Assembly.GetEntryAssembly();
+        var factories = new Dictionary<string, Func<IGameScript>>(StringComparer.Ordinal)
+        {
+            ["engine2d.scene-button"] = static () => new SceneButton()
+        };
+        if (supplied is not null)
+            foreach ((string id, Func<IGameScript> factory) in supplied)
+                if (!factories.TryAdd(id, factory)) throw new ArgumentException($"Duplicate script ID '{id}'.");
+        if (assembly?.GetTypes().Any(type => type.GetCustomAttribute<GameScriptAttribute>()?.Id == "engine2d.scene-button") == true)
+            throw new ArgumentException("The game assembly uses reserved script ID 'engine2d.scene-button'.");
         return assembly is null
-            ? new ScriptRegistry(supplied ?? new Dictionary<string, Func<IGameScript>>())
-            : ScriptRegistry.FromAssembly(assembly, supplied);
+            ? new ScriptRegistry(factories)
+            : ScriptRegistry.FromAssembly(assembly, factories);
     }
 
     private static Dictionary<string, TextureHandle> LoadSceneTextures(

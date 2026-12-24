@@ -2,12 +2,20 @@ using Engine2D.Core;
 using Engine2D.Graphics;
 using Engine2D.Runtime;
 using System.Numerics;
+using System.Text.Json;
 
 namespace Workshop;
 
 public sealed class EditorSession
 {
-    public Engine2DWorkspace Workspace { get; }
+    public Engine2DWorkspace Workspace { get; private set; }
+
+    internal void UpdateSettings(Engine2DWorkspace updated)
+    {
+        if (!string.Equals(updated.GetScenePath(CurrentSceneId), CurrentScenePath, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Reload the scene catalog after relocating the open scene.");
+        Workspace = updated;
+    }
     public string CurrentSceneId { get; }
     public string CurrentScenePath => Workspace.GetScenePath(CurrentSceneId);
     public Scene2D Scene { get; }
@@ -17,7 +25,8 @@ public sealed class EditorSession
     public bool CanRedo => redo.Count > 0;
     private abstract record Change;
     private sealed record EntityChange(string Id, Pose From, Pose To, string? PreviousCamera, string? NextCamera) : Change;
-    private sealed record GravityChange(Vector2 From, Vector2 To) : Change;
+    private sealed record RoomChange(RoomSettings From, RoomSettings To) : Change;
+    private sealed record ButtonChange(Entity2D Item, string? PreviousId) : Change;
     private sealed record ScriptChange(string? OwnerId, ScriptComponent? From, ScriptComponent? To) : Change;
     internal readonly record struct Pose(Entity2D? Parent, Vector2 Position, float Angle, float Scale,
         string Name, Vector2 Size, ComponentState Components)
@@ -51,6 +60,22 @@ public sealed class EditorSession
         var previous = SelectedScript;
         if (previous?.TypeId == entry?.TypeId) return;
         var next = entry is null ? null : new ScriptComponent { TypeId = entry.TypeId };
+        ChangeScript(previous, next);
+    }
+
+    internal void SetScriptProperties(Dictionary<string, JsonElement> properties)
+    {
+        var previous = SelectedScript ?? throw new InvalidOperationException("Attach a script first.");
+        var next = new ScriptComponent
+        {
+            TypeId = previous.TypeId,
+            Properties = properties.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal)
+        };
+        ChangeScript(previous, next);
+    }
+
+    private void ChangeScript(ScriptComponent? previous, ScriptComponent? next)
+    {
         undo.Push(new ScriptChange(SelectedId, previous, next));
         RestoreScript(SelectedId, next);
         redo.Clear();
@@ -216,7 +241,7 @@ public sealed class EditorSession
             item.Id = Guid.NewGuid().ToString("N");
             item.Name += " Copy";
             item.Position += new Vector2(24, 24);
-            item.Script = null;
+            if (item.Script?.TypeId != "engine2d.scene-button") item.Script = null;
         }
         else
         {
@@ -224,6 +249,7 @@ public sealed class EditorSession
         }
 
         if (!string.IsNullOrEmpty(id)) item.Id = id;
+        if (item.Script?.TypeId == "engine2d.scene-button") { AddSceneButton(item); return; }
         Scene.Entities.Add(item);
         redo.Clear();
         SelectedId = item.Id;
@@ -248,13 +274,25 @@ public sealed class EditorSession
         Dirty = true;
     }
 
-    internal void SetGravity(Vector2 value)
+    internal void AddSceneButton(Entity2D item)
     {
-        if (value == Scene.Physics.Gravity) return;
-        if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
-            throw new ArgumentException("Gravity must be finite.");
-        undo.Push(new GravityChange(Scene.Physics.Gravity, value));
-        Scene.Physics.Gravity = value;
+        if (Scene.Entities.Any(e => e.Id == item.Id)) throw new ArgumentException("Choose a unique button ID.");
+        undo.Push(new ButtonChange(item, SelectedId));
+        Scene.Entities.Add(item);
+        SelectedId = item.Id;
+        redo.Clear();
+        Dirty = true;
+    }
+
+    internal void SetGravity(Vector2 value) => ApplyRoom(RoomSettings.Read(Scene) with { Gravity = value });
+
+    internal void ApplyRoom(RoomSettings next)
+    {
+        var before = RoomSettings.Read(Scene);
+        if (next == before) return;
+        next.Validate();
+        undo.Push(new RoomChange(before, next));
+        next.Apply(Scene);
         redo.Clear();
         Dirty = true;
     }
@@ -265,9 +303,15 @@ public sealed class EditorSession
         if (!source.TryPeek(out var change)) return;
         if (change is ScriptChange script)
             RestoreScript(script.OwnerId, forward ? script.To : script.From);
-        else if (change is GravityChange gravity)
+        else if (change is ButtonChange button)
         {
-            Scene.Physics.Gravity = forward ? gravity.To : gravity.From;
+            if (forward) Scene.Entities.Add(button.Item);
+            else Scene.Entities.Remove(button.Item);
+            SelectedId = forward ? button.Item.Id : button.PreviousId;
+        }
+        else if (change is RoomChange room)
+        {
+            (forward ? room.To : room.From).Apply(Scene);
             SelectedId = null;
         }
         else if (change is EntityChange edit)

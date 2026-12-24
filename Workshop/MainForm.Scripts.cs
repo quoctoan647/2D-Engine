@@ -45,10 +45,11 @@ public partial class MainForm
                 cmbScript.Items.Add(entry);
         cmbScript.SelectedItem = bound;
         cmbScript.Enabled = cmbScript.Items.Count > 0;
-        btnEditScript.Enabled = bound != null;
+        btnEditScript.Enabled = bound is { IsBuiltIn: false };
+        btnProperties.Enabled = bound != null;
         btnRemoveScript.Enabled = id != null;
         btnAttachScript.Text = id is null ? "Add Script" : "Replace Script";
-        if (bound != null) listScripts.SelectedItem = bound.RelativePath;
+        if (bound is { IsBuiltIn: false }) listScripts.SelectedItem = bound.RelativePath;
         else listScripts.ClearSelected();
         UpdateScriptButtons();
     }

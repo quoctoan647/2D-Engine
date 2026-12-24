@@ -17,9 +17,14 @@ public sealed class ScenePropertyAttribute : Attribute
     public string? Description { get; set; }
     public double Min { get; set; } = double.NegativeInfinity;
     public double Max { get; set; } = double.PositiveInfinity;
+    public ScenePropertyReferenceKind ReferenceKind { get; set; }
 }
 
-public sealed record ScenePropertyDescriptor(string Name, string DisplayName, string? Description, Type PropertyType, double? Min, double? Max);
+public enum ScenePropertyReferenceKind { None, Scene, Entity, InputAction, Asset }
+
+public sealed record ScenePropertyDescriptor(string Name, string DisplayName, string? Description,
+    Type PropertyType, double? Min, double? Max, ScenePropertyReferenceKind ReferenceKind = ScenePropertyReferenceKind.None,
+    IReadOnlyList<string>? EnumValues = null, bool IsNullable = false, JsonElement? DefaultValue = null);
 
 public interface ISceneScript
 {
@@ -61,15 +66,18 @@ public sealed class ScriptRegistry
     {
         ArgumentNullException.ThrowIfNull(assembly);
         var registry = new ScriptRegistry(supplied ?? new Dictionary<string, Func<IGameScript>>());
+        HashSet<string> discovered = new(StringComparer.Ordinal);
         foreach (Type type in assembly.GetTypes())
         {
             GameScriptAttribute? attribute = type.GetCustomAttribute<GameScriptAttribute>();
             if (attribute is null) continue;
             bool scene = typeof(ISceneScript).IsAssignableFrom(type);
             bool entity = typeof(IGameScript).IsAssignableFrom(type);
-            // Explicit entity factories own their dependencies, including constructor arguments.
-            if (supplied != null && entity && !scene) continue;
             string id = attribute.Id;
+            if (!discovered.Add(id)) throw new ArgumentException($"Duplicate script ID '{id}'.");
+            // An explicit factory owns only its matching type ID. Continue discovering new
+            // parameterless scripts so a factory map does not hide the rest of the project.
+            if (entity && !scene && supplied?.ContainsKey(id) == true) continue;
             if (registry._factories.ContainsKey(id) || registry._sceneFactories.ContainsKey(id))
                 throw new ArgumentException($"Duplicate script ID '{id}'.");
             if (type.IsAbstract || type.ContainsGenericParameters || !type.IsPublic && !type.IsNestedPublic ||
@@ -93,12 +101,19 @@ public static class ScriptPropertyBinder
         return DiscoverProperties(scriptType).Select(pair =>
         {
             ScenePropertyAttribute attribute = pair.Value.GetCustomAttribute<ScenePropertyAttribute>()!;
+            Type? nullableType = Nullable.GetUnderlyingType(pair.Value.PropertyType);
+            Type valueType = nullableType ?? pair.Value.PropertyType;
             return new ScenePropertyDescriptor(pair.Key, attribute.DisplayName ?? pair.Value.Name, attribute.Description,
                 pair.Value.PropertyType,
                 double.IsNegativeInfinity(attribute.Min) ? null : attribute.Min,
-                double.IsPositiveInfinity(attribute.Max) ? null : attribute.Max);
+                double.IsPositiveInfinity(attribute.Max) ? null : attribute.Max,
+                attribute.ReferenceKind,
+                valueType.IsEnum ? Enum.GetNames(valueType) : null, nullableType is not null);
         }).ToArray();
     }
+
+    public static JsonElement SerializeValue(object? value, Type type) =>
+        JsonSerializer.SerializeToElement(value, type, JsonOptions);
 
     public static IReadOnlyList<string> Validate(Type scriptType, IReadOnlyDictionary<string, JsonElement> values)
     {
@@ -164,7 +179,8 @@ public static class ScriptPropertyBinder
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
         return type == typeof(string) || type == typeof(bool) || type == typeof(int) || type == typeof(float) ||
-            type == typeof(double) || type == typeof(System.Numerics.Vector2) || type.IsEnum;
+            type == typeof(double) || type == typeof(System.Numerics.Vector2) ||
+            type == typeof(System.Numerics.Vector4) || type.IsEnum;
     }
 
     private static bool WithinRange(object value, ScenePropertyAttribute attribute, out string? error)

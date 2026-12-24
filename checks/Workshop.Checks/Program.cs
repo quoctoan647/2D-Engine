@@ -41,6 +41,10 @@ try
     if (!File.Exists(cli) || !Directory.Exists(sample))
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
+    ProjectDraftChecks.Run(sample);
+    ProjectWorkflowChecks.Run(sample);
+    SceneCatalogChecks.Run(sample);
+    AssetLibraryChecks.Run(Path.Combine(repo, "Samples"));
     ScriptCatalogChecks.CheckSamples(Path.Combine(repo, "Samples"));
     ScriptCatalogChecks.Run(sample);
     Workshop.Checks.VisualStudioChecks.Run(sample);

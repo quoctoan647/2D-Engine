@@ -15,9 +15,9 @@ public sealed class BridgeRunState
 
     public void ShowStatus(GameContext context)
     {
-        context.SetStatusText(Won ? $"Victory - {BeaconCount}/3 beacons - R restart" :
-            Lost ? "Fell from the bridge - R restart" :
-            $"Beacons {BeaconCount}/3 - A/D move - Space jump - R restart");
+        context.SetStatusText(Won ? $"Victory - {BeaconCount}/3 beacons" :
+            Lost ? "Fell from the bridge" :
+            $"Beacons {BeaconCount}/3");
     }
 }
 
@@ -35,7 +35,7 @@ public sealed class BridgePlayerController : IGameScript
     public void OnUpdate(GameContext context, float deltaTime)
     {
         var state = BridgeRunState.For(context.Scene);
-        if (context.Input.WasPressed(GameKey2D.R))
+        if (context.Input.WasActionPressed("restart"))
         {
             context.RequestRestart();
             return;
@@ -44,12 +44,12 @@ public sealed class BridgePlayerController : IGameScript
         state.Grounded = context.GetContacts().Any(contact => contact.NormalTowardOther.Y > 0.45f);
         if (state.Won || state.Lost) return;
 
-        float horizontal = (context.Input.IsDown(GameKey2D.Right) || context.Input.IsDown(GameKey2D.D) ? 1 : 0)
-            - (context.Input.IsDown(GameKey2D.Left) || context.Input.IsDown(GameKey2D.A) ? 1 : 0);
+        float horizontal = (context.Input.IsActionDown("right") ? 1 : 0)
+            - (context.Input.IsActionDown("left") ? 1 : 0);
         Rigidbody2D? body = context.Entity.Rigidbody;
         if (body is not null)
         {
-            float vertical = state.Grounded && context.Input.WasPressed(GameKey2D.Space)
+            float vertical = state.Grounded && context.Input.WasActionPressed("jump")
                 ? -JumpSpeed
                 : body.LinearVelocity.Y;
             body.LinearVelocity = new Vector2(horizontal * MoveSpeed, vertical);

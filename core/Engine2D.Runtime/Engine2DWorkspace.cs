@@ -10,9 +10,11 @@ public sealed class Engine2DWorkspace
     public const string ManifestName = "project.engine2d.json";
     public const int CurrentSchemaVersion = 1;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
         AllowDuplicateProperties = false,
@@ -69,6 +71,15 @@ public sealed class Engine2DWorkspace
         var workspace = new Engine2DWorkspace(root, settings);
         WorkspaceValidationResult result = workspace.Validate();
         if (!result.IsValid) throw new InvalidDataException("The project is invalid:\n- " + string.Join("\n- ", result.Errors));
+        return workspace;
+    }
+
+    internal static Engine2DWorkspace CreateValidated(string projectDirectory, Engine2DProjectSettings settings)
+    {
+        var workspace = new Engine2DWorkspace(projectDirectory, settings);
+        WorkspaceValidationResult result = workspace.Validate();
+        if (!result.IsValid)
+            throw new InvalidDataException("The project settings are invalid:\n- " + string.Join("\n- ", result.Errors));
         return workspace;
     }
 

@@ -4,7 +4,7 @@ Bridge Run is a side-view platformer built with the same Engine2D manifest, scen
 
 ## Game
 
-Move with A/D or the arrow keys. Press Space to jump across the broken bridge, collect the three amber beacons, and reach the green gate. Press R to restart after finishing.
+Default controls are A/D or the arrow keys to move, Space to jump and R to restart. These controls come from the project input actions and can be rebound in Project Settings without editing C#. Jump between platforms, collect three amber beacons and reach the green gate.
 
 ## What this project demonstrates
 

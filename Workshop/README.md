@@ -7,12 +7,46 @@
 3. Press **F5**. Visual Studio builds the project and opens the editor. No scripts are required.
 4. Click **Open...** and choose **Samples/BallLab**. On a fresh copy, expect six entities, including a green Goal and a stationary basketball. Select **Bouncing Ball** in Hierarchy. Check the gold outline, X 480, Y 150, width and height 56, and radius 28.
 5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
-6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
+6. Click **Validate** and check the game and CLI paths before accepting. Workshop finds the CLI from the editor checkout. Use **File → Engine CLI** to select another trusted checkout. Validation runs project code.
+
+## Create and edit a game
+
+Press **Ctrl+N**, select **Star Relay**, choose an empty destination, and name the game **Training**. Click **Create Project**. The game has its own `MyGame.csproj`. Open it directly in Visual Studio to debug gameplay. If you move the folder to a different depth, open its new location in Workshop and review the proposed Runtime reference repair.
+
+| In Workshop | Exercise | Expected result |
+| --- | --- | --- |
+| **Project → Project Settings → Input** | Select `level1`, click **Add binding**, press F9, then select Digit1 and click **Remove binding**. Apply. | F9 opens Low Orbit. The old number key no longer activates it. Clicking the route still works. |
+| **Project → Manage Scenes** | Select The Rift and use **Duplicate**. Enter ID `sector4` and name it Training. Close the dialog. | The copy opens. F6 plays it. F5 still opens Flight Deck. |
+| **Project → Scene Settings** | Change room size, gravity, pixels per meter or fixed step. Apply, undo, redo and save. | Only the open scene changes. Use **Project Settings → Window** for the game window dimensions. |
+| **Inspector → Properties** | In Low Orbit select Pilot. Set Speed to 75 and Apply. Save and reopen the level. | Speed stays at 75. Clear **Override** to restore the C# default. |
+| **Create → Scene Button** | In Flight Deck give a new button ID `trainingButton`, destination Training and an unused shortcut or none. Position it clear of other buttons and save. | Clicking the new button loads Training. Edit its destination, order, marker and tint under **Properties**. |
+| **Preview** | Switch between Direct3D 11 and OpenGL. | The menu identifies the active Scene renderer. **Follow project** restores the project choice. Change the player renderer in **Project Settings → Graphics**. |
+
+**Project Settings** writes the manifest on Apply. **Manage Scenes** updates the catalog as each operation succeeds. Removing an entry keeps its scene file. The Inspector, script overrides and room settings change the editable scene until Save or Play. Saving scene data and applying project settings are independent.
+
+**Script properties** compile the trusted game on the first inspection or after script edits. A separate process reads exported `[SceneProperty]` fields, including their defaults when available. Constructors and getters can run there. If compilation fails, check Output and fix the source. Refresh Scripts to discard cached metadata. The editor keeps the previously stored overrides.
+
+## Project Assets
+
+![Project Assets showing Pilot.png and its references across Star Relay levels](../docs/readme/project-assets.png)
+
+1. Select an entity and click **Assets**. Click **Thumbnails** to switch views. Search for `Pilot` and select the image to see all scene references.
+2. Choose **Use selected** or double-click a PNG to assign it. **Clear sprite** keeps the sprite and clears the texture path. Undo and Redo affect the assignment. Save the scene before moving files.
+3. To import a new image, select its destination in the tree. **New folder** creates a subfolder. **Import PNG** copies the file without replacing an existing file. Select it and use it on any sprite.
+4. **Move / Rename** lists affected scenes and possible C# string references. Review them before confirming. **Replace PNG** replaces image data at the same path. **Delete** blocks files still used by scene sprites.
+5. **Asset root** previews a change of the project image folder. Paths stored as literals in C# need manual review. If a missing scene or texture blocks Open, choose a replacement inside the project in the repair dialog. Repair reads project data without running scripts.
+
+The asset browser covers PNG textures. Use the Scripts list for C# and Manage Scenes for scene files.
+
+### Existing games and input actions
+
+Existing projects keep their source files on Open. To support rebinding, create an action in **Project Settings → Input** and update the game script once. Use `context.Input.IsActionDown("right")` for held movement and `context.Input.WasActionPressed("jump")` for a single jump. The [Bridge Run controller](../Samples/BridgeRun/Scripts/BridgeGame.cs) demonstrates both. A script polling a physical key directly will keep using that key. The original tutorial sources retain their original control scheme.
 
 ## Editor shortcuts
 
 | Shortcut | Action |
 | --- | --- |
+| Ctrl+N | Create a project from Empty or one of four game samples. |
 | Ctrl+O | Open a game folder. |
 | Ctrl+S | Save the current scene. Apply Inspector changes first. |
 | Ctrl+Z | Undo the last scene edit. |
@@ -37,7 +71,7 @@ Use a copy of Ball Lab under `Practice/Ball Lab T18` to keep the sample project 
 
 **Refresh** rescans `Scripts/` and its subfolders. Double-click a file in Scripts to edit it, including helper files. Discovery reads C# syntax without compiling the game. Use a literal `[GameScript("id")]` on a public concrete class directly implementing the appropriate interface with a public parameterless constructor. Duplicate IDs are excluded. A missing binding stays in the scene until you explicitly remove or replace it.
 
-**Save** writes the current scene's JSON. The root stores `script` for the scene, and each entity can store its own `script`. The stable ID connects the binding to its class. Editing existing exported values in the Inspector is tracked separately in #45. See the [runtime lifecycle](../core/ENGINE2D.md#one-script-for-a-scene).
+**Save** writes the current scene's JSON. The root stores `script` for the scene, and each entity can store its own `script`. The stable ID connects the binding to its class. **Properties** edits the selected binding's overrides. See the [runtime lifecycle](../core/ENGINE2D.md#one-script-for-a-scene).
 
 ## Inspector and components (T24)
 
@@ -71,7 +105,7 @@ In `Samples/BallLab`, select **Goal** and check that **Entity Script** shows
 and **Save**. Leave **Bouncing Ball** bound to `lab.ball`.
 
 Press **Play Scene**. Steer into the green area with **D**. The Game tab shows
-**You win! Press R**. Press **R** to restart and clear the message.
+**You win! Use the configured restart action.** Press **R** with the default bindings to restart and clear the message.
 For a second check, move Goal to X = 180, Apply and Save. The old position
 on the right should stay silent. Steer left with **A** to win. **Build**
 exports the same behavior with the message in the standalone window title.

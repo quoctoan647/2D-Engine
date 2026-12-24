@@ -4,7 +4,7 @@ using Engine2D.Core;
 [GameScript("relay.squadron")]
 public sealed class Squadron : IGameScript
 {
-    [SceneProperty] public string NextScene { get; set; } = "menu";
+    [SceneProperty(ReferenceKind = ScenePropertyReferenceKind.Scene)] public string NextScene { get; set; } = "menu";
     [SceneProperty(Min = 1)] public float Speed { get; set; } = 60;
     [SceneProperty(Min = 0.1)] public float FireInterval { get; set; } = 1.5f;
     [SceneProperty(Min = 1)] public float ShotSpeed { get; set; } = 175;

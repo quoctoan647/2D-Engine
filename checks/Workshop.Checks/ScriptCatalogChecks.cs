@@ -32,11 +32,18 @@ internal static class ScriptCatalogChecks
         Require(sample.Scripts.Any(script => script.TypeId == "lab.ball" &&
             script.ClassName == "BallController" && script.RelativePath == "Scripts/BallController.cs"),
             "Ball Lab's attached game script was not found.");
+        Require(sample.Scripts.Any(script => script.TypeId == "engine2d.scene-button" &&
+            script.IsBuiltIn && script.ClassName == "Engine2D.SceneButton"),
+            "The reusable engine scene button must be available in the attach list.");
 
         string root = Path.Combine(Path.GetTempPath(), "script-catalog-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(root, "Scripts", "Player"));
+        Directory.CreateDirectory(root);
         try
         {
+            ScriptCatalog empty = ScriptCatalog.Scan(root);
+            Require(empty.Scripts.Any(script => script.IsBuiltIn && script.TypeId == "engine2d.scene-button"),
+                "The built-in scene button must be available in an empty project.");
+            Reject(() => empty.Create("SceneButton", "engine2d.scene-button"), "reserved built-in button ID");
             Write("Scripts/Player/Player.cs", """
                 using Engine2D.Core;
                 namespace Demo;
