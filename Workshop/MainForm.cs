@@ -10,6 +10,7 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        UpdateToolBar();
         cmbSpace.SelectedIndex = 0;
         treeEntities.ImageList = HierarchyIcons();
         cameraHelp.SetToolTip(txtNewId, "Choose a unique ID before clicking Add. Leave blank to generate one.");
@@ -69,10 +70,75 @@ public partial class MainForm : Form
         }
     }
 
+    private void ApplyInspectorColors(Control parent)
+    {
+        foreach (Control control in parent.Controls)
+        {
+            if (control is TabPage page)
+            {
+                page.UseVisualStyleBackColor = false;
+                page.BackColor = Color.FromArgb(56, 56, 56);
+                page.ForeColor = Color.FromArgb(200, 200, 200);
+            }
+            else if (control is Label)
+            {
+                control.BackColor = Color.Transparent;
+                control.ForeColor = Color.FromArgb(200, 200, 200);
+            }
+            else if (control is CheckBox check)
+            {
+                check.UseVisualStyleBackColor = false;
+                check.BackColor = Color.Transparent;
+                check.ForeColor = Color.FromArgb(200, 200, 200);
+            }
+            else if (control is TextBox text)
+            {
+                text.BackColor = Color.FromArgb(42, 42, 42);
+                text.ForeColor = Color.Gainsboro;
+                text.BorderStyle = BorderStyle.FixedSingle;
+            }
+            else if (control is NumericUpDown number)
+            {
+                number.BackColor = Color.FromArgb(42, 42, 42);
+                number.ForeColor = Color.Gainsboro;
+                number.BorderStyle = BorderStyle.FixedSingle;
+            }
+            else if (control is ComboBox combo)
+            {
+                combo.FlatStyle = FlatStyle.Flat;
+                combo.BackColor = Color.FromArgb(42, 42, 42);
+                combo.ForeColor = Color.Gainsboro;
+            }
+            else if (control is Button btn)
+            {
+                btn.FlatStyle = FlatStyle.Flat;
+                btn.UseVisualStyleBackColor = false;
+                btn.BackColor = Color.FromArgb(80, 80, 80);
+                btn.ForeColor = Color.FromArgb(200, 200, 200);
+
+                btn.FlatAppearance.BorderSize = 1;
+                btn.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
+                btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(100, 100, 100);
+                btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(62, 95, 132);
+            }
+            else if (control is GroupBox group)
+            {
+                group.BackColor = Color.FromArgb(56, 56, 56);
+                group.ForeColor = Color.Gainsboro;
+            }
+
+            if (control is TabPage || control is Panel || control is GroupBox)
+            {
+                ApplyInspectorColors(control);
+            }
+        }
+    }
+
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
         ApplyInspectorTheme();
+        ApplyInspectorColors(tabsInspector);
     }
 
 
@@ -189,6 +255,17 @@ public partial class MainForm : Form
     private void cmbView_SelectionChangeCommitted(object? sender, EventArgs e) => BindCamera();
     private void chkLockCamera_CheckedChanged(object? sender, EventArgs e) => UpdateZoomButtons();
     private void btnAlignCamera_Click(object? sender, EventArgs e) => AlignCamera();
+    private void btnSelect_Click(object? sender, EventArgs e) => SetTool(SceneTool.Select);
+    private void btnMove_Click(object? sender, EventArgs e) => SetTool(SceneTool.Move);
+    private void btnRotate_Click(object? sender, EventArgs e) => SetTool(SceneTool.Rotate);
+    private void btnResize_Click(object? sender, EventArgs e) => SetTool(SceneTool.Resize);
+    private void toolButton_Paint(object? sender, PaintEventArgs e)
+    {
+        if (sender is not Button button) return;
+        var icon = button == btnSelect ? SceneTool.Select : button == btnMove ? SceneTool.Move :
+            button == btnRotate ? SceneTool.Rotate : SceneTool.Resize;
+        ToolIcon.Draw(e.Graphics, button.ClientSize, icon, button.Enabled ? button.ForeColor : SystemColors.GrayText);
+    }
     private async void btnPlay_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: true);
     private async void btnPlayProject_Click(object? sender, EventArgs e) => await PlayAsync(currentScene: false);
     private void btnStop_Click(object? sender, EventArgs e) => StopGame();
@@ -239,6 +316,13 @@ public partial class MainForm : Form
     private void btnSave_Click(object? sender, EventArgs e)
     {
         if (busy || doc is null) return;
+        if (HasPendingEdits(doc))
+        {
+            var apply = doc.Selected is null ? btnGravity : btnApply;
+            output.Text = $"Unapplied changes. Click {apply.Text}, then save again.";
+            apply.Focus();
+            return;
+        }
         TryEdit(() =>
         {
             doc.Save();

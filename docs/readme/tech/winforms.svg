@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="28" viewBox="0 0 96 28" role="img" aria-label="WinForms">
+  <title>WinForms</title>
+  <rect x=".5" y=".5" width="95" height="27" rx="6" fill="#111d31" stroke="#334761"/>
+  <g transform="translate(7 5) scale(.9)" fill="none" stroke="#67caff" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="1.5" y="2.5" width="17" height="15" rx="2"/><path d="M2 7h16M7 7v10M4.5 4.7h.3M7.5 4.7h.3M10 10.5h5M10 14h3"/>
+  </g>
+  <text x="31" y="18.5" fill="#f2f6fc" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">WinForms</text>
+</svg>

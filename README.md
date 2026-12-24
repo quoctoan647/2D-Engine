@@ -1,49 +1,161 @@
-# 2D Engine
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/readme/banner-light.webp">
+  <img src="docs/readme/banner-dark.webp" width="100%" alt="2D Engine">
+</picture>
 
-**WinForms team** — [Start with Workshop](Workshop/README.md).
-Open **2D-Engine.sln** in Visual Studio, right-click **Workshop** → **Set as Startup Project**, then press **F5**.
+<p align="center">
+  <a href="Samples/BallLab/Scripts/Goal.cs"><img src="docs/readme/tech/csharp.svg" alt="C#" height="28"></a>
+  <a href="global.json"><img src="docs/readme/tech/dotnet.svg" alt=".NET 10" height="28"></a>
+  <a href="Workshop/MainForm.Designer.cs"><img src="docs/readme/tech/winforms.svg" alt="WinForms" height="28"></a>
+  <a href="Workshop/ScriptCatalog.cs"><img src="docs/readme/tech/roslyn.svg" alt="Roslyn" height="28"></a>
+  <a href="core/Engine2D.Core/Box2DWorld2D.cs"><img src="docs/readme/tech/box2d.svg" alt="Box2D.NET" height="28"></a>
+  <a href="core/Engine2D.Graphics/Engine2D.Graphics.csproj"><img src="docs/readme/tech/veldrid.svg" alt="Veldrid" height="28"></a>
+  <a href="Workshop/MainForm.View.cs"><img src="docs/readme/tech/direct3d.svg" alt="Direct3D 11" height="28"></a>
+  <a href="core/Engine2D.Graphics/WglContextOwner.cs"><img src="docs/readme/tech/opengl.svg" alt="OpenGL" height="28"></a>
+</p>
 
-A C# game engine for 2D games, with a scene model, Box2D physics, attached C# scripts, configurable input, and a native Windows player using Direct3D 11 or OpenGL.
+<p align="center">
+  <strong>A C# game engine and WinForms scene editor for Windows.</strong><br>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#sample-games">Sample games</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="Workshop/README.md">Workshop guide</a> ·
+  <a href="core/ENGINE2D.md">Engine API</a> ·
+  <a href="#showcase">Showcase</a> ·
+  <a href="#team">Team</a>
+</p>
 
-| Module | Role |
+**Workshop** lets you place sprites, edit colliders and cameras, and attach C# scripts to scenes or entities. Play a single level while you edit it, or start the full game from its menu. Both use the same scene files and runtime.
+
+## Quick start
+
+Use **Windows x64**, **Visual Studio Community 2026** with the **.NET desktop development** workload, and the **.NET 10 SDK** specified in [global.json](global.json).
+
+1. Clone this repository and open [2D-Engine.sln](2D-Engine.sln). In Solution Explorer, right-click **Workshop**, choose **Set as Startup Project**, then press <kbd>F5</kbd>.
+2. In Workshop, choose **Open** and select the [Samples/StarRelay](Samples/StarRelay/) folder. Choose **The Rift (level2)** in the Scene list.
+3. Click **Play Scene**. If prompted, select [Engine2D.Cli.csproj](tools/Engine2D.Cli/Engine2D.Cli.csproj) and verify the project paths. Play compiles and runs the game's C# code.
+4. Click inside **Game**. Move with <kbd>A</kbd> and <kbd>D</kbd>, and hold <kbd>Space</kbd> to fire. Click **Stop** to return to the editor.
+
+| In Workshop | What happens in Star Relay |
 | --- | --- |
-| [Engine2D.Core](core/Engine2D.Core/) | Scene serialization, entities, scripting, input actions, physics, and camera |
-| [Engine2D.Runtime](core/Engine2D.Runtime/) | Project manifests, native window integration, input capture, and game loop |
-| [Engine2D.Graphics](core/Engine2D.Graphics/) | Veldrid sprite renderer with Direct3D 11 and OpenGL |
-| [Engine2D.Cli](tools/Engine2D.Cli/) | Create, validate, run, and publish projects |
+| <kbd>F6</kbd> **Play Scene** | Opens The Rift directly, with the scene's active camera. |
+| <kbd>F5</kbd> **Play Project** | Opens Flight Deck, the startup scene in the [manifest](Samples/StarRelay/project.engine2d.json). |
+| **Build** | Publishes a Windows x64 Release to `Samples/StarRelay/Build/`. Run `MyGame.exe` from that folder. |
 
-## Build and try a project
-
-Use Windows x64 and the .NET 10 SDK specified in [global.json](global.json). Run from the repository root in PowerShell.
-
-~~~powershell
-dotnet build .\2D-Engine.sln -c Release
-dotnet run --project .\checks\Engine2D.Checks -c Release
-$cli = '.\tools\Engine2D.Cli'
-dotnet run --project $cli -- init .\Practice\MyGame empty
-dotnet run --project $cli -- validate .\Practice\MyGame
-dotnet run --project $cli -- build .\Practice\MyGame
-~~~
-
-Open the generated project in Visual Studio Community or use the executable under its `Build/` folder.
+To work on the game alone, open [MyGame.csproj](Samples/StarRelay/MyGame.csproj) directly in Visual Studio. Its project reference points to the runtime in this repository.
 
 ## Sample games
 
-| Project | What it demonstrates |
-| --- | --- |
-| [Bridge Run](tools/Engine2D.Cli/Templates/Engine2D/Bridge/) | Side-view platforming with jumping, collisions, and collectibles. Use `init <workspace> bridge`. |
-| [Relic Rooms](tools/Engine2D.Cli/Templates/Engine2D/TopDown/) | Top-down movement and trigger interactions. Use `init <workspace> topdown`. |
-| [Ball Lab](tutorial/engine2d-ball-lab/) | Rigid-body collisions, bounce, and mouse input. Follow the practice commands below. |
-| [Star Relay](Samples/StarRelay/) | A fixed shooter with a flight deck, three playable scenes, direct level starts, and a headless playthrough. |
+| Project | Try this | Source |
+| --- | --- | --- |
+| [Star Relay](Samples/StarRelay/) | Pick one of three sectors, dodge incoming fire and clear the fleet. | [Menu controls](Samples/StarRelay/Scripts/FlightDeck.cs) · [Fleet logic](Samples/StarRelay/Scripts/Squadron.cs) |
+| [Ball Lab](Samples/BallLab/) | Click to push the ball, steer into the green trigger and press <kbd>R</kbd> to restart. | [Ball controller](Samples/BallLab/Scripts/BallController.cs) · [Win condition](Samples/BallLab/Scripts/Goal.cs) |
+| [Bridge Run](tools/Engine2D.Cli/Templates/Engine2D/Bridge/) | Jump between platforms, collect three beacons and reach the gate. | CLI preset `bridge` |
+| [Relic Rooms](tools/Engine2D.Cli/Templates/Engine2D/TopDown/) | Navigate a top-down maze, collect the relics and find the exit. | CLI preset `topdown` |
 
-Each game uses `project.engine2d.json`. Gameplay rules live in each project's C# scripts.
+Open Star Relay and Ball Lab directly in Workshop. To create Bridge Run or Relic Rooms, substitute the matching preset for `empty` in the next section.
 
-For earlier coursework projects with `project.platformer.json`, use the original coursework tools. For an Engine2D platformer project, start with the `bridge` preset.
+## Create a game
 
-- [Build the Ball Lab example](tutorial/engine2d-ball-lab/COMMANDS.md)
-- [Engine API and WinForms integration](core/ENGINE2D.md)
-- [Third-party versions and notices](REUSE.md)
+Run these commands in PowerShell from the repository root. Choose an empty destination for each new project.
 
-## Source history
+```powershell
+dotnet build .\2D-Engine.sln -c Release
+$cli = '.\tools\Engine2D.Cli'
+dotnet run --project $cli -c Release --no-build -- init .\Practice\MyGame empty
+dotnet run --project $cli -c Release --no-build -- validate .\Practice\MyGame
+dotnet run --project $cli -c Release --no-build -- build .\Practice\MyGame
+```
 
-This repository was assembled from the existing IT008 Engine2D coursework. The initial series organizes the extracted code by subsystem. The dates on that series are simulated for local review and do not record when the original code was written. Each reconstructed commit carries a history trailer.
+Open `Practice\MyGame` in Workshop. The [Ball Lab walkthrough](tutorial/engine2d-ball-lab/COMMANDS.md) covers the first texture, scene and script. To distribute a build, copy the entire `Build` folder. The target machine needs the .NET 10 x64 runtime.
+
+### How a script reaches the game
+
+In Ball Lab, select **Goal → Edit Script**. Visual Studio opens [Goal.cs](Samples/BallLab/Scripts/Goal.cs). The ID `lab.goal` links the class to the trigger in [Main.scene.json](Samples/BallLab/Scenes/Main.scene.json).
+
+```csharp
+using Engine2D.Core;
+
+[GameScript("lab.goal")]
+public sealed class Goal : IGameScript
+{
+    public void OnUpdate(GameContext context, float deltaTime)
+    {
+        if (context.GetTriggerOverlaps().Contains("ball"))
+            context.SetStatusText("You win! Press R");
+    }
+}
+```
+
+Move Goal to the other side of the room, click **Apply → Save**, then play again. The win condition follows the collider because the script checks overlaps on its own entity.
+
+## Architecture
+
+| Module | Technology | Responsibility |
+| --- | --- | --- |
+| [Workshop](Workshop/) | WinForms · Roslyn 5.3.0 | Scene hierarchy, Inspector, transform tools, undo history, C# script discovery and Play controls |
+| [Engine2D.Core](core/Engine2D.Core/) | Box2D.NET 3.1.654 · System.Numerics | Rigid bodies, collision detection, transforms, camera follow, input actions and script lifecycle |
+| [Engine2D.Graphics](core/Engine2D.Graphics/) | ppy.Veldrid · Direct3D 11 · OpenGL | GPU sprite rendering, textures and viewport management |
+| [Engine2D.Runtime](core/Engine2D.Runtime/) | Win32 · System.Text.Json · System.Drawing.Common | Native game window, manifest loading, PNG decoding, input capture and the game loop |
+| [Engine2D.Cli](tools/Engine2D.Cli/) | .NET SDK · MSBuild | Project templates, validation, Debug preparation and Release publishing |
+
+Workshop uses **Direct3D 11** for the Scene viewport. The player reads its graphics backend from the game manifest. During Play, the player runs in a separate process and simulates a copy of the scene. Stop returns you to the saved design.
+
+<details>
+<summary><strong>Run the checks without opening a game window</strong></summary>
+
+```powershell
+dotnet run --project .\checks\Engine2D.Checks -c Release
+dotnet run --project .\checks\Workshop.Checks -c Release -- . --scenes-only
+dotnet run --project .\Samples\StarRelay -c Release -- --verify-gameplay
+```
+
+These checks exercise the engine, editor geometry and scene handling, and all three Star Relay levels. Viewport rendering and desktop input require a separate interactive test.
+
+</details>
+
+## Showcase
+
+**Workshop · The Rift**
+
+The Pilot is selected in the scene hierarchy. The red and green handles move the ship along the world axes.
+
+[![Workshop showing Star Relay's second sector with the Pilot selected, move handles and transform Inspector](docs/readme/workshop.webp)](docs/readme/workshop.webp)
+
+| Star Relay · Flight Deck | Star Relay · Crown Array |
+| :--- | :--- |
+| [![Flight Deck menu with Low Orbit selected](docs/readme/flight-deck.webp)](docs/readme/flight-deck.webp) | [![The ship firing through the third sector's drone formation](docs/readme/crown-array.webp)](docs/readme/crown-array.webp) |
+| Choose a sector with the mouse or number keys. | The third sector in the standalone player. |
+
+**Ball Lab · Free View**
+
+The rotation ring shows a 30° turn. Hold <kbd>Ctrl</kbd> while rotating to snap in 15° steps.
+
+[![Ball Lab with the basketball rotated 30 degrees and the angle visible in the Inspector](docs/readme/ball-lab.webp)](docs/readme/ball-lab.webp)
+
+## Team
+
+**IT008 · Visual Programming** · UIT
+
+| Member | Full name | Student ID | Role and responsibilities |
+| :---: | --- | --- | --- |
+| TV1 | Nguyễn Lưu Anh Kiệt | `25520954` | **Editor state and scene management**<br>Project loading, scene persistence, entity hierarchy, script bindings and undo/redo history. |
+| TV2 | Phạm Quốc Toàn | `25521873` | **WinForms UI and Inspector**<br>Workshop layout, property editors, component controls, PNG import and the script browser. |
+| TV3 | Lê Đức Minh | `25521098` | **Scene viewport and interaction**<br>GPU preview, sprite picking, camera navigation, transform handles and viewport testing. |
+| TV4 | Nguyễn Trần Nhật Trung | `23521684` | **Engine architecture and integration**. **Core**: scene model, Box2D physics and C# scripting; **Runtime** : native window, game loop, input and scene transitions; **Graphics**: Veldrid sprite rendering and Direct3D 11 / OpenGL backends; **CLI**: project templates, validation and Windows builds; **Workshop**: Play/Stop, Visual Studio integration, error reporting and export testing.|
+
+## Credits and history
+
+[Dependencies and notices](REUSE.md) · [Ball texture attribution](Samples/BallLab/Assets/Textures/ASSET-LICENSE.txt) · [Light banner](docs/readme/banner-light.webp) · [Dark banner](docs/readme/banner-dark.webp)
+
+The two banner illustrations were generated with GPT Image. The showcase contains captures from Workshop and the Star Relay player on Windows.
+
+<details>
+<summary>Repository history and compatibility</summary>
+
+This repository grew out of the IT008 Engine2D coursework. The initial commit series reconstructs the original code by subsystem. Its dates were simulated for local review. Each reconstructed commit includes a history trailer.
+
+Older projects with `project.platformer.json` require the original coursework tools. For a new platformer, use the `bridge` preset.
+
+</details>

@@ -9,6 +9,17 @@
 5. Stop with Shift+F5. For new work choose **Git → New Branch** with **main** as the base. If you already started a personal branch, keep it. To bring in updates after committing your changes, fetch and merge **origin/main** into your branch.
 6. For TV4, click **Validate** after opening the sample on your next run. Select **tools/Engine2D.Cli/Engine2D.Cli.csproj** and check both paths before accepting. Validation runs code, so use trusted workspaces.
 
+## Editor shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+O | Open a game folder. |
+| Ctrl+S | Save the current scene. Apply Inspector changes first. |
+| Ctrl+Z | Undo the last scene edit. |
+| Ctrl+Y or Ctrl+Shift+Z | Redo the last undone edit. |
+
+Undo and Redo stay with editable text and number fields while typing. Focus Scene or Hierarchy to use scene history. The four transform icons in Free View show their names and shortcuts on hover.
+
 ## Scene and entity scripts (T18)
 
 Use a copy of Ball Lab under `Practice/Ball Lab T18` to keep the sample project reference at the same depth. Only open trusted game projects in Visual Studio.
@@ -104,9 +115,25 @@ A green baseline alone cannot confirm new button behavior.
 
 To trace a click in Visual Studio, set a breakpoint in `MainForm.View.cs → ViewPointerButtonChanged`. The native viewport reports client pixels. `ScreenToWorld` converts them to room coordinates, `Preview.Pick` finds the sprite and the existing list selection handler updates the Inspector. Selection leaves the scene and Undo history unchanged.
 
+## Transform tools (T19)
+
+Open **Scene → Free View** and select a sprite. Click a tool above the viewport, or focus the viewport and use the keys below. Move is active when Workshop starts.
+
+| Tool | Gesture | Result |
+| --- | --- | --- |
+| Select (Q) | Click a sprite or empty space | Select or clear without dragging. |
+| Move (W) | Drag the sprite or the center diamond | Move freely from the grab point. The red arrow locks to world X, the green arrow to world Y (down). |
+| Rotate (E) | Drag the blue ring | Rotate clockwise about the center. The marker and Inspector show the angle. Hold Ctrl to snap to 15° steps. |
+| Resize (R) | Drag a corner or edge midpoint | Keep the opposite handle fixed. Shift keeps proportions, Alt keeps the center, Shift+Alt does both. |
+| Snap | Hold Ctrl during Move or Resize | Snap the center or moving handle to the 16-unit room grid before applying axis or aspect constraints. |
+
+One release creates one Undo entry. Esc or losing focus cancels an unfinished drag. The Inspector follows the edit as you drag. Click **Save** to persist it. Camera icons still move with W. When looking through a camera, return to Free View to edit sprites. In Game, R remains available to the game script.
+
+To check the hitbox, select Bouncing Ball and resize the sprite. **Physics → Radius** stays at 28. A box with **Match sprite size** checked follows the sprite. Clearing that checkbox keeps its custom dimensions independent.
+
 ## Move a sprite and check Undo (T08 · K02)
 
-1. In a fresh Ball Lab, grab **Bouncing Ball** near its right edge. Drag it toward the floor. The same point on the ball stays under the pointer. Watch X and Y update in **Inspector**.
+1. In a fresh Ball Lab, choose **Move** and grab **Bouncing Ball** away from the arrows. Drag it toward the floor. The same point on the ball stays under the pointer. Watch X and Y update in **Inspector**.
 2. Release the left button. Press **Undo** once to return to (480, 150), then **Redo** once to restore the endpoint. Undo again and drag to a different position. Redo should now be disabled.
 3. Click **+** to reach 125% and repeat. Use **–** to zoom out or click the percentage to fit the room. The range is 25% to 400%. This changes only the Scene view and leaves the game camera untouched.
 4. Press **Esc** during a drag to cancel it. Switching away from Workshop also cancels it. A normal release outside the panel commits the move, even beyond the room. Use **Undo** to bring the sprite back.

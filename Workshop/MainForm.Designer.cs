@@ -131,6 +131,12 @@ partial class MainForm
         tabScene = new TabPage();
         pnlScene = new Panel();
         lblSceneStatus = new Label();
+        toolBar = new FlowLayoutPanel();
+        btnSelect = new Button();
+        btnMove = new Button();
+        btnRotate = new Button();
+        btnResize = new Button();
+        lblSnap = new Label();
         cameraBar = new TableLayoutPanel();
         cmbView = new ComboBox();
         chkLockCamera = new CheckBox();
@@ -198,12 +204,13 @@ partial class MainForm
         tabsViewport.SuspendLayout();
         tabScene.SuspendLayout();
         pnlScene.SuspendLayout();
+        toolBar.SuspendLayout();
         cameraBar.SuspendLayout();
         tabGame.SuspendLayout();
         SuspendLayout();
-        //
+        // 
         // gravityPanel
-        //
+        // 
         gravityPanel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         gravityPanel.BackColor = Color.FromArgb(80, 80, 80);
         gravityPanel.Controls.Add(lblGravityX);
@@ -221,9 +228,9 @@ partial class MainForm
         gravityPanel.TabStop = false;
         gravityPanel.Text = "Scene gravity (px/s²)";
         gravityPanel.Visible = false;
-        //
+        // 
         // lblGravityX
-        //
+        // 
         lblGravityX.BackColor = Color.Transparent;
         lblGravityX.ForeColor = SystemColors.ScrollBar;
         lblGravityX.Location = new Point(17, 62);
@@ -232,9 +239,9 @@ partial class MainForm
         lblGravityX.Size = new Size(69, 48);
         lblGravityX.TabIndex = 0;
         lblGravityX.Text = "X";
-        //
+        // 
         // numGravityX
-        //
+        // 
         numGravityX.BackColor = Color.FromArgb(42, 42, 42);
         numGravityX.DecimalPlaces = 3;
         numGravityX.ForeColor = Color.Gainsboro;
@@ -245,9 +252,9 @@ partial class MainForm
         numGravityX.Name = "numGravityX";
         numGravityX.Size = new Size(283, 35);
         numGravityX.TabIndex = 1;
-        //
+        // 
         // lblGravityY
-        //
+        // 
         lblGravityY.BackColor = Color.Transparent;
         lblGravityY.ForeColor = SystemColors.ScrollBar;
         lblGravityY.Location = new Point(17, 122);
@@ -256,9 +263,9 @@ partial class MainForm
         lblGravityY.Size = new Size(69, 48);
         lblGravityY.TabIndex = 2;
         lblGravityY.Text = "Y";
-        //
+        // 
         // numGravityY
-        //
+        // 
         numGravityY.BackColor = Color.FromArgb(42, 42, 42);
         numGravityY.DecimalPlaces = 3;
         numGravityY.ForeColor = Color.Gainsboro;
@@ -269,9 +276,9 @@ partial class MainForm
         numGravityY.Name = "numGravityY";
         numGravityY.Size = new Size(283, 35);
         numGravityY.TabIndex = 3;
-        //
+        // 
         // btnGravity
-        //
+        // 
         btnGravity.BackColor = Color.FromArgb(80, 80, 80);
         btnGravity.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
         btnGravity.FlatAppearance.MouseDownBackColor = Color.FromArgb(62, 95, 100);
@@ -286,9 +293,9 @@ partial class MainForm
         btnGravity.Text = "Apply gravity";
         btnGravity.UseVisualStyleBackColor = false;
         btnGravity.Click += btnGravity_Click;
-        //
+        // 
         // txtNewId
-        //
+        // 
         txtNewId.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         txtNewId.BackColor = Color.FromArgb(42, 42, 42);
         txtNewId.Enabled = false;
@@ -299,9 +306,9 @@ partial class MainForm
         txtNewId.PlaceholderText = "New ID (optional)";
         txtNewId.Size = new Size(340, 35);
         txtNewId.TabIndex = 30;
-        //
+        // 
         // lblId
-        //
+        // 
         lblId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblId.BackColor = Color.Transparent;
         lblId.ForeColor = SystemColors.ScrollBar;
@@ -311,9 +318,9 @@ partial class MainForm
         lblId.Size = new Size(43, 46);
         lblId.TabIndex = 31;
         lblId.Text = "ID";
-        //
+        // 
         // txtId
-        //
+        // 
         txtId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         txtId.BackColor = Color.FromArgb(42, 42, 42);
         txtId.ForeColor = Color.Gainsboro;
@@ -323,9 +330,9 @@ partial class MainForm
         txtId.ReadOnly = true;
         txtId.Size = new Size(263, 35);
         txtId.TabIndex = 32;
-        //
+        // 
         // btnCopyId
-        //
+        // 
         btnCopyId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnCopyId.BackColor = Color.FromArgb(80, 80, 80);
         btnCopyId.Enabled = false;
@@ -342,9 +349,9 @@ partial class MainForm
         btnCopyId.Text = "Copy";
         btnCopyId.UseVisualStyleBackColor = false;
         btnCopyId.Click += btnCopyId_Click;
-        //
+        // 
         // chkEnabled
-        //
+        // 
         chkEnabled.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         chkEnabled.Enabled = false;
         chkEnabled.ForeColor = SystemColors.ScrollBar;
@@ -354,9 +361,9 @@ partial class MainForm
         chkEnabled.Size = new Size(147, 50);
         chkEnabled.TabIndex = 34;
         chkEnabled.Text = "Enabled";
-        //
+        // 
         // cmbAddComponent
-        //
+        // 
         cmbAddComponent.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         cmbAddComponent.BackColor = Color.FromArgb(42, 42, 42);
         cmbAddComponent.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -370,9 +377,9 @@ partial class MainForm
         cmbAddComponent.Size = new Size(253, 38);
         cmbAddComponent.TabIndex = 35;
         cmbAddComponent.SelectionChangeCommitted += cmbAddComponent_SelectionChangeCommitted;
-        //
+        // 
         // tabsInspector
-        //
+        // 
         tabsInspector.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
         tabsInspector.Controls.Add(tabTransform);
         tabsInspector.Controls.Add(tabSprite);
@@ -386,9 +393,9 @@ partial class MainForm
         tabsInspector.Size = new Size(408, 660);
         tabsInspector.TabIndex = 36;
         tabsInspector.SelectedIndexChanged += tabsInspector_SelectedIndexChanged;
-        //
+        // 
         // tabTransform
-        //
+        // 
         tabTransform.AutoScroll = true;
         tabTransform.BackColor = Color.FromArgb(56, 56, 56);
         tabTransform.Controls.Add(lblX);
@@ -411,18 +418,18 @@ partial class MainForm
         tabTransform.Size = new Size(400, 617);
         tabTransform.TabIndex = 0;
         tabTransform.Text = "Pose";
-        //
+        // 
         // lblX
-        //
+        // 
         lblX.Location = new Point(10, 28);
         lblX.Margin = new Padding(5, 0, 5, 0);
         lblX.Name = "lblX";
         lblX.Size = new Size(149, 44);
         lblX.TabIndex = 0;
         lblX.Text = "X";
-        //
+        // 
         // numX
-        //
+        // 
         numX.DecimalPlaces = 2;
         numX.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numX.Location = new Point(163, 20);
@@ -432,18 +439,18 @@ partial class MainForm
         numX.Name = "numX";
         numX.Size = new Size(185, 35);
         numX.TabIndex = 1;
-        //
+        // 
         // lblY
-        //
+        // 
         lblY.Location = new Point(10, 90);
         lblY.Margin = new Padding(5, 0, 5, 0);
         lblY.Name = "lblY";
         lblY.Size = new Size(149, 44);
         lblY.TabIndex = 2;
         lblY.Text = "Y";
-        //
+        // 
         // numY
-        //
+        // 
         numY.DecimalPlaces = 2;
         numY.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numY.Location = new Point(163, 82);
@@ -453,18 +460,18 @@ partial class MainForm
         numY.Name = "numY";
         numY.Size = new Size(185, 35);
         numY.TabIndex = 3;
-        //
+        // 
         // lblW
-        //
+        // 
         lblW.Location = new Point(10, 152);
         lblW.Margin = new Padding(5, 0, 5, 0);
         lblW.Name = "lblW";
         lblW.Size = new Size(149, 44);
         lblW.TabIndex = 4;
         lblW.Text = "Width";
-        //
+        // 
         // numW
-        //
+        // 
         numW.DecimalPlaces = 2;
         numW.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numW.Location = new Point(163, 144);
@@ -475,9 +482,9 @@ partial class MainForm
         numW.Size = new Size(185, 35);
         numW.TabIndex = 5;
         numW.Value = new decimal(new int[] { 1, 0, 0, 131072 });
-        //
+        // 
         // lblH
-        //
+        // 
         lblH.BackColor = Color.Transparent;
         lblH.ForeColor = SystemColors.ScrollBar;
         lblH.Location = new Point(13, 215);
@@ -486,9 +493,9 @@ partial class MainForm
         lblH.Size = new Size(149, 44);
         lblH.TabIndex = 6;
         lblH.Text = "Height";
-        //
+        // 
         // numH
-        //
+        // 
         numH.BackColor = Color.FromArgb(42, 42, 42);
         numH.DecimalPlaces = 2;
         numH.ForeColor = Color.Gainsboro;
@@ -501,9 +508,9 @@ partial class MainForm
         numH.Size = new Size(185, 35);
         numH.TabIndex = 7;
         numH.Value = new decimal(new int[] { 1, 0, 0, 131072 });
-        //
+        // 
         // lblAngle
-        //
+        // 
         lblAngle.BackColor = Color.Transparent;
         lblAngle.ForeColor = SystemColors.ScrollBar;
         lblAngle.Location = new Point(10, 279);
@@ -512,9 +519,9 @@ partial class MainForm
         lblAngle.Size = new Size(149, 44);
         lblAngle.TabIndex = 8;
         lblAngle.Text = "Angle (°)";
-        //
+        // 
         // numAngle
-        //
+        // 
         numAngle.BackColor = Color.FromArgb(42, 42, 42);
         numAngle.DecimalPlaces = 2;
         numAngle.ForeColor = Color.Gainsboro;
@@ -526,9 +533,9 @@ partial class MainForm
         numAngle.Name = "numAngle";
         numAngle.Size = new Size(185, 35);
         numAngle.TabIndex = 9;
-        //
+        // 
         // lblScale
-        //
+        // 
         lblScale.BackColor = Color.Transparent;
         lblScale.ForeColor = SystemColors.ScrollBar;
         lblScale.Location = new Point(10, 346);
@@ -537,9 +544,9 @@ partial class MainForm
         lblScale.Size = new Size(149, 44);
         lblScale.TabIndex = 10;
         lblScale.Text = "Scale";
-        //
+        // 
         // numScale
-        //
+        // 
         numScale.BackColor = Color.FromArgb(42, 42, 42);
         numScale.DecimalPlaces = 3;
         numScale.ForeColor = Color.Gainsboro;
@@ -552,9 +559,9 @@ partial class MainForm
         numScale.Size = new Size(185, 35);
         numScale.TabIndex = 11;
         numScale.Value = new decimal(new int[] { 1, 0, 0, 196608 });
-        //
+        // 
         // lblSpaceHint
-        //
+        // 
         lblSpaceHint.ForeColor = SystemColors.ScrollBar;
         lblSpaceHint.Location = new Point(6, 390);
         lblSpaceHint.Margin = new Padding(5, 0, 5, 0);
@@ -562,10 +569,11 @@ partial class MainForm
         lblSpaceHint.Size = new Size(339, 96);
         lblSpaceHint.TabIndex = 12;
         lblSpaceHint.Text = "World / Local changes position, angle and scale. Size is local.";
-        //
+        // 
         // tabSprite
-        //
+        // 
         tabSprite.AutoScroll = true;
+        tabSprite.BackColor = Color.FromArgb(56, 56, 56);
         tabSprite.Controls.Add(chkSprite);
         tabSprite.Controls.Add(txtAsset);
         tabSprite.Controls.Add(btnAsset);
@@ -581,16 +589,16 @@ partial class MainForm
         tabSprite.Controls.Add(numBlue);
         tabSprite.Controls.Add(lblAlpha);
         tabSprite.Controls.Add(numAlpha);
+        tabSprite.ForeColor = Color.Gainsboro;
         tabSprite.Location = new Point(4, 39);
         tabSprite.Margin = new Padding(5, 6, 5, 6);
         tabSprite.Name = "tabSprite";
         tabSprite.Size = new Size(400, 617);
         tabSprite.TabIndex = 1;
         tabSprite.Text = "Sprite";
-        tabSprite.UseVisualStyleBackColor = true;
-        //
+        // 
         // chkSprite
-        //
+        // 
         chkSprite.Location = new Point(10, 12);
         chkSprite.Margin = new Padding(5, 6, 5, 6);
         chkSprite.Name = "chkSprite";
@@ -598,9 +606,9 @@ partial class MainForm
         chkSprite.TabIndex = 0;
         chkSprite.Text = "Sprite";
         chkSprite.CheckedChanged += Component_CheckedChanged;
-        //
+        // 
         // txtAsset
-        //
+        // 
         txtAsset.Location = new Point(10, 68);
         txtAsset.Margin = new Padding(5, 6, 5, 6);
         txtAsset.Name = "txtAsset";
@@ -608,9 +616,9 @@ partial class MainForm
         txtAsset.ReadOnly = true;
         txtAsset.Size = new Size(335, 35);
         txtAsset.TabIndex = 1;
-        //
+        // 
         // btnAsset
-        //
+        // 
         btnAsset.Location = new Point(10, 128);
         btnAsset.Margin = new Padding(5, 6, 5, 6);
         btnAsset.Name = "btnAsset";
@@ -618,9 +626,9 @@ partial class MainForm
         btnAsset.TabIndex = 2;
         btnAsset.Text = "Choose PNG...";
         btnAsset.Click += btnAsset_Click;
-        //
+        // 
         // btnClearAsset
-        //
+        // 
         btnClearAsset.Location = new Point(206, 128);
         btnClearAsset.Margin = new Padding(5, 6, 5, 6);
         btnClearAsset.Name = "btnClearAsset";
@@ -628,9 +636,9 @@ partial class MainForm
         btnClearAsset.TabIndex = 3;
         btnClearAsset.Text = "Clear";
         btnClearAsset.Click += btnClearAsset_Click;
-        //
+        // 
         // btnImport
-        //
+        // 
         btnImport.Location = new Point(10, 192);
         btnImport.Margin = new Padding(5, 6, 5, 6);
         btnImport.Name = "btnImport";
@@ -638,18 +646,18 @@ partial class MainForm
         btnImport.TabIndex = 4;
         btnImport.Text = "Import PNG...";
         btnImport.Click += btnImport_Click;
-        //
+        // 
         // lblLayer
-        //
+        // 
         lblLayer.Location = new Point(10, 272);
         lblLayer.Margin = new Padding(5, 0, 5, 0);
         lblLayer.Name = "lblLayer";
         lblLayer.Size = new Size(149, 44);
         lblLayer.TabIndex = 5;
         lblLayer.Text = "Layer";
-        //
+        // 
         // numLayer
-        //
+        // 
         numLayer.Location = new Point(163, 264);
         numLayer.Margin = new Padding(5, 6, 5, 6);
         numLayer.Maximum = new decimal(new int[] { int.MaxValue, 0, 0, 0 });
@@ -657,18 +665,18 @@ partial class MainForm
         numLayer.Name = "numLayer";
         numLayer.Size = new Size(185, 35);
         numLayer.TabIndex = 6;
-        //
+        // 
         // lblRed
-        //
+        // 
         lblRed.Location = new Point(10, 334);
         lblRed.Margin = new Padding(5, 0, 5, 0);
         lblRed.Name = "lblRed";
         lblRed.Size = new Size(149, 44);
         lblRed.TabIndex = 7;
         lblRed.Text = "Red";
-        //
+        // 
         // numRed
-        //
+        // 
         numRed.DecimalPlaces = 3;
         numRed.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
         numRed.Location = new Point(163, 326);
@@ -677,18 +685,18 @@ partial class MainForm
         numRed.Name = "numRed";
         numRed.Size = new Size(185, 35);
         numRed.TabIndex = 8;
-        //
+        // 
         // lblGreen
-        //
+        // 
         lblGreen.Location = new Point(10, 396);
         lblGreen.Margin = new Padding(5, 0, 5, 0);
         lblGreen.Name = "lblGreen";
         lblGreen.Size = new Size(149, 44);
         lblGreen.TabIndex = 9;
         lblGreen.Text = "Green";
-        //
+        // 
         // numGreen
-        //
+        // 
         numGreen.DecimalPlaces = 3;
         numGreen.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
         numGreen.Location = new Point(163, 388);
@@ -697,18 +705,18 @@ partial class MainForm
         numGreen.Name = "numGreen";
         numGreen.Size = new Size(185, 35);
         numGreen.TabIndex = 10;
-        //
+        // 
         // lblBlue
-        //
+        // 
         lblBlue.Location = new Point(10, 458);
         lblBlue.Margin = new Padding(5, 0, 5, 0);
         lblBlue.Name = "lblBlue";
         lblBlue.Size = new Size(149, 44);
         lblBlue.TabIndex = 11;
         lblBlue.Text = "Blue";
-        //
+        // 
         // numBlue
-        //
+        // 
         numBlue.DecimalPlaces = 3;
         numBlue.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
         numBlue.Location = new Point(163, 450);
@@ -717,18 +725,18 @@ partial class MainForm
         numBlue.Name = "numBlue";
         numBlue.Size = new Size(185, 35);
         numBlue.TabIndex = 12;
-        //
+        // 
         // lblAlpha
-        //
+        // 
         lblAlpha.Location = new Point(10, 520);
         lblAlpha.Margin = new Padding(5, 0, 5, 0);
         lblAlpha.Name = "lblAlpha";
         lblAlpha.Size = new Size(149, 44);
         lblAlpha.TabIndex = 13;
         lblAlpha.Text = "Alpha";
-        //
+        // 
         // numAlpha
-        //
+        // 
         numAlpha.DecimalPlaces = 3;
         numAlpha.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
         numAlpha.Location = new Point(163, 512);
@@ -737,9 +745,9 @@ partial class MainForm
         numAlpha.Name = "numAlpha";
         numAlpha.Size = new Size(185, 35);
         numAlpha.TabIndex = 14;
-        //
+        // 
         // tabPhysics
-        //
+        // 
         tabPhysics.AutoScroll = true;
         tabPhysics.Controls.Add(chkBody);
         tabPhysics.Controls.Add(lblBody);
@@ -766,9 +774,9 @@ partial class MainForm
         tabPhysics.TabIndex = 2;
         tabPhysics.Text = "Physics";
         tabPhysics.UseVisualStyleBackColor = true;
-        //
+        // 
         // chkBody
-        //
+        // 
         chkBody.Location = new Point(10, 12);
         chkBody.Margin = new Padding(5, 6, 5, 6);
         chkBody.Name = "chkBody";
@@ -776,18 +784,18 @@ partial class MainForm
         chkBody.TabIndex = 0;
         chkBody.Text = "Rigidbody";
         chkBody.CheckedChanged += Component_CheckedChanged;
-        //
+        // 
         // lblBody
-        //
+        // 
         lblBody.Location = new Point(10, 76);
         lblBody.Margin = new Padding(5, 0, 5, 0);
         lblBody.Name = "lblBody";
         lblBody.Size = new Size(149, 44);
         lblBody.TabIndex = 1;
         lblBody.Text = "Type";
-        //
+        // 
         // cmbBody
-        //
+        // 
         cmbBody.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbBody.DropDownWidth = 265;
         cmbBody.Items.AddRange(new object[] { "Static", "Kinematic", "Dynamic" });
@@ -796,18 +804,18 @@ partial class MainForm
         cmbBody.Name = "cmbBody";
         cmbBody.Size = new Size(182, 38);
         cmbBody.TabIndex = 2;
-        //
+        // 
         // lblVelocity
-        //
+        // 
         lblVelocity.Location = new Point(10, 138);
         lblVelocity.Margin = new Padding(5, 0, 5, 0);
         lblVelocity.Name = "lblVelocity";
         lblVelocity.Size = new Size(103, 44);
         lblVelocity.TabIndex = 3;
         lblVelocity.Text = "Velocity";
-        //
+        // 
         // numVelocityX
-        //
+        // 
         numVelocityX.DecimalPlaces = 3;
         numVelocityX.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numVelocityX.Location = new Point(117, 130);
@@ -817,9 +825,9 @@ partial class MainForm
         numVelocityX.Name = "numVelocityX";
         numVelocityX.Size = new Size(113, 35);
         numVelocityX.TabIndex = 4;
-        //
+        // 
         // numVelocityY
-        //
+        // 
         numVelocityY.DecimalPlaces = 3;
         numVelocityY.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numVelocityY.Location = new Point(235, 130);
@@ -829,18 +837,18 @@ partial class MainForm
         numVelocityY.Name = "numVelocityY";
         numVelocityY.Size = new Size(113, 35);
         numVelocityY.TabIndex = 5;
-        //
+        // 
         // lblGravity
-        //
+        // 
         lblGravity.Location = new Point(10, 200);
         lblGravity.Margin = new Padding(5, 0, 5, 0);
         lblGravity.Name = "lblGravity";
         lblGravity.Size = new Size(149, 44);
         lblGravity.TabIndex = 6;
         lblGravity.Text = "Gravity scale";
-        //
+        // 
         // numGravity
-        //
+        // 
         numGravity.DecimalPlaces = 3;
         numGravity.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numGravity.Location = new Point(163, 192);
@@ -849,18 +857,18 @@ partial class MainForm
         numGravity.Name = "numGravity";
         numGravity.Size = new Size(185, 35);
         numGravity.TabIndex = 7;
-        //
+        // 
         // lblDamping
-        //
+        // 
         lblDamping.Location = new Point(10, 262);
         lblDamping.Margin = new Padding(5, 0, 5, 0);
         lblDamping.Name = "lblDamping";
         lblDamping.Size = new Size(149, 44);
         lblDamping.TabIndex = 8;
         lblDamping.Text = "Damping";
-        //
+        // 
         // numDamping
-        //
+        // 
         numDamping.DecimalPlaces = 3;
         numDamping.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numDamping.Location = new Point(163, 254);
@@ -869,27 +877,27 @@ partial class MainForm
         numDamping.Name = "numDamping";
         numDamping.Size = new Size(185, 35);
         numDamping.TabIndex = 9;
-        //
+        // 
         // chkFixed
-        //
+        // 
         chkFixed.Location = new Point(10, 314);
         chkFixed.Margin = new Padding(5, 6, 5, 6);
         chkFixed.Name = "chkFixed";
         chkFixed.Size = new Size(339, 46);
         chkFixed.TabIndex = 10;
         chkFixed.Text = "Fixed rotation";
-        //
+        // 
         // lblShape
-        //
+        // 
         lblShape.Location = new Point(10, 378);
         lblShape.Margin = new Padding(5, 0, 5, 0);
         lblShape.Name = "lblShape";
         lblShape.Size = new Size(149, 44);
         lblShape.TabIndex = 11;
         lblShape.Text = "Collider";
-        //
+        // 
         // cmbShape
-        //
+        // 
         cmbShape.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbShape.DropDownWidth = 265;
         cmbShape.Items.AddRange(new object[] { "None", "Box", "Circle" });
@@ -899,27 +907,27 @@ partial class MainForm
         cmbShape.Size = new Size(182, 38);
         cmbShape.TabIndex = 12;
         cmbShape.SelectedIndexChanged += Component_CheckedChanged;
-        //
+        // 
         // chkTrigger
-        //
+        // 
         chkTrigger.Location = new Point(10, 430);
         chkTrigger.Margin = new Padding(5, 6, 5, 6);
         chkTrigger.Name = "chkTrigger";
         chkTrigger.Size = new Size(339, 46);
         chkTrigger.TabIndex = 13;
         chkTrigger.Text = "Is Trigger";
-        //
+        // 
         // lblOffset
-        //
+        // 
         lblOffset.Location = new Point(10, 496);
         lblOffset.Margin = new Padding(5, 0, 5, 0);
         lblOffset.Name = "lblOffset";
         lblOffset.Size = new Size(103, 44);
         lblOffset.TabIndex = 14;
         lblOffset.Text = "Offset";
-        //
+        // 
         // numOffsetX
-        //
+        // 
         numOffsetX.DecimalPlaces = 3;
         numOffsetX.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numOffsetX.Location = new Point(117, 488);
@@ -929,9 +937,9 @@ partial class MainForm
         numOffsetX.Name = "numOffsetX";
         numOffsetX.Size = new Size(113, 35);
         numOffsetX.TabIndex = 15;
-        //
+        // 
         // numOffsetY
-        //
+        // 
         numOffsetY.DecimalPlaces = 3;
         numOffsetY.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numOffsetY.Location = new Point(235, 488);
@@ -941,9 +949,9 @@ partial class MainForm
         numOffsetY.Name = "numOffsetY";
         numOffsetY.Size = new Size(113, 35);
         numOffsetY.TabIndex = 16;
-        //
+        // 
         // colliderRows
-        //
+        // 
         colliderRows.AutoSize = true;
         colliderRows.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         colliderRows.Controls.Add(boxFields);
@@ -956,9 +964,9 @@ partial class MainForm
         colliderRows.Size = new Size(350, 362);
         colliderRows.TabIndex = 17;
         colliderRows.WrapContents = false;
-        //
+        // 
         // boxFields
-        //
+        // 
         boxFields.Controls.Add(chkAutoBox);
         boxFields.Controls.Add(lblBox);
         boxFields.Controls.Add(numBoxX);
@@ -968,9 +976,9 @@ partial class MainForm
         boxFields.Name = "boxFields";
         boxFields.Size = new Size(350, 120);
         boxFields.TabIndex = 0;
-        //
+        // 
         // chkAutoBox
-        //
+        // 
         chkAutoBox.Location = new Point(10, 0);
         chkAutoBox.Margin = new Padding(5, 6, 5, 6);
         chkAutoBox.Name = "chkAutoBox";
@@ -978,18 +986,18 @@ partial class MainForm
         chkAutoBox.TabIndex = 0;
         chkAutoBox.Text = "Match sprite size";
         chkAutoBox.CheckedChanged += Component_CheckedChanged;
-        //
+        // 
         // lblBox
-        //
+        // 
         lblBox.Location = new Point(10, 64);
         lblBox.Margin = new Padding(5, 0, 5, 0);
         lblBox.Name = "lblBox";
         lblBox.Size = new Size(103, 44);
         lblBox.TabIndex = 1;
         lblBox.Text = "Size";
-        //
+        // 
         // numBoxX
-        //
+        // 
         numBoxX.DecimalPlaces = 3;
         numBoxX.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numBoxX.Location = new Point(117, 56);
@@ -1000,9 +1008,9 @@ partial class MainForm
         numBoxX.Size = new Size(113, 35);
         numBoxX.TabIndex = 2;
         numBoxX.Value = new decimal(new int[] { 1, 0, 0, 196608 });
-        //
+        // 
         // numBoxY
-        //
+        // 
         numBoxY.DecimalPlaces = 3;
         numBoxY.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numBoxY.Location = new Point(235, 56);
@@ -1013,9 +1021,9 @@ partial class MainForm
         numBoxY.Size = new Size(113, 35);
         numBoxY.TabIndex = 3;
         numBoxY.Value = new decimal(new int[] { 1, 0, 0, 196608 });
-        //
+        // 
         // circleFields
-        //
+        // 
         circleFields.Controls.Add(lblRadius);
         circleFields.Controls.Add(numRadius);
         circleFields.Location = new Point(0, 120);
@@ -1023,18 +1031,18 @@ partial class MainForm
         circleFields.Name = "circleFields";
         circleFields.Size = new Size(350, 62);
         circleFields.TabIndex = 1;
-        //
+        // 
         // lblRadius
-        //
+        // 
         lblRadius.Location = new Point(10, 8);
         lblRadius.Margin = new Padding(5, 0, 5, 0);
         lblRadius.Name = "lblRadius";
         lblRadius.Size = new Size(149, 44);
         lblRadius.TabIndex = 0;
         lblRadius.Text = "Radius";
-        //
+        // 
         // numRadius
-        //
+        // 
         numRadius.DecimalPlaces = 3;
         numRadius.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numRadius.Location = new Point(163, 0);
@@ -1045,9 +1053,9 @@ partial class MainForm
         numRadius.Size = new Size(185, 35);
         numRadius.TabIndex = 1;
         numRadius.Value = new decimal(new int[] { 1, 0, 0, 196608 });
-        //
+        // 
         // materialFields
-        //
+        // 
         materialFields.Controls.Add(lblDensity);
         materialFields.Controls.Add(numDensity);
         materialFields.Controls.Add(lblFriction);
@@ -1059,18 +1067,18 @@ partial class MainForm
         materialFields.Name = "materialFields";
         materialFields.Size = new Size(350, 180);
         materialFields.TabIndex = 2;
-        //
+        // 
         // lblDensity
-        //
+        // 
         lblDensity.Location = new Point(10, 8);
         lblDensity.Margin = new Padding(5, 0, 5, 0);
         lblDensity.Name = "lblDensity";
         lblDensity.Size = new Size(149, 44);
         lblDensity.TabIndex = 0;
         lblDensity.Text = "Density";
-        //
+        // 
         // numDensity
-        //
+        // 
         numDensity.DecimalPlaces = 3;
         numDensity.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numDensity.Location = new Point(163, 0);
@@ -1079,18 +1087,18 @@ partial class MainForm
         numDensity.Name = "numDensity";
         numDensity.Size = new Size(185, 35);
         numDensity.TabIndex = 1;
-        //
+        // 
         // lblFriction
-        //
+        // 
         lblFriction.Location = new Point(10, 70);
         lblFriction.Margin = new Padding(5, 0, 5, 0);
         lblFriction.Name = "lblFriction";
         lblFriction.Size = new Size(149, 44);
         lblFriction.TabIndex = 2;
         lblFriction.Text = "Friction";
-        //
+        // 
         // numFriction
-        //
+        // 
         numFriction.DecimalPlaces = 3;
         numFriction.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numFriction.Location = new Point(163, 62);
@@ -1099,18 +1107,18 @@ partial class MainForm
         numFriction.Name = "numFriction";
         numFriction.Size = new Size(185, 35);
         numFriction.TabIndex = 3;
-        //
+        // 
         // lblBounce
-        //
+        // 
         lblBounce.Location = new Point(10, 132);
         lblBounce.Margin = new Padding(5, 0, 5, 0);
         lblBounce.Name = "lblBounce";
         lblBounce.Size = new Size(149, 44);
         lblBounce.TabIndex = 4;
         lblBounce.Text = "Restitution";
-        //
+        // 
         // numBounce
-        //
+        // 
         numBounce.DecimalPlaces = 3;
         numBounce.Increment = new decimal(new int[] { 5, 0, 0, 131072 });
         numBounce.Location = new Point(163, 124);
@@ -1119,9 +1127,9 @@ partial class MainForm
         numBounce.Name = "numBounce";
         numBounce.Size = new Size(185, 35);
         numBounce.TabIndex = 5;
-        //
+        // 
         // tabCamera
-        //
+        // 
         tabCamera.AutoScroll = true;
         tabCamera.Controls.Add(chkCamera);
         tabCamera.Controls.Add(chkActive);
@@ -1142,9 +1150,9 @@ partial class MainForm
         tabCamera.TabIndex = 3;
         tabCamera.Text = "Camera";
         tabCamera.UseVisualStyleBackColor = true;
-        //
+        // 
         // chkCamera
-        //
+        // 
         chkCamera.Location = new Point(10, 12);
         chkCamera.Margin = new Padding(5, 6, 5, 6);
         chkCamera.Name = "chkCamera";
@@ -1152,27 +1160,27 @@ partial class MainForm
         chkCamera.TabIndex = 0;
         chkCamera.Text = "Camera";
         chkCamera.CheckedChanged += Component_CheckedChanged;
-        //
+        // 
         // chkActive
-        //
+        // 
         chkActive.Location = new Point(10, 64);
         chkActive.Margin = new Padding(5, 6, 5, 6);
         chkActive.Name = "chkActive";
         chkActive.Size = new Size(339, 46);
         chkActive.TabIndex = 1;
         chkActive.Text = "Active game camera";
-        //
+        // 
         // lblCameraZoom
-        //
+        // 
         lblCameraZoom.Location = new Point(10, 128);
         lblCameraZoom.Margin = new Padding(5, 0, 5, 0);
         lblCameraZoom.Name = "lblCameraZoom";
         lblCameraZoom.Size = new Size(149, 44);
         lblCameraZoom.TabIndex = 2;
         lblCameraZoom.Text = "Lens zoom";
-        //
+        // 
         // numCameraZoom
-        //
+        // 
         numCameraZoom.DecimalPlaces = 3;
         numCameraZoom.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numCameraZoom.Location = new Point(163, 120);
@@ -1183,18 +1191,18 @@ partial class MainForm
         numCameraZoom.Size = new Size(185, 35);
         numCameraZoom.TabIndex = 3;
         numCameraZoom.Value = new decimal(new int[] { 1, 0, 0, 196608 });
-        //
+        // 
         // lblTarget
-        //
+        // 
         lblTarget.Location = new Point(10, 190);
         lblTarget.Margin = new Padding(5, 0, 5, 0);
         lblTarget.Name = "lblTarget";
         lblTarget.Size = new Size(149, 44);
         lblTarget.TabIndex = 4;
         lblTarget.Text = "Follow";
-        //
+        // 
         // cmbFollow
-        //
+        // 
         cmbFollow.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbFollow.DropDownWidth = 265;
         cmbFollow.Location = new Point(163, 182);
@@ -1203,18 +1211,18 @@ partial class MainForm
         cmbFollow.Size = new Size(182, 38);
         cmbFollow.TabIndex = 5;
         cmbFollow.SelectedIndexChanged += Component_CheckedChanged;
-        //
+        // 
         // lblFollow
-        //
+        // 
         lblFollow.Location = new Point(10, 252);
         lblFollow.Margin = new Padding(5, 0, 5, 0);
         lblFollow.Name = "lblFollow";
         lblFollow.Size = new Size(103, 44);
         lblFollow.TabIndex = 6;
         lblFollow.Text = "Offset";
-        //
+        // 
         // numFollowX
-        //
+        // 
         numFollowX.DecimalPlaces = 3;
         numFollowX.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numFollowX.Location = new Point(117, 244);
@@ -1224,9 +1232,9 @@ partial class MainForm
         numFollowX.Name = "numFollowX";
         numFollowX.Size = new Size(113, 35);
         numFollowX.TabIndex = 7;
-        //
+        // 
         // numFollowY
-        //
+        // 
         numFollowY.DecimalPlaces = 3;
         numFollowY.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
         numFollowY.Location = new Point(235, 244);
@@ -1236,9 +1244,9 @@ partial class MainForm
         numFollowY.Name = "numFollowY";
         numFollowY.Size = new Size(113, 35);
         numFollowY.TabIndex = 8;
-        //
+        // 
         // lblCameraPreview
-        //
+        // 
         lblCameraPreview.Location = new Point(10, 314);
         lblCameraPreview.Margin = new Padding(5, 0, 5, 0);
         lblCameraPreview.Name = "lblCameraPreview";
@@ -1246,9 +1254,9 @@ partial class MainForm
         lblCameraPreview.TabIndex = 9;
         lblCameraPreview.Text = "Camera Preview";
         lblCameraPreview.Visible = false;
-        //
+        // 
         // pnlCameraPreview
-        //
+        // 
         pnlCameraPreview.BackColor = Color.Black;
         pnlCameraPreview.Location = new Point(10, 360);
         pnlCameraPreview.Margin = new Padding(5, 6, 5, 6);
@@ -1258,18 +1266,18 @@ partial class MainForm
         pnlCameraPreview.Visible = false;
         pnlCameraPreview.HandleDestroyed += pnlCameraPreview_HandleDestroyed;
         pnlCameraPreview.Resize += pnlCameraPreview_Resize;
-        //
+        // 
         // lblGameCameraHint
-        //
+        // 
         lblGameCameraHint.Location = new Point(10, 596);
         lblGameCameraHint.Margin = new Padding(5, 0, 5, 0);
         lblGameCameraHint.Name = "lblGameCameraHint";
         lblGameCameraHint.Size = new Size(338, 122);
         lblGameCameraHint.TabIndex = 11;
         lblGameCameraHint.Text = "Play uses the active camera. Free View only changes your editor view.";
-        //
+        // 
         // btnApply
-        //
+        // 
         btnApply.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnApply.BackColor = Color.FromArgb(80, 80, 80);
         btnApply.Enabled = false;
@@ -1286,9 +1294,9 @@ partial class MainForm
         btnApply.Text = "Apply";
         btnApply.UseVisualStyleBackColor = false;
         btnApply.Click += btnApply_Click;
-        //
+        // 
         // btnOpen
-        //
+        // 
         btnOpen.BackColor = Color.FromArgb(80, 80, 80);
         btnOpen.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
         btnOpen.FlatAppearance.MouseDownBackColor = Color.FromArgb(62, 95, 100);
@@ -1301,11 +1309,12 @@ partial class MainForm
         btnOpen.Size = new Size(151, 64);
         btnOpen.TabIndex = 0;
         btnOpen.Text = "Open...";
+        cameraHelp.SetToolTip(btnOpen, "Open project (Ctrl+O)");
         btnOpen.UseVisualStyleBackColor = false;
         btnOpen.Click += btnOpen_Click;
-        //
+        // 
         // btnSave
-        //
+        // 
         btnSave.BackColor = Color.FromArgb(80, 80, 80);
         btnSave.Enabled = false;
         btnSave.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1319,11 +1328,12 @@ partial class MainForm
         btnSave.Size = new Size(129, 64);
         btnSave.TabIndex = 1;
         btnSave.Text = "Save";
+        cameraHelp.SetToolTip(btnSave, "Save current scene (Ctrl+S)");
         btnSave.UseVisualStyleBackColor = false;
         btnSave.Click += btnSave_Click;
-        //
+        // 
         // btnUndo
-        //
+        // 
         btnUndo.BackColor = Color.FromArgb(80, 80, 80);
         btnUndo.Enabled = false;
         btnUndo.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1337,11 +1347,12 @@ partial class MainForm
         btnUndo.Size = new Size(120, 64);
         btnUndo.TabIndex = 2;
         btnUndo.Text = "Undo";
+        cameraHelp.SetToolTip(btnUndo, "Undo (Ctrl+Z)");
         btnUndo.UseVisualStyleBackColor = false;
         btnUndo.Click += btnUndo_Click;
-        //
+        // 
         // btnRedo
-        //
+        // 
         btnRedo.BackColor = Color.FromArgb(80, 80, 80);
         btnRedo.Enabled = false;
         btnRedo.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1355,11 +1366,12 @@ partial class MainForm
         btnRedo.Size = new Size(120, 64);
         btnRedo.TabIndex = 3;
         btnRedo.Text = "Redo";
+        cameraHelp.SetToolTip(btnRedo, "Redo (Ctrl+Y or Ctrl+Shift+Z)");
         btnRedo.UseVisualStyleBackColor = false;
         btnRedo.Click += btnRedo_Click;
-        //
+        // 
         // btnValidate
-        //
+        // 
         btnValidate.BackColor = Color.FromArgb(80, 80, 80);
         btnValidate.Enabled = false;
         btnValidate.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1375,9 +1387,9 @@ partial class MainForm
         btnValidate.Text = "Validate";
         btnValidate.UseVisualStyleBackColor = false;
         btnValidate.Click += btnValidate_Click;
-        //
+        // 
         // btnBuild
-        //
+        // 
         btnBuild.BackColor = Color.FromArgb(80, 80, 80);
         btnBuild.Enabled = false;
         btnBuild.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1393,9 +1405,9 @@ partial class MainForm
         btnBuild.Text = "Build";
         btnBuild.UseVisualStyleBackColor = false;
         btnBuild.Click += btnBuild_Click;
-        //
+        // 
         // btnPlay
-        //
+        // 
         btnPlay.BackColor = Color.FromArgb(80, 80, 80);
         btnPlay.Enabled = false;
         btnPlay.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1411,9 +1423,9 @@ partial class MainForm
         btnPlay.Text = "Play Scene";
         btnPlay.UseVisualStyleBackColor = false;
         btnPlay.Click += btnPlay_Click;
-        //
+        // 
         // btnPlayProject
-        //
+        // 
         btnPlayProject.BackColor = Color.FromArgb(80, 80, 80);
         btnPlayProject.Enabled = false;
         btnPlayProject.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1429,9 +1441,9 @@ partial class MainForm
         btnPlayProject.Text = "Play Project";
         btnPlayProject.UseVisualStyleBackColor = false;
         btnPlayProject.Click += btnPlayProject_Click;
-        //
+        // 
         // btnStop
-        //
+        // 
         btnStop.BackColor = Color.FromArgb(80, 80, 80);
         btnStop.Enabled = false;
         btnStop.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
@@ -1447,9 +1459,9 @@ partial class MainForm
         btnStop.Text = "Stop";
         btnStop.UseVisualStyleBackColor = false;
         btnStop.Click += btnStop_Click;
-        //
+        // 
         // btnPause
-        //
+        // 
         btnPause.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPause.BackColor = Color.FromArgb(80, 80, 80);
         btnPause.Enabled = false;
@@ -1466,9 +1478,9 @@ partial class MainForm
         btnPause.Text = "Pause";
         btnPause.UseVisualStyleBackColor = false;
         btnPause.Click += btnPause_Click;
-        //
+        // 
         // btnStep
-        //
+        // 
         btnStep.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnStep.BackColor = Color.FromArgb(80, 80, 80);
         btnStep.Enabled = false;
@@ -1485,9 +1497,9 @@ partial class MainForm
         btnStep.Text = "Step";
         btnStep.UseVisualStyleBackColor = false;
         btnStep.Click += btnStep_Click;
-        //
+        // 
         // lblRuntime
-        //
+        // 
         lblRuntime.AutoEllipsis = true;
         lblRuntime.Dock = DockStyle.Bottom;
         lblRuntime.ForeColor = Color.WhiteSmoke;
@@ -1498,9 +1510,9 @@ partial class MainForm
         lblRuntime.TabIndex = 2;
         lblRuntime.TextAlign = ContentAlignment.MiddleCenter;
         lblRuntime.Visible = false;
-        //
+        // 
         // lblEntities
-        //
+        // 
         lblEntities.BackColor = Color.Transparent;
         lblEntities.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
         lblEntities.ForeColor = Color.Gainsboro;
@@ -1510,9 +1522,9 @@ partial class MainForm
         lblEntities.Size = new Size(343, 46);
         lblEntities.TabIndex = 11;
         lblEntities.Text = "Hierarchy";
-        //
+        // 
         // treeEntities
-        //
+        // 
         treeEntities.AllowDrop = true;
         treeEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         treeEntities.BackColor = Color.FromArgb(56, 56, 56);
@@ -1533,9 +1545,9 @@ partial class MainForm
         treeEntities.DragDrop += treeEntities_DragDrop;
         treeEntities.DragEnter += treeEntities_DragOver;
         treeEntities.DragOver += treeEntities_DragOver;
-        //
+        // 
         // lblParent
-        //
+        // 
         lblParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblParent.BackColor = Color.Transparent;
         lblParent.ForeColor = SystemColors.ScrollBar;
@@ -1545,9 +1557,9 @@ partial class MainForm
         lblParent.Size = new Size(89, 44);
         lblParent.TabIndex = 13;
         lblParent.Text = "Parent";
-        //
+        // 
         // cmbParent
-        //
+        // 
         cmbParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         cmbParent.BackColor = Color.FromArgb(42, 42, 42);
         cmbParent.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1561,9 +1573,9 @@ partial class MainForm
         cmbParent.Size = new Size(251, 38);
         cmbParent.TabIndex = 14;
         cmbParent.SelectionChangeCommitted += cmbParent_SelectionChangeCommitted;
-        //
+        // 
         // cmbSpace
-        //
+        // 
         cmbSpace.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         cmbSpace.BackColor = Color.FromArgb(42, 42, 42);
         cmbSpace.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1577,9 +1589,9 @@ partial class MainForm
         cmbSpace.TabIndex = 25;
         cameraHelp.SetToolTip(cmbSpace, "Position, angle and scale relative to the scene or parent. Dimensions are always local.");
         cmbSpace.SelectionChangeCommitted += cmbSpace_SelectionChangeCommitted;
-        //
+        // 
         // btnAdd
-        //
+        // 
         btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnAdd.BackColor = Color.FromArgb(80, 80, 80);
         btnAdd.Enabled = false;
@@ -1596,9 +1608,9 @@ partial class MainForm
         btnAdd.Text = "Add";
         btnAdd.UseVisualStyleBackColor = false;
         btnAdd.Click += btnAdd_Click;
-        //
+        // 
         // btnCopy
-        //
+        // 
         btnCopy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnCopy.BackColor = Color.FromArgb(80, 80, 80);
         btnCopy.Enabled = false;
@@ -1615,9 +1627,9 @@ partial class MainForm
         btnCopy.Text = "Copy";
         btnCopy.UseVisualStyleBackColor = false;
         btnCopy.Click += btnCopy_Click;
-        //
+        // 
         // btnDelete
-        //
+        // 
         btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnDelete.BackColor = Color.FromArgb(80, 80, 80);
         btnDelete.Enabled = false;
@@ -1634,9 +1646,9 @@ partial class MainForm
         btnDelete.Text = "Delete";
         btnDelete.UseVisualStyleBackColor = false;
         btnDelete.Click += btnDelete_Click;
-        //
+        // 
         // lblScene
-        //
+        // 
         lblScene.BackColor = Color.Transparent;
         lblScene.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
         lblScene.ForeColor = Color.Gainsboro;
@@ -1646,9 +1658,9 @@ partial class MainForm
         lblScene.Size = new Size(97, 46);
         lblScene.TabIndex = 18;
         lblScene.Text = "Scene";
-        //
+        // 
         // cmbScene
-        //
+        // 
         cmbScene.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         cmbScene.BackColor = Color.FromArgb(42, 42, 42);
         cmbScene.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1661,9 +1673,9 @@ partial class MainForm
         cmbScene.Size = new Size(406, 38);
         cmbScene.TabIndex = 19;
         cmbScene.SelectionChangeCommitted += cmbScene_SelectionChangeCommitted;
-        //
+        // 
         // tabsViewport
-        //
+        // 
         tabsViewport.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         tabsViewport.Controls.Add(tabScene);
         tabsViewport.Controls.Add(tabGame);
@@ -1673,10 +1685,11 @@ partial class MainForm
         tabsViewport.SelectedIndex = 0;
         tabsViewport.Size = new Size(1013, 918);
         tabsViewport.TabIndex = 20;
-        //
+        // 
         // tabScene
-        //
+        // 
         tabScene.Controls.Add(pnlScene);
+        tabScene.Controls.Add(toolBar);
         tabScene.Controls.Add(cameraBar);
         tabScene.Location = new Point(4, 39);
         tabScene.Margin = new Padding(5, 6, 5, 6);
@@ -1684,16 +1697,16 @@ partial class MainForm
         tabScene.Size = new Size(1005, 875);
         tabScene.TabIndex = 0;
         tabScene.Text = "Scene";
-        //
+        // 
         // pnlScene
-        //
+        // 
         pnlScene.BackColor = Color.FromArgb(28, 33, 41);
         pnlScene.Controls.Add(lblSceneStatus);
         pnlScene.Dock = DockStyle.Fill;
-        pnlScene.Location = new Point(0, 68);
+        pnlScene.Location = new Point(0, 101);
         pnlScene.Margin = new Padding(5, 6, 5, 6);
         pnlScene.Name = "pnlScene";
-        pnlScene.Size = new Size(1005, 807);
+        pnlScene.Size = new Size(1005, 774);
         pnlScene.TabIndex = 0;
         pnlScene.VisibleChanged += pnlScene_VisibleChanged;
         pnlScene.HandleCreated += pnlScene_HandleCreated;
@@ -1701,9 +1714,9 @@ partial class MainForm
         pnlScene.LostFocus += pnlScene_LostFocus;
         pnlScene.MouseWheel += pnlScene_MouseWheel;
         pnlScene.Resize += pnlScene_Resize;
-        //
+        // 
         // lblSceneStatus
-        //
+        // 
         lblSceneStatus.BackColor = Color.Transparent;
         lblSceneStatus.Dock = DockStyle.Fill;
         lblSceneStatus.FlatStyle = FlatStyle.Flat;
@@ -1711,13 +1724,96 @@ partial class MainForm
         lblSceneStatus.Location = new Point(0, 0);
         lblSceneStatus.Margin = new Padding(5, 0, 5, 0);
         lblSceneStatus.Name = "lblSceneStatus";
-        lblSceneStatus.Size = new Size(1005, 807);
+        lblSceneStatus.Size = new Size(1005, 774);
         lblSceneStatus.TabIndex = 0;
         lblSceneStatus.Text = "Open a project to preview its scene.";
         lblSceneStatus.TextAlign = ContentAlignment.MiddleCenter;
-        //
+        // 
+        // toolBar
+        // 
+        toolBar.AutoSize = true;
+        toolBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        toolBar.Controls.Add(btnSelect);
+        toolBar.Controls.Add(btnMove);
+        toolBar.Controls.Add(btnRotate);
+        toolBar.Controls.Add(btnResize);
+        toolBar.Controls.Add(lblSnap);
+        toolBar.Dock = DockStyle.Top;
+        toolBar.Enabled = false;
+        toolBar.Location = new Point(0, 68);
+        toolBar.Name = "toolBar";
+        toolBar.Padding = new Padding(0, 0, 0, 3);
+        toolBar.Size = new Size(1005, 33);
+        toolBar.TabIndex = 1;
+        // 
+        // btnSelect
+        // 
+        btnSelect.AccessibleName = "Select";
+        btnSelect.FlatAppearance.BorderSize = 0;
+        btnSelect.FlatStyle = FlatStyle.Flat;
+        btnSelect.Location = new Point(0, 1);
+        btnSelect.Margin = new Padding(0, 1, 3, 1);
+        btnSelect.Name = "btnSelect";
+        btnSelect.Size = new Size(32, 28);
+        btnSelect.TabIndex = 0;
+        cameraHelp.SetToolTip(btnSelect, "Select (Q) — Click empty space to clear the selection.");
+        btnSelect.Click += btnSelect_Click;
+        btnSelect.Paint += toolButton_Paint;
+        // 
+        // btnMove
+        // 
+        btnMove.AccessibleName = "Move";
+        btnMove.FlatAppearance.BorderSize = 0;
+        btnMove.FlatStyle = FlatStyle.Flat;
+        btnMove.Location = new Point(35, 1);
+        btnMove.Margin = new Padding(0, 1, 3, 1);
+        btnMove.Name = "btnMove";
+        btnMove.Size = new Size(32, 28);
+        btnMove.TabIndex = 1;
+        cameraHelp.SetToolTip(btnMove, "Move (W) — Drag a sprite or camera. Red locks X, green locks Y. Hold Ctrl to snap.");
+        btnMove.Click += btnMove_Click;
+        btnMove.Paint += toolButton_Paint;
+        // 
+        // btnRotate
+        // 
+        btnRotate.AccessibleName = "Rotate";
+        btnRotate.FlatAppearance.BorderSize = 0;
+        btnRotate.FlatStyle = FlatStyle.Flat;
+        btnRotate.Location = new Point(70, 1);
+        btnRotate.Margin = new Padding(0, 1, 3, 1);
+        btnRotate.Name = "btnRotate";
+        btnRotate.Size = new Size(32, 28);
+        btnRotate.TabIndex = 2;
+        cameraHelp.SetToolTip(btnRotate, "Rotate (E) — Drag the ring. Hold Ctrl to snap to 15° steps.");
+        btnRotate.Click += btnRotate_Click;
+        btnRotate.Paint += toolButton_Paint;
+        // 
+        // btnResize
+        // 
+        btnResize.AccessibleName = "Resize";
+        btnResize.FlatAppearance.BorderSize = 0;
+        btnResize.FlatStyle = FlatStyle.Flat;
+        btnResize.Location = new Point(105, 1);
+        btnResize.Margin = new Padding(0, 1, 3, 1);
+        btnResize.Name = "btnResize";
+        btnResize.Size = new Size(32, 28);
+        btnResize.TabIndex = 3;
+        cameraHelp.SetToolTip(btnResize, "Resize (R) — Drag a handle. Shift keeps proportions, Alt keeps the center, Ctrl snaps to the grid.");
+        btnResize.Click += btnResize_Click;
+        btnResize.Paint += toolButton_Paint;
+        // 
+        // lblSnap
+        // 
+        lblSnap.Anchor = AnchorStyles.Left;
+        lblSnap.AutoSize = true;
+        lblSnap.Location = new Point(145, 0);
+        lblSnap.Margin = new Padding(5, 0, 0, 0);
+        lblSnap.Name = "lblSnap";
+        lblSnap.Size = new Size(0, 30);
+        lblSnap.TabIndex = 4;
+        // 
         // cameraBar
-        //
+        // 
         cameraBar.ColumnCount = 3;
         cameraBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         cameraBar.ColumnStyles.Add(new ColumnStyle());
@@ -1733,9 +1829,9 @@ partial class MainForm
         cameraBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         cameraBar.Size = new Size(1005, 68);
         cameraBar.TabIndex = 1;
-        //
+        // 
         // cmbView
-        //
+        // 
         cmbView.AccessibleName = "Scene view camera";
         cmbView.Anchor = AnchorStyles.Left | AnchorStyles.Right;
         cmbView.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1747,9 +1843,9 @@ partial class MainForm
         cmbView.TabIndex = 0;
         cameraHelp.SetToolTip(cmbView, "Free View: middle-drag to pan, wheel to zoom, F to frame selection, Home to fit. Choose a camera to look through it.");
         cmbView.SelectionChangeCommitted += cmbView_SelectionChangeCommitted;
-        //
+        // 
         // chkLockCamera
-        //
+        // 
         chkLockCamera.Anchor = AnchorStyles.Left;
         chkLockCamera.AutoSize = true;
         chkLockCamera.Enabled = false;
@@ -1761,9 +1857,9 @@ partial class MainForm
         chkLockCamera.Text = "Lock Camera to View";
         cameraHelp.SetToolTip(chkLockCamera, "Middle-drag and zoom now edit the viewed camera. Undo restores the previous pose.");
         chkLockCamera.CheckedChanged += chkLockCamera_CheckedChanged;
-        //
+        // 
         // btnAlignCamera
-        //
+        // 
         btnAlignCamera.Anchor = AnchorStyles.Right;
         btnAlignCamera.Enabled = false;
         btnAlignCamera.Location = new Point(722, 6);
@@ -1774,9 +1870,9 @@ partial class MainForm
         btnAlignCamera.Text = "Align Camera to View";
         cameraHelp.SetToolTip(btnAlignCamera, "Select a camera in Hierarchy, then copy the center and scale of Free View to that camera.");
         btnAlignCamera.Click += btnAlignCamera_Click;
-        //
+        // 
         // tabGame
-        //
+        // 
         tabGame.BackColor = Color.FromArgb(18, 22, 30);
         tabGame.Controls.Add(pnlGame);
         tabGame.Controls.Add(lblGame);
@@ -1787,9 +1883,9 @@ partial class MainForm
         tabGame.Size = new Size(1005, 875);
         tabGame.TabIndex = 1;
         tabGame.Text = "Game";
-        //
+        // 
         // pnlGame
-        //
+        // 
         pnlGame.BackColor = Color.Black;
         pnlGame.Dock = DockStyle.Fill;
         pnlGame.Location = new Point(0, 0);
@@ -1798,9 +1894,9 @@ partial class MainForm
         pnlGame.Size = new Size(1005, 819);
         pnlGame.TabIndex = 0;
         pnlGame.Visible = false;
-        //
+        // 
         // lblGame
-        //
+        // 
         lblGame.Dock = DockStyle.Fill;
         lblGame.ForeColor = Color.WhiteSmoke;
         lblGame.Location = new Point(0, 0);
@@ -1810,9 +1906,9 @@ partial class MainForm
         lblGame.TabIndex = 1;
         lblGame.Text = "Open a project to play.";
         lblGame.TextAlign = ContentAlignment.MiddleCenter;
-        //
+        // 
         // listScripts
-        //
+        // 
         listScripts.AccessibleName = "Script files";
         listScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         listScripts.BackColor = Color.FromArgb(51, 51, 51);
@@ -1828,9 +1924,9 @@ partial class MainForm
         cameraHelp.SetToolTip(listScripts, "Double-click a file or press Enter to open it in Visual Studio.");
         listScripts.KeyDown += listScripts_KeyDown;
         listScripts.MouseDoubleClick += listScripts_MouseDoubleClick;
-        //
+        // 
         // output
-        //
+        // 
         output.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         output.BackColor = Color.FromArgb(51, 51, 51);
         output.ForeColor = SystemColors.ScrollBar;
@@ -1845,9 +1941,9 @@ partial class MainForm
         output.Text = "Open a game folder containing project.engine2d.json.";
         cameraHelp.SetToolTip(output, "Double-click a C# error or warning to open the source line in Visual Studio.");
         output.MouseDoubleClick += output_MouseDoubleClick;
-        //
+        // 
         // chkExternal
-        //
+        // 
         chkExternal.AutoSize = true;
         chkExternal.ForeColor = SystemColors.ScrollBar;
         chkExternal.Location = new Point(1639, 36);
@@ -1856,9 +1952,9 @@ partial class MainForm
         chkExternal.Size = new Size(190, 34);
         chkExternal.TabIndex = 21;
         chkExternal.Text = "External window";
-        //
+        // 
         // btnMinus
-        //
+        // 
         btnMinus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnMinus.BackColor = Color.FromArgb(80, 80, 80);
         btnMinus.Enabled = false;
@@ -1875,9 +1971,9 @@ partial class MainForm
         btnMinus.Text = "–";
         btnMinus.UseVisualStyleBackColor = false;
         btnMinus.Click += btnMinus_Click;
-        //
+        // 
         // btnZoom
-        //
+        // 
         btnZoom.AccessibleName = "Fit scene to viewport";
         btnZoom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnZoom.BackColor = Color.FromArgb(80, 80, 80);
@@ -1895,9 +1991,9 @@ partial class MainForm
         btnZoom.Text = "100%";
         btnZoom.UseVisualStyleBackColor = false;
         btnZoom.Click += btnZoom_Click;
-        //
+        // 
         // btnPlus
-        //
+        // 
         btnPlus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPlus.BackColor = Color.FromArgb(80, 80, 80);
         btnPlus.Enabled = false;
@@ -1914,9 +2010,9 @@ partial class MainForm
         btnPlus.Text = "+";
         btnPlus.UseVisualStyleBackColor = false;
         btnPlus.Click += btnPlus_Click;
-        //
+        // 
         // lblInspector
-        //
+        // 
         lblInspector.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblInspector.BackColor = Color.Transparent;
         lblInspector.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
@@ -1927,9 +2023,9 @@ partial class MainForm
         lblInspector.Size = new Size(148, 46);
         lblInspector.TabIndex = 26;
         lblInspector.Text = "Inspector";
-        //
+        // 
         // lblName
-        //
+        // 
         lblName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblName.BackColor = Color.Transparent;
         lblName.ForeColor = SystemColors.ScrollBar;
@@ -1939,9 +2035,9 @@ partial class MainForm
         lblName.Size = new Size(127, 48);
         lblName.TabIndex = 27;
         lblName.Text = "Name";
-        //
+        // 
         // txtName
-        //
+        // 
         txtName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         txtName.BackColor = Color.FromArgb(42, 42, 42);
         txtName.ForeColor = Color.Gainsboro;
@@ -1951,9 +2047,9 @@ partial class MainForm
         txtName.ReadOnly = true;
         txtName.Size = new Size(261, 35);
         txtName.TabIndex = 28;
-        //
+        // 
         // lblOutput
-        //
+        // 
         lblOutput.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblOutput.BackColor = Color.Transparent;
         lblOutput.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
@@ -1964,9 +2060,9 @@ partial class MainForm
         lblOutput.Size = new Size(943, 44);
         lblOutput.TabIndex = 42;
         lblOutput.Text = "Output";
-        //
+        // 
         // lblScripts
-        //
+        // 
         lblScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblScripts.BackColor = Color.Transparent;
         lblScripts.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
@@ -1977,9 +2073,9 @@ partial class MainForm
         lblScripts.Size = new Size(111, 44);
         lblScripts.TabIndex = 38;
         lblScripts.Text = "Scripts";
-        //
+        // 
         // btnCreateScript
-        //
+        // 
         btnCreateScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnCreateScript.BackColor = Color.FromArgb(80, 80, 80);
         btnCreateScript.Enabled = false;
@@ -1996,9 +2092,9 @@ partial class MainForm
         btnCreateScript.Text = "Create Script...";
         btnCreateScript.UseVisualStyleBackColor = false;
         btnCreateScript.Click += btnCreateScript_Click;
-        //
+        // 
         // btnRefreshScripts
-        //
+        // 
         btnRefreshScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnRefreshScripts.BackColor = Color.FromArgb(80, 80, 80);
         btnRefreshScripts.Enabled = false;
@@ -2015,9 +2111,9 @@ partial class MainForm
         btnRefreshScripts.Text = "Refresh";
         btnRefreshScripts.UseVisualStyleBackColor = false;
         btnRefreshScripts.Click += btnRefreshScripts_Click;
-        //
+        // 
         // lblBinding
-        //
+        // 
         lblBinding.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         lblBinding.AutoEllipsis = true;
         lblBinding.BackColor = Color.Transparent;
@@ -2029,9 +2125,9 @@ partial class MainForm
         lblBinding.Size = new Size(408, 44);
         lblBinding.TabIndex = 44;
         lblBinding.Text = "Script";
-        //
+        // 
         // cmbScript
-        //
+        // 
         cmbScript.AccessibleName = "Available scripts for this selection";
         cmbScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         cmbScript.BackColor = Color.FromArgb(42, 42, 42);
@@ -2046,9 +2142,9 @@ partial class MainForm
         cmbScript.Size = new Size(405, 38);
         cmbScript.TabIndex = 45;
         cmbScript.SelectedIndexChanged += cmbScript_SelectedIndexChanged;
-        //
+        // 
         // btnAttachScript
-        //
+        // 
         btnAttachScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnAttachScript.BackColor = Color.FromArgb(80, 80, 80);
         btnAttachScript.Enabled = false;
@@ -2065,9 +2161,9 @@ partial class MainForm
         btnAttachScript.Text = "Add Script";
         btnAttachScript.UseVisualStyleBackColor = false;
         btnAttachScript.Click += btnAttachScript_Click;
-        //
+        // 
         // btnEditScript
-        //
+        // 
         btnEditScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnEditScript.BackColor = Color.FromArgb(80, 80, 80);
         btnEditScript.Enabled = false;
@@ -2084,9 +2180,9 @@ partial class MainForm
         btnEditScript.Text = "Edit Script";
         btnEditScript.UseVisualStyleBackColor = false;
         btnEditScript.Click += btnEditScript_Click;
-        //
+        // 
         // btnRemoveScript
-        //
+        // 
         btnRemoveScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnRemoveScript.BackColor = Color.FromArgb(80, 80, 80);
         btnRemoveScript.Enabled = false;
@@ -2103,9 +2199,9 @@ partial class MainForm
         btnRemoveScript.Text = "Remove Script";
         btnRemoveScript.UseVisualStyleBackColor = false;
         btnRemoveScript.Click += btnRemoveScript_Click;
-        //
+        // 
         // MainForm
-        //
+        // 
         AutoScaleDimensions = new SizeF(12F, 30F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.FromArgb(80, 80, 80);
@@ -2210,7 +2306,10 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)numFollowY).EndInit();
         tabsViewport.ResumeLayout(false);
         tabScene.ResumeLayout(false);
+        tabScene.PerformLayout();
         pnlScene.ResumeLayout(false);
+        toolBar.ResumeLayout(false);
+        toolBar.PerformLayout();
         cameraBar.ResumeLayout(false);
         cameraBar.PerformLayout();
         tabGame.ResumeLayout(false);
@@ -2333,6 +2432,12 @@ partial class MainForm
     private ComboBox cmbScene;
     private TabControl tabsViewport;
     private TabPage tabScene;
+    private FlowLayoutPanel toolBar;
+    private Button btnSelect;
+    private Button btnMove;
+    private Button btnRotate;
+    private Button btnResize;
+    private Label lblSnap;
     private TableLayoutPanel cameraBar;
     private ComboBox cmbView;
     private CheckBox chkLockCamera;

@@ -118,6 +118,7 @@ public partial class MainForm
         // Restore only controls that were enabled before the operation.
         var locked = Controls.Cast<Control>().Where(c => c.Enabled && c != output && c != tabsViewport && c is not Label).ToArray();
         pnlScene.Enabled = false;
+        toolBar.Enabled = false;
         cameraBar.Enabled = false;
         foreach (Control control in locked) control.Enabled = false;
         return locked;
@@ -187,9 +188,38 @@ public partial class MainForm
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (Navigating && keyData == Keys.Escape)
+        if (!busy && !Navigating && keyData.HasFlag(Keys.Control))
+        {
+            // Leave text editing shortcuts to the focused field.
+            bool typing = ActiveControl is TextBoxBase { ReadOnly: false } or UpDownBase;
+            Button? command = keyData switch
+            {
+                Keys.Control | Keys.O => btnOpen,
+                Keys.Control | Keys.S => btnSave,
+                Keys.Control | Keys.Z when !typing => btnUndo,
+                (Keys.Control | Keys.Y) or (Keys.Control | Keys.Shift | Keys.Z) when !typing => btnRedo,
+                _ => null
+            };
+            if (command is { Enabled: true })
+            {
+                command.PerformClick();
+                return true;
+            }
+        }
+        if (Navigating && (keyData & Keys.KeyCode) == Keys.Escape)
         {
             CancelDrag();
+            return true;
+        }
+        if (!busy && pnlScene.Visible && pnlScene.ContainsFocus && boundCamera is null &&
+            keyData is Keys.Q or Keys.W or Keys.E or Keys.R)
+        {
+            if (!Navigating)
+                SetTool(keyData switch
+                {
+                    Keys.Q => SceneTool.Select, Keys.W => SceneTool.Move,
+                    Keys.E => SceneTool.Rotate, _ => SceneTool.Resize
+                });
             return true;
         }
         if (!busy && pnlScene.Visible && (pnlScene.ContainsFocus || treeEntities.Focused)
