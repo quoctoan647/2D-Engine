@@ -13,6 +13,8 @@ public partial class MainForm
         try
         {
             txtId.Text = item?.Id ?? "";
+            cameraHelp.SetToolTip(txtId, txtId.Text);
+            btnRenameId.Enabled = item != null;
             btnCopyId.Enabled = chkEnabled.Enabled = tabsInspector.Enabled = item != null;
             chkEnabled.Checked = item?.Enabled == true;
             var sprite = item?.Sprite;

@@ -30,7 +30,8 @@ public partial class MainForm
             foreach (var item in doc.Scene.Entities)
             {
                 int icon = item.Camera != null ? 1 : item.Rigidbody != null ? 2 : item.Sprite != null ? 3 : 4;
-                nodes[item] = new TreeNode(item.Name, icon, icon) { Tag = item, Name = item.Id, ToolTipText = item.Id };
+                string hint = item.Groups.Count == 0 ? item.Id : $"{item.Id} · {string.Join(", ", item.Groups)}";
+                nodes[item] = new TreeNode(item.Name, icon, icon) { Tag = item, Name = item.Id, ToolTipText = hint };
             }
             foreach (var (item, node) in nodes)
                 (item.Parent is null ? root : nodes[item.Parent]).Nodes.Add(node);

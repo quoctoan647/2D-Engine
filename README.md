@@ -17,6 +17,7 @@
 
 <p align="center">
   <strong>A C# game engine and WinForms scene editor for Windows.</strong><br>
+  <a href="#workshop-demo">Demo · 4:29</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#sample-games">Sample games</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -27,6 +28,14 @@
 </p>
 
 **Workshop** lets you place sprites, edit colliders and cameras, and attach C# scripts to scenes or entities. Play a single level while you edit it, or start the full game from its menu. Both use the same scene files and runtime.
+
+## Workshop demo
+
+[**Watch Star Relay from Empty to EXE**](https://raw.githubusercontent.com/trungdangtapcode/2d-engine/main/Demo/StarRelay/StarRelay-Workshop.mp4) · [Download the inputs](https://raw.githubusercontent.com/trungdangtapcode/2d-engine/main/Demo/StarRelay/Material.zip) · [Chapters and setup](Demo/StarRelay/)
+
+[![Workshop showing the Crown Array formation and the Pilot inspector during the recorded demo](Demo/StarRelay/preview.jpg)](https://raw.githubusercontent.com/trungdangtapcode/2d-engine/main/Demo/StarRelay/StarRelay-Workshop.mp4)
+
+The recording starts with **File → New Project → Empty**, 17 PNGs and two C# scripts. Watch the editor build the menu and three levels, then jump to **03:48** for the Windows export. The demo uses automated WinForms controls and Vietnamese captions.
 
 ## Quick start
 
@@ -47,16 +56,29 @@ To work on the game alone, open [MyGame.csproj](Samples/StarRelay/MyGame.csproj)
 
 ## Sample games
 
-| Project | Try this | Source |
-| --- | --- | --- |
-| [Star Relay](Samples/StarRelay/) | Pick one of three sectors, dodge incoming fire and clear the fleet. | [Menu controls](Samples/StarRelay/Scripts/FlightDeck.cs) · [Fleet logic](Samples/StarRelay/Scripts/Squadron.cs) |
-| [Ball Lab](Samples/BallLab/) | Click to push the ball, steer into the green trigger and press <kbd>R</kbd> to restart. | [Ball controller](Samples/BallLab/Scripts/BallController.cs) · [Win condition](Samples/BallLab/Scripts/Goal.cs) |
-| [Bridge Run](tools/Engine2D.Cli/Templates/Engine2D/Bridge/) | Jump between platforms, collect three beacons and reach the gate. | CLI preset `bridge` |
-| [Relic Rooms](tools/Engine2D.Cli/Templates/Engine2D/TopDown/) | Navigate a top-down maze, collect the relics and find the exit. | CLI preset `topdown` |
+Open any folder below in Workshop and click **Play Project**. To play directly in Visual Studio, open the folder's `MyGame.csproj` and press <kbd>F5</kbd>.
 
-Open Star Relay and Ball Lab directly in Workshop. To create Bridge Run or Relic Rooms, substitute the matching preset for `empty` in the next section.
+| Project | Try this | Source | CLI preset |
+| --- | --- | --- | --- |
+| [Star Relay](Samples/StarRelay/) | Pick a sector, dodge incoming fire and clear the fleet. | [Menu button bindings](Samples/StarRelay/Scenes/Menu.scene.json) · [Fleet](Samples/StarRelay/Scripts/Squadron.cs) | `starrelay` |
+| [Ball Lab](Samples/BallLab/) | Click to push the ball into the green trigger. Press <kbd>R</kbd> to restart. | [Ball](Samples/BallLab/Scripts/BallController.cs) · [Goal](Samples/BallLab/Scripts/Goal.cs) | `balllab` |
+| [Bridge Run](Samples/BridgeRun/) | Jump between platforms, collect three beacons and reach the gate. | [Movement and triggers](Samples/BridgeRun/Scripts/BridgeGame.cs) | `bridgerun` |
+| [Relic Rooms](Samples/RelicRooms/) | Navigate a top-down maze, collect three relics and find the exit. | [Movement and pickups](Samples/RelicRooms/Scripts/RelicRooms.cs) | `relicrooms` |
+
+The CLI accepts the same folders. From the repository root, run a sample directly or create a separate copy for editing.
+
+```powershell
+dotnet run --project .\tools\Engine2D.Cli -- run .\Samples\BridgeRun
+dotnet run --project .\tools\Engine2D.Cli -- init .\Practice\MyBridge bridgerun
+```
+
+The CLI embeds the sample files when it builds. Changes under `Samples/` will appear in new copies after recompiling the CLI. The original names `bridge` and `topdown` still work for Bridge Run and Relic Rooms.
 
 ## Create a game
+
+In Workshop choose **File → New Project** or press <kbd>Ctrl</kbd>+<kbd>N</kbd>. Pick **Empty** or any sample above. Use **Project** for scenes and input bindings, **Assets** for the [PNG browser](Workshop/README.md#project-assets) and **Create → Scene Button** for a route between levels.
+
+### From the CLI
 
 Run these commands in PowerShell from the repository root. Choose an empty destination for each new project.
 
@@ -83,7 +105,7 @@ public sealed class Goal : IGameScript
     public void OnUpdate(GameContext context, float deltaTime)
     {
         if (context.GetTriggerOverlaps().Contains("ball"))
-            context.SetStatusText("You win! Press R");
+            context.SetStatusText("You win! Use the configured restart action.");
     }
 }
 ```
@@ -134,6 +156,10 @@ The rotation ring shows a 30° turn. Hold <kbd>Ctrl</kbd> while rotating to snap
 
 [![Ball Lab with the basketball rotated 30 degrees and the angle visible in the Inspector](docs/readme/ball-lab.webp)](docs/readme/ball-lab.webp)
 
+| Bridge Run · First jump | Relic Rooms · West corridor |
+| --- | --- |
+| [![Runner in midair after collecting the first beacon](docs/readme/bridge-run.png)](docs/readme/bridge-run.png) | [![Explorer facing the maze with three amber relics in view](docs/readme/relic-rooms.png)](docs/readme/relic-rooms.png) |
+
 ## Team
 
 **IT008 · Visual Programming** · UIT
@@ -149,7 +175,7 @@ The rotation ring shows a 30° turn. Hold <kbd>Ctrl</kbd> while rotating to snap
 
 [Dependencies and notices](REUSE.md) · [Ball texture attribution](Samples/BallLab/Assets/Textures/ASSET-LICENSE.txt) · [Light banner](docs/readme/banner-light.webp) · [Dark banner](docs/readme/banner-dark.webp)
 
-The two banner illustrations were generated with GPT Image. The showcase contains captures from Workshop and the Star Relay player on Windows.
+The two banner illustrations were generated with GPT Image. The showcase contains captures from Workshop and the games running on Windows.
 
 <details>
 <summary>Repository history and compatibility</summary>

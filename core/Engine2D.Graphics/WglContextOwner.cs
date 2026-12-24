@@ -8,7 +8,8 @@ internal sealed class WglContextOwner : IDisposable
 {
     private const uint PfdDrawToWindow = 0x00000004, PfdSupportOpenGL = 0x00000020, PfdDoubleBuffer = 0x00000001;
     private static readonly IntPtr OpenGlLibrary = NativeLibrary.Load("opengl32.dll");
-    private bool _contextDeleted, _disposed;
+    private readonly TaskCompletionSource _deleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _deviceOwnsContext, _disposed;
 
     private WglContextOwner(IntPtr dc, IntPtr context)
     {
@@ -77,10 +78,17 @@ internal sealed class WglContextOwner : IDisposable
     }
 
     public IntPtr CurrentContext => Wgl.GetCurrentContext();
+    public void TransferToDevice() => _deviceOwnsContext = true;
+
     public void DeleteContext(IntPtr context)
     {
-        if (context != Context || !Wgl.DeleteContext(context)) throw Error("Could not destroy the WGL context.");
-        _contextDeleted = true;
+        try
+        {
+            if (CurrentContext == Context) ClearCurrent();
+            if (context != Context || !Wgl.DeleteContext(context)) throw Error("Could not destroy the WGL context.");
+            _deleted.TrySetResult();
+        }
+        catch (Exception error) { _deleted.TrySetException(error); }
     }
     public void SwapBuffers() { if (!Wgl.SwapBuffers(DeviceContext)) throw Error("OpenGL swap buffers failed."); }
     public void SetSyncToVerticalBlank(bool enabled)
@@ -94,11 +102,10 @@ internal sealed class WglContextOwner : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        if (!_contextDeleted)
-        {
-            if (CurrentContext == Context) ClearCurrent();
-            DeleteContext(Context);
-        }
+        // Veldrid queues its DeleteContext callback on the GL execution thread.
+        // Keep the CS_OWNDC window alive until that callback has finished.
+        if (!_deviceOwnsContext && !_deleted.Task.IsCompleted) DeleteContext(Context);
+        _deleted.Task.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
         // The CS_OWNDC window releases its private device context when it is destroyed.
         _disposed = true;
     }

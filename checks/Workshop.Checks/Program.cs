@@ -41,6 +41,13 @@ try
     if (!File.Exists(cli) || !Directory.Exists(sample))
         throw new DirectoryNotFoundException("Run Check-Workshop.cmd from the repository root.");
 
+    ProjectDraftChecks.Run(sample);
+    ScriptImportChecks.Run(Path.Combine(repo, "Samples"));
+    EntityIdentityChecks.Run(sample);
+    ProjectWorkflowChecks.Run(sample);
+    SceneCatalogChecks.Run(sample);
+    AssetLibraryChecks.Run(Path.Combine(repo, "Samples"));
+    ScriptCatalogChecks.CheckSamples(Path.Combine(repo, "Samples"));
     ScriptCatalogChecks.Run(sample);
     Workshop.Checks.VisualStudioChecks.Run(sample);
     CheckEntityEdits(sample);
@@ -362,7 +369,7 @@ static void CheckCameraBinding(string sample)
         aligned.Project(doc.GameSize, panel) == free.Project(room, panel), "Alignment changed the free view scale.");
     doc.SetCameraView(second, aligned);
     doc.History(false);
-    Require(original == EditorSession.Pose.Read(second) && !doc.CanUndo, "Align must undo in one step.");
+    Require(original == EditorSession.Pose.Read(second) && doc.Selected == second, "Align must undo in one step.");
     doc.History(true);
     Require(doc.Center(second) == aligned.Center && doc.Scene.ActiveCameraEntityId == active,
         "Viewing a second camera changed the game camera.");
@@ -528,7 +535,9 @@ static void CheckEntityEdits(string sample)
     doc.Add(copy: true);
     var clone = doc.Selected!;
     Require(clone.Id != ball.Id && clone.Position == ball.Position + new Vector2(24) &&
-        clone.Script is null && ball.Script != null && doc.Dirty, "Invalid duplicate.");
+        clone.Script?.TypeId == ball.Script!.TypeId && clone.Script != ball.Script && doc.Dirty, "Invalid duplicate.");
+    clone.Script!.Properties.Clear();
+    Require(ball.Script!.Properties.Count > 0, "Duplicate shares its script properties.");
     float radius = ball.CircleCollider!.Radius;
     clone.CircleCollider!.Radius++;
     Require(ball.CircleCollider.Radius == radius, "Duplicate shares its collider.");
@@ -537,12 +546,14 @@ static void CheckEntityEdits(string sample)
     var start = doc.Scene.Size / 2;
     Require(added.Sprite != null && added.Position == start, "New sprite must start at room center.");
     doc.FinishMove(start);
-    Require(!doc.CanUndo, "Zero movement recorded.");
+    doc.History(false);
+    Require(!doc.Scene.Entities.Contains(added) && doc.Selected == clone, "Zero movement recorded or Add did not undo.");
+    doc.History(true);
     for (int i = 0; i < 50; i++) added.Position += Vector2.One;
     doc.FinishMove(start);
     doc.SelectedId = ball.Id;
     doc.History(forward: false);
-    Require(doc.Selected == added && added.Position == start && !doc.CanUndo && doc.CanRedo, "Undo failed.");
+    Require(doc.Selected == added && added.Position == start && doc.CanUndo && doc.CanRedo, "Undo failed.");
     doc.History(forward: true);
     Require(added.Position == start + new Vector2(50) && !doc.CanRedo, "Redo failed.");
     doc.History(forward: false);

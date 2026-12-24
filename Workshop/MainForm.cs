@@ -10,10 +10,11 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        WorkshopTheme.Apply(this);
         UpdateToolBar();
         cmbSpace.SelectedIndex = 0;
         treeEntities.ImageList = HierarchyIcons();
-        cameraHelp.SetToolTip(txtNewId, "Choose a unique ID before clicking Add. Leave blank to generate one.");
+        cameraHelp.SetToolTip(txtNewId, "Optional ID for Add or Copy. Leave blank for a generated ID.");
         cameraHelp.SetToolTip(chkActive, "To replace the active camera, activate another camera first.");
         cameraHelp.SetToolTip(btnAsset, "Reuse an image in Assets. Apply to assign it.");
         cameraHelp.SetToolTip(btnImport, "Immediately copy a new file into Assets and assign it to the current sprite.");
@@ -22,133 +23,17 @@ public partial class MainForm : Form
         cameraHelp.SetToolTip(chkSprite, "Uncheck and Apply to remove the sprite.");
     }
 
-    private void Button_EnabledChanged(object? sender, EventArgs e)
-    {
-        if (sender is not Button btn) return;
-
-        if (btn.Enabled)
-        {
-            btn.FlatStyle = FlatStyle.Standard;
-            btn.FlatAppearance.BorderColor = Color.White;
-        }
-        else
-        {
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.FlatAppearance.BorderColor = Color.Gray;
-            btn.FlatAppearance.BorderSize = 1;
-        }
-    }
-
-    private void ApplyInspectorTheme()
-    {
-        Color background = Color.FromArgb(42, 42, 42);
-        Color text = Color.FromArgb(200, 200, 200);
-
-        Label[] labels =
-        {
-        lblX, lblY, lblW, lblH,
-        lblAngle, lblScale, lblSpaceHint
-    };
-
-        foreach (Label label in labels)
-        {
-            label.ForeColor = text;
-            label.BackColor = Color.Transparent;
-        }
-
-        NumericUpDown[] numbers =
-        {
-        numX, numY, numW, numH,
-        numAngle, numScale
-    };
-
-        foreach (NumericUpDown number in numbers)
-        {
-            number.BackColor = background;
-            number.ForeColor = text;
-            number.BorderStyle = BorderStyle.FixedSingle;
-        }
-    }
-
-    private void ApplyInspectorColors(Control parent)
-    {
-        foreach (Control control in parent.Controls)
-        {
-            if (control is TabPage page)
-            {
-                page.UseVisualStyleBackColor = false;
-                page.BackColor = Color.FromArgb(56, 56, 56);
-                page.ForeColor = Color.FromArgb(200, 200, 200);
-            }
-            else if (control is Label)
-            {
-                control.BackColor = Color.Transparent;
-                control.ForeColor = Color.FromArgb(200, 200, 200);
-            }
-            else if (control is CheckBox check)
-            {
-                check.UseVisualStyleBackColor = false;
-                check.BackColor = Color.Transparent;
-                check.ForeColor = Color.FromArgb(200, 200, 200);
-            }
-            else if (control is TextBox text)
-            {
-                text.BackColor = Color.FromArgb(42, 42, 42);
-                text.ForeColor = Color.Gainsboro;
-                text.BorderStyle = BorderStyle.FixedSingle;
-            }
-            else if (control is NumericUpDown number)
-            {
-                number.BackColor = Color.FromArgb(42, 42, 42);
-                number.ForeColor = Color.Gainsboro;
-                number.BorderStyle = BorderStyle.FixedSingle;
-            }
-            else if (control is ComboBox combo)
-            {
-                combo.FlatStyle = FlatStyle.Flat;
-                combo.BackColor = Color.FromArgb(42, 42, 42);
-                combo.ForeColor = Color.Gainsboro;
-            }
-            else if (control is Button btn)
-            {
-                btn.FlatStyle = FlatStyle.Flat;
-                btn.UseVisualStyleBackColor = false;
-                btn.BackColor = Color.FromArgb(80, 80, 80);
-                btn.ForeColor = Color.FromArgb(200, 200, 200);
-
-                btn.FlatAppearance.BorderSize = 1;
-                btn.FlatAppearance.BorderColor = Color.FromArgb(35, 35, 35);
-                btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(100, 100, 100);
-                btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(62, 95, 132);
-            }
-            else if (control is GroupBox group)
-            {
-                group.BackColor = Color.FromArgb(56, 56, 56);
-                group.ForeColor = Color.Gainsboro;
-            }
-
-            if (control is TabPage || control is Panel || control is GroupBox)
-            {
-                ApplyInspectorColors(control);
-            }
-        }
-    }
-
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        ApplyInspectorTheme();
-        ApplyInspectorColors(tabsInspector);
-    }
-
-
     private async void btnValidate_Click(object? sender, EventArgs e)
     {
         await RunProjectCommandAsync(export: false);
     }
 
     private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
-    private void btnRefreshScripts_Click(object? sender, EventArgs e) => RefreshScripts();
+    private void btnRefreshScripts_Click(object? sender, EventArgs e)
+    {
+        if (doc != null) scriptMetadata.Invalidate(doc.Workspace.RootDirectory);
+        RefreshScripts();
+    }
     private void cmbScript_SelectedIndexChanged(object? sender, EventArgs e) => UpdateScriptButtons();
     private void btnAttachScript_Click(object? sender, EventArgs e)
     {
@@ -227,25 +112,16 @@ public partial class MainForm : Form
 
     private void btnClearAsset_Click(object? sender, EventArgs e) => txtAsset.Clear();
 
-    private void btnAsset_Click(object? sender, EventArgs e)
+    private void btnAsset_Click(object? sender, EventArgs e) => Assets_Click(sender, e);
+    private void btnCopy_Click(object? sender, EventArgs e)
     {
-        if (busy || doc == null) return;
-        var workspace = doc.Workspace;
-        using var file = new OpenFileDialog
+        if (!ReadyForInspector()) return;
+        Change(session =>
         {
-            InitialDirectory = workspace.AssetRootPath,
-            Title = "Choose an existing project PNG",
-            Filter = "PNG images (*.png)|*.png"
-        };
-        if (file.ShowDialog(this) != DialogResult.OK) return;
-        TryEdit(() =>
-        {
-            string path = Path.GetRelativePath(workspace.RootDirectory, file.FileName).Replace('\\', '/');
-            workspace.ResolveAssetPath(path);
-            txtAsset.Text = path;
+            session.Add(copy: true, id: txtNewId.Text);
+            txtNewId.Clear();
         });
     }
-    private void btnCopy_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: true));
     private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
     private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
@@ -339,47 +215,36 @@ public partial class MainForm : Form
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
-        try
-        {
-            var next = new EditorSession(dialog.SelectedPath);
-            if (!CanDiscard()) return;
-            cmbScene.Items.Clear();
-            foreach (var scene in next.Workspace.Settings.Scenes)
-                cmbScene.Items.Add($"{scene.Name} ({scene.Id})");
-            Text = $"Workshop — {next.Workspace.Settings.Name}";
-            OpenDocument(next);
-            SelectCurrentScene();
-            cmbScene.Enabled = cmbScene.Items.Count > 1;
-            btnSave.Enabled = btnValidate.Enabled = btnBuild.Enabled = btnPlay.Enabled = btnPlayProject.Enabled = true;
-        }
-        catch (Exception ex)
-        {
-            output.Text = $"Cannot open {dialog.SelectedPath}\r\n{ex.Message}";
-        }
+        OpenProject(dialog.SelectedPath);
     }
 
     private void btnImport_Click(object? sender, EventArgs e)
     {
-        if (busy || doc?.Selected?.Sprite is not { } sprite) return;
+        if (busy || doc?.Selected?.Sprite is null) return;
         using var file = new OpenFileDialog { Filter = "PNG images (*.png)|*.png" };
         if (file.ShowDialog(this) != DialogResult.OK) return;
 
-        TryEdit(() =>
-        {
-            var texture = doc.ImportPng(file.FileName);
-            txtAsset.Text = sprite.AssetPath;
-            btnUndo.Enabled = doc.CanUndo;
-            btnRedo.Enabled = doc.CanRedo;
-            output.Text = $"Imported {Path.GetFileName(file.FileName)} into {sprite.AssetPath}";
-            if (view != null) textures.Add(sprite.AssetPath, view.CreateTexture(texture));
-            RefreshPreview();
-        });
+        TryEdit(() => ImportTexture(file.FileName));
+    }
+
+    private void ImportTexture(string path)
+    {
+        if (doc?.Selected?.Sprite is not { } sprite) throw new InvalidOperationException("Select a sprite to import an image.");
+        var texture = doc.ImportPng(path);
+        txtAsset.Text = sprite.AssetPath;
+        btnUndo.Enabled = doc.CanUndo;
+        btnRedo.Enabled = doc.CanRedo;
+        output.Text = $"Imported {Path.GetFileName(path)} into {sprite.AssetPath}";
+        if (view != null) textures.Add(sprite.AssetPath, view.CreateTexture(texture));
+        RefreshPreview();
     }
 
     private void OpenDocument(EditorSession next)
     {
         DisposePreview();
         doc = next;
+        btnGroups.Enabled = true;
+        projectMenu.Enabled = createMenu.Enabled = previewMenu.Enabled = assetsMenu.Enabled = true;
         txtNewId.Clear();
         boundCamera = null;
         chkLockCamera.Checked = false;
@@ -405,15 +270,7 @@ public partial class MainForm : Form
         if (string.Equals(doc.CurrentSceneId, id, StringComparison.OrdinalIgnoreCase)) return;
         try
         {
-            var next = doc.OpenScene(id);
-            if (doc.Dirty)
-            {
-                var choice = MessageBox.Show(this, $"Save changes to {doc.Scene.Name} before switching scenes?",
-                    "Unsaved changes", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                if (choice == DialogResult.Cancel) return;
-                if (choice == DialogResult.Yes) doc.Save();
-            }
-            OpenDocument(next);
+            if (CanSwitch()) OpenDocument(doc.OpenScene(id));
         }
         catch (Exception error)
         {
@@ -493,7 +350,9 @@ public partial class MainForm : Form
         if (doc is null || busy) return;
         TryEdit(() =>
         {
+            var oldSize = doc.Scene.Size;
             action(doc);
+            if (oldSize != doc.Scene.Size) freeView = SceneView.Fit(doc.Scene.Size);
             BindTree();
         });
     }

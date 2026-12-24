@@ -1,2 +1,6 @@
 * text=auto
 *.png binary
+Demo/StarRelay/*.mp4 binary
+Demo/StarRelay/*.zip binary
+# Keep the recorded inputs byte-identical to Material.zip.
+Demo/StarRelay/Material/Scripts/*.cs -text whitespace=cr-at-eol
