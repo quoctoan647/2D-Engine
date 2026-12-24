@@ -16,6 +16,9 @@ partial class MainForm
     private ToolStripMenuItem createMenu;
     private ToolStripMenuItem createButton;
     private ToolStripMenuItem createScript;
+    private ToolStripMenuItem importScript;
+    private Button btnRenameId;
+    private Button btnGroups;
     private ToolStripMenuItem assetsMenu;
     private ToolStripMenuItem previewMenu;
     private ToolStripMenuItem followProject;
@@ -272,6 +275,10 @@ partial class MainForm
         createScript.Name = "createScript";
         createScript.Text = "Script...";
         createScript.Click += btnCreateScript_Click;
+        importScript = new ToolStripMenuItem();
+        importScript.Name = "importScript";
+        importScript.Text = "Import Script...";
+        importScript.Click += ImportScript_Click;
         assetsMenu = new ToolStripMenuItem();
         assetsMenu.Name = "assetsMenu";
         assetsMenu.Text = "&Assets...";
@@ -297,7 +304,7 @@ partial class MainForm
         fileMenu.DropDownOpening += FileMenu_Opening;
         projectMenu.DropDownItems.AddRange(new ToolStripItem[] { projectSettings, sceneManager, sceneSettings });
         projectMenu.Enabled = false;
-        createMenu.DropDownItems.AddRange(new ToolStripItem[] { createButton, createScript });
+        createMenu.DropDownItems.AddRange(new ToolStripItem[] { createButton, createScript, importScript });
         createMenu.Enabled = false;
         previewMenu.DropDownItems.AddRange(new ToolStripItem[] { followProject, direct3D, openGL });
         previewMenu.Enabled = false;
@@ -402,9 +409,17 @@ partial class MainForm
 
         lblEntities.Name = "lblEntities";
         lblEntities.Location = new Point(12, 81);
-        lblEntities.Size = new Size(200, 23);
+        lblEntities.Size = new Size(100, 23);
         lblEntities.Text = "Hierarchy";
         Controls.Add(lblEntities);
+        btnGroups = new Button();
+        btnGroups.Name = "btnGroups";
+        btnGroups.Text = "Groups...";
+        btnGroups.Location = new Point(117, 75);
+        btnGroups.Size = new Size(95, 28);
+        btnGroups.Enabled = false;
+        btnGroups.Click += btnGroups_Click;
+        Controls.Add(btnGroups);
 
         treeEntities.Name = "treeEntities";
         treeEntities.Location = new Point(12, 108);
@@ -763,10 +778,19 @@ partial class MainForm
 
         txtId.Name = "txtId";
         txtId.Location = new Point(875, 136);
-        txtId.Size = new Size(155, 24);
+        txtId.Size = new Size(84, 24);
         txtId.ReadOnly = true;
         txtId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(txtId);
+        btnRenameId = new Button();
+        btnRenameId.Name = "btnRenameId";
+        btnRenameId.Location = new Point(963, 134);
+        btnRenameId.Size = new Size(67, 28);
+        btnRenameId.Text = "Rename";
+        btnRenameId.Enabled = false;
+        btnRenameId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnRenameId.Click += btnRenameId_Click;
+        Controls.Add(btnRenameId);
 
         btnCopyId.Name = "btnCopyId";
         btnCopyId.Location = new Point(1034, 134);

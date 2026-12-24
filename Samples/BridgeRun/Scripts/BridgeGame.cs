@@ -68,7 +68,7 @@ public sealed class BridgePlayerController : IGameScript
 [GameScript("bridge.beacon")]
 public sealed class BridgeBeacon : IGameScript
 {
-    [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the collecting player.")]
+    [SceneProperty(DisplayName = "Player entity", ReferenceKind = ScenePropertyReferenceKind.Entity)]
     public string PlayerEntityId { get; set; } = "player";
 
     [SceneProperty(DisplayName = "Beacon value", Min = 1, Max = 10)]
@@ -87,7 +87,7 @@ public sealed class BridgeBeacon : IGameScript
 [GameScript("bridge.exit")]
 public sealed class BridgeExit : IGameScript
 {
-    [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the player that can use the exit.")]
+    [SceneProperty(DisplayName = "Player entity", ReferenceKind = ScenePropertyReferenceKind.Entity)]
     public string PlayerEntityId { get; set; } = "player";
 
     [SceneProperty(DisplayName = "Beacons required", Min = 0, Max = 20)]

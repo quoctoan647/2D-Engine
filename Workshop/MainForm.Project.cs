@@ -185,6 +185,6 @@ public partial class MainForm
     {
         if (busy || doc == null || !ReadyForInspector()) return;
         using var dialog = new SceneButtonDialog(doc);
-        if (dialog.ShowDialog(this) == DialogResult.OK) Change(s => s.AddSceneButton(dialog.CreateButton()));
+        if (dialog.ShowDialog(this) == DialogResult.OK) Change(s => s.Insert(dialog.CreateButton()));
     });
 }

@@ -81,7 +81,9 @@ If validation fails, correct the values shown in the Inspector and click **Apply
 
 | Control | Effect |
 | --- | --- |
-| New ID (optional) under Hierarchy | Type the ID before clicking **Add**. A blank field generates one. Renaming an entity leaves its ID intact. |
+| New ID (optional) under Hierarchy | Type an ID before **Add** or **Copy**, or leave it blank to generate one. Editing Name leaves the ID intact. |
+| ID → Rename | Update this scene's child links, active camera, camera targets, scene and entity script properties declared as entity references. Review literal strings in custom C# separately. |
+| Hierarchy → Groups | Select a member, enter comma-separated tags and Apply. Use Find group to list members. Copy preserves groups, components, script and property overrides. |
 | Pose | Change position, dimensions, angle and scale. World / Local switches the transform space. |
 | Sprite | Set RGBA channels from 0 to 1 and draw layer. **Choose PNG** reuses a project file. **Clear** restores solid color. **Import PNG** immediately copies and assigns an external file to an applied sprite. Undo restores the assignment and keeps the file. |
 | Physics | Add a body and one collider. Dynamic bodies require a shape. Paired values are X then Y. **Match sprite size** leaves box dimensions linked. Uncheck it for an independent hitbox. |
@@ -111,6 +113,8 @@ on the right should stay silent. Steer left with **A** to win. **Build**
 exports the same behavior with the message in the standalone window title.
 
 ## Scene hierarchy (T20)
+
+See [T29 — Build Star Relay from Empty](../Samples/StarRelay/README.md#build-from-empty-in-workshop-t29) for a complete exercise using the editor.
 
 Open a fresh Ball Lab. The scene node is the top of the tree. Old scenes start with every entity directly under it.
 

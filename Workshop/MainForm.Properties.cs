@@ -8,6 +8,17 @@ public partial class MainForm
     private static readonly HashSet<string> trustedPropertyProjects = new(StringComparer.OrdinalIgnoreCase);
     private bool editingProperties;
 
+    private bool TrustScriptMetadata(string project)
+    {
+        string key = Path.TrimEndingDirectorySeparator(Path.GetFullPath(project));
+        if (trustedPropertyProjects.Contains(key)) return true;
+        if (MessageBox.Show(this,
+            $"Reading script references can run build steps, constructors and getters in a separate process. Continue only if you trust this game.\r\n\r\n{project}",
+            "Trust this game project?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
+        return trustedPropertyProjects.Add(key);
+    }
+
     /// <summary>Open the editor for exported [SceneProperty] values of the attached script.</summary>
     private async void EditScriptProperties(object? sender, EventArgs e)
     {
@@ -19,22 +30,10 @@ public partial class MainForm
             return;
         }
 
-        editingProperties = true;
         EditorSession session = doc;
         string? selectedId = session.SelectedId;
-        string project = Path.GetFullPath(session.Workspace.RootDirectory);
-        string trustKey = Path.TrimEndingDirectorySeparator(project);
-        if (!trustedPropertyProjects.Contains(trustKey) &&
-            MessageBox.Show(this,
-                $"Script properties require compiling and loading the attached project assembly in an isolated metadata process. This can run build steps, script constructors and property getters.\r\n\r\n{project}\r\n\r\nContinue only if you trust this project.",
-                "Trust this game project?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-                MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-        {
-            editingProperties = false;
-            return;
-        }
-
-        trustedPropertyProjects.Add(trustKey);
+        if (!TrustScriptMetadata(session.Workspace.RootDirectory)) return;
+        editingProperties = true;
         Control[] locked = [];
         bool isLocked = false;
         try

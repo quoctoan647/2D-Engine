@@ -42,12 +42,13 @@ internal static class SceneCatalog
         string relative = $"Scenes/{id}.scene.json";
         var draft = new ProjectDraft(workspace);
         EnsureUnused(draft.Settings, id, relative);
-        var scene = new Scene2D { Name = name, Size = new Vector2(1280, 720) };
+        var window = workspace.Settings.Window;
+        var scene = new Scene2D { Name = name, Size = new Vector2(window.Width, window.Height) };
         scene.Entities.Add(new Entity2D
         {
             Id = "main-camera",
             Name = "Main Camera",
-            LocalPosition = new Vector2(640, 360),
+            LocalPosition = scene.Size / 2,
             Size = Vector2.One,
             Camera = new Camera2D()
         });

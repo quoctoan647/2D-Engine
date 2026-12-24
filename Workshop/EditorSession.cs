@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace Workshop;
 
-public sealed class EditorSession
+public sealed partial class EditorSession
 {
     public Engine2DWorkspace Workspace { get; private set; }
 
@@ -26,7 +26,7 @@ public sealed class EditorSession
     private abstract record Change;
     private sealed record EntityChange(string Id, Pose From, Pose To, string? PreviousCamera, string? NextCamera) : Change;
     private sealed record RoomChange(RoomSettings From, RoomSettings To) : Change;
-    private sealed record ButtonChange(Entity2D Item, string? PreviousId) : Change;
+    private sealed record InsertChange(Entity2D Item, string? PreviousId) : Change;
     private sealed record ScriptChange(string? OwnerId, ScriptComponent? From, ScriptComponent? To) : Change;
     internal readonly record struct Pose(Entity2D? Parent, Vector2 Position, float Angle, float Scale,
         string Name, Vector2 Size, ComponentState Components)
@@ -231,8 +231,6 @@ public sealed class EditorSession
     public void Add(bool copy, string? id = null)
     {
         id = id?.Trim();
-        if (!string.IsNullOrEmpty(id) && Scene.Entities.Any(e => e.Id == id))
-            throw new ArgumentException($"ID '{id}' is already in use.");
         Entity2D item;
         if (copy)
         {
@@ -241,7 +239,6 @@ public sealed class EditorSession
             item.Id = Guid.NewGuid().ToString("N");
             item.Name += " Copy";
             item.Position += new Vector2(24, 24);
-            if (item.Script?.TypeId != "engine2d.scene-button") item.Script = null;
         }
         else
         {
@@ -249,11 +246,7 @@ public sealed class EditorSession
         }
 
         if (!string.IsNullOrEmpty(id)) item.Id = id;
-        if (item.Script?.TypeId == "engine2d.scene-button") { AddSceneButton(item); return; }
-        Scene.Entities.Add(item);
-        redo.Clear();
-        SelectedId = item.Id;
-        Dirty = true;
+        Insert(item);
     }
 
     public void Delete()
@@ -274,10 +267,13 @@ public sealed class EditorSession
         Dirty = true;
     }
 
-    internal void AddSceneButton(Entity2D item)
+    internal void Insert(Entity2D item)
     {
-        if (Scene.Entities.Any(e => e.Id == item.Id)) throw new ArgumentException("Choose a unique button ID.");
-        undo.Push(new ButtonChange(item, SelectedId));
+        if (string.IsNullOrWhiteSpace(item.Id) || item.Id.Any(char.IsControl))
+            throw new ArgumentException("Enter a valid entity ID.");
+        if (Scene.Entities.Any(e => e.Id == item.Id))
+            throw new ArgumentException($"ID '{item.Id}' is already in use.");
+        undo.Push(new InsertChange(item, SelectedId));
         Scene.Entities.Add(item);
         SelectedId = item.Id;
         redo.Clear();
@@ -303,11 +299,18 @@ public sealed class EditorSession
         if (!source.TryPeek(out var change)) return;
         if (change is ScriptChange script)
             RestoreScript(script.OwnerId, forward ? script.To : script.From);
-        else if (change is ButtonChange button)
+        else if (change is RenameChange rename)
+            ApplyRename(rename, forward);
+        else if (change is GroupsChange groups)
         {
-            if (forward) Scene.Entities.Add(button.Item);
-            else Scene.Entities.Remove(button.Item);
-            SelectedId = forward ? button.Item.Id : button.PreviousId;
+            groups.Item.Groups = [.. (forward ? groups.To : groups.From)];
+            SelectedId = groups.Item.Id;
+        }
+        else if (change is InsertChange insert)
+        {
+            if (forward) Scene.Entities.Add(insert.Item);
+            else Scene.Entities.Remove(insert.Item);
+            SelectedId = forward ? insert.Item.Id : insert.PreviousId;
         }
         else if (change is RoomChange room)
         {

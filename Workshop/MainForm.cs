@@ -13,7 +13,7 @@ public partial class MainForm : Form
         UpdateToolBar();
         cmbSpace.SelectedIndex = 0;
         treeEntities.ImageList = HierarchyIcons();
-        cameraHelp.SetToolTip(txtNewId, "Choose a unique ID before clicking Add. Leave blank to generate one.");
+        cameraHelp.SetToolTip(txtNewId, "Optional ID for Add or Copy. Leave blank for a generated ID.");
         cameraHelp.SetToolTip(chkActive, "To replace the active camera, activate another camera first.");
         cameraHelp.SetToolTip(btnAsset, "Reuse an image in Assets. Apply to assign it.");
         cameraHelp.SetToolTip(btnImport, "Immediately copy a new file into Assets and assign it to the current sprite.");
@@ -112,7 +112,15 @@ public partial class MainForm : Form
     private void btnClearAsset_Click(object? sender, EventArgs e) => txtAsset.Clear();
 
     private void btnAsset_Click(object? sender, EventArgs e) => Assets_Click(sender, e);
-    private void btnCopy_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: true));
+    private void btnCopy_Click(object? sender, EventArgs e)
+    {
+        if (!ReadyForInspector()) return;
+        Change(session =>
+        {
+            session.Add(copy: true, id: txtNewId.Text);
+            txtNewId.Clear();
+        });
+    }
     private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
     private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
@@ -234,6 +242,7 @@ public partial class MainForm : Form
     {
         DisposePreview();
         doc = next;
+        btnGroups.Enabled = true;
         projectMenu.Enabled = createMenu.Enabled = previewMenu.Enabled = assetsMenu.Enabled = true;
         txtNewId.Clear();
         boundCamera = null;

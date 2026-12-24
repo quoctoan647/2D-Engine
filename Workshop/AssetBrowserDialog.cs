@@ -332,20 +332,24 @@ internal sealed class AssetBrowserDialog : Form
         { MessageBox.Show(this, ex.Message, "Asset root change failed", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
-    private string? ChoosePng()
-    {
-        using var picker = new OpenFileDialog { Filter = "PNG images (*.png)|*.png", Title = "Import PNG into the project" };
-        return picker.ShowDialog(this) == DialogResult.OK ? picker.FileName : null;
-    }
-
     private void Import()
     {
-        if (ChoosePng() is not { } file) return;
-        string path = library.Import(CurrentFolder, file);
+        using var picker = new OpenFileDialog { Filter = "PNG images (*.png)|*.png", Title = "Import PNG images", Multiselect = true };
+        if (picker.ShowDialog(this) != DialogResult.OK) return;
+        string? path = null;
+        List<string> failures = [];
+        foreach (string file in picker.FileNames)
+        {
+            try { path = library.Import(CurrentFolder, file); }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+            { failures.Add($"{Path.GetFileName(file)} — {error.Message}"); }
+        }
         search.Clear();
         RefreshFiles();
         var item = files.Items.Cast<ListViewItem>().FirstOrDefault(i => (string?)i.Tag == path);
         if (item != null) { item.Selected = true; item.EnsureVisible(); }
+        if (failures.Count > 0)
+            MessageBox.Show(this, string.Join(Environment.NewLine, failures), "Skipped images", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     private void NewFolder()

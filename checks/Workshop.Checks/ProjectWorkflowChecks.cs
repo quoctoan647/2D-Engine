@@ -23,7 +23,7 @@ internal static class ProjectWorkflowChecks
         Require(doc.Workspace.Settings.Name != draft.Settings.Name, "Project draft mutated the open document.");
 
         var button = Button("startButton", "other", 2);
-        doc.AddSceneButton(button);
+        doc.Insert(button);
         doc.History(false);
         Require(!doc.Scene.Entities.Contains(button), "Undo left the created button in the scene.");
         doc.History(true);

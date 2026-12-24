@@ -51,7 +51,7 @@ public sealed class TopDownPlayerController : IGameScript
 [GameScript("topdown.relic")]
 public sealed class RelicPickup : IGameScript
 {
-    [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the collecting player.")]
+    [SceneProperty(DisplayName = "Player entity", ReferenceKind = ScenePropertyReferenceKind.Entity)]
     public string PlayerEntityId { get; set; } = "player";
 
     [SceneProperty(DisplayName = "Relic value", Min = 1, Max = 10)]
@@ -70,7 +70,7 @@ public sealed class RelicPickup : IGameScript
 [GameScript("topdown.exit")]
 public sealed class RelicExit : IGameScript
 {
-    [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the player allowed to use the exit.")]
+    [SceneProperty(DisplayName = "Player entity", ReferenceKind = ScenePropertyReferenceKind.Entity)]
     public string PlayerEntityId { get; set; } = "player";
 
     [SceneProperty(DisplayName = "Relics required", Min = 0, Max = 20)]

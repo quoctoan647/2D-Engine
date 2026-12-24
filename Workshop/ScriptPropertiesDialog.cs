@@ -33,7 +33,7 @@ internal sealed class ScriptPropertiesDialog : Form
         ShowInTaskbar = false;
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimumSize = new Size(540, 360);
-        Size = new Size(700, Math.Min(780, 190 + properties.Count * 68));
+        Size = new Size(760, Math.Min(720, 190 + properties.Count * 60));
         AutoScaleMode = AutoScaleMode.Dpi;
 
         var layout = new TableLayoutPanel
@@ -43,7 +43,7 @@ internal sealed class ScriptPropertiesDialog : Form
             ColumnCount = 3,
             Padding = new Padding(12)
         };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 212));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         Controls.Add(layout);

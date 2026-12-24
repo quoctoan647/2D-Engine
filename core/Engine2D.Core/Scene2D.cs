@@ -15,6 +15,9 @@ public sealed partial class Scene2D
     public PhysicsSettings2D Physics { get; set; } = new();
     public List<Entity2D> Entities { get; set; } = [];
 
+    public IEnumerable<Entity2D> InGroup(string group) =>
+        Entities.Where(entity => entity.Groups.Contains(group, StringComparer.OrdinalIgnoreCase));
+
     internal static readonly JsonSerializerOptions JsonOptions = SceneJson.CreateOptions();
 
     public static Scene2D Load(string path)
@@ -63,6 +66,9 @@ public sealed partial class Scene2D
             string prefix = string.IsNullOrWhiteSpace(entity.Name) ? "Entity" : entity.Name;
             if (string.IsNullOrWhiteSpace(entity.Id)) errors.Add($"{prefix}: ID is required.");
             else if (!ids.Add(entity.Id)) errors.Add($"{prefix}: duplicate entity ID '{entity.Id}'.");
+            if (entity.Groups is null || entity.Groups.Any(g => string.IsNullOrWhiteSpace(g) || g.Trim() != g) ||
+                entity.Groups.Distinct(StringComparer.OrdinalIgnoreCase).Count() != entity.Groups.Count)
+                errors.Add($"{prefix}: group names must be unique, nonempty and trimmed.");
             if (!SceneMath.IsFinite(entity.Position) || !SceneMath.IsFinite(entity.WorldSize) || entity.Size.X <= 0 || entity.Size.Y <= 0)
                 errors.Add($"{prefix}: position must be finite and size must be finite and positive.");
             if (!float.IsFinite(entity.WorldScale) || entity.WorldScale <= 0)
@@ -122,6 +128,7 @@ public sealed partial class Scene2D
 public sealed partial class Entity2D
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public List<string> Groups { get; set; } = [];
     public string Name { get; set; } = "Entity";
     public bool Enabled { get; set; } = true;
     public Vector2 Size { get; set; } = new(32, 32);
