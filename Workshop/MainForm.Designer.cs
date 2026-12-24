@@ -3,6 +3,29 @@ namespace Workshop;
 partial class MainForm
 {
     private System.ComponentModel.IContainer components = null;
+    private MenuStrip menu;
+    private ToolStripMenuItem fileMenu;
+    private ToolStripMenuItem newProject;
+    private ToolStripMenuItem openProject;
+    private ToolStripMenuItem recentMenu;
+    private ToolStripMenuItem enginePath;
+    private ToolStripMenuItem projectMenu;
+    private ToolStripMenuItem projectSettings;
+    private ToolStripMenuItem sceneManager;
+    private ToolStripMenuItem sceneSettings;
+    private ToolStripMenuItem createMenu;
+    private ToolStripMenuItem createButton;
+    private ToolStripMenuItem createScript;
+    private ToolStripMenuItem importScript;
+    private Button btnRenameId;
+    private Button btnGroups;
+    private ToolStripMenuItem assetsMenu;
+    private ToolStripMenuItem previewMenu;
+    private ToolStripMenuItem followProject;
+    private ToolStripMenuItem direct3D;
+    private ToolStripMenuItem openGL;
+    private Button btnProperties;
+    private Button btnSceneSettings;
 
     protected override void Dispose(bool disposing)
     {
@@ -207,8 +230,92 @@ partial class MainForm
         tabGame.SuspendLayout();
         SuspendLayout();
 
+        menu = new MenuStrip();
+        fileMenu = new ToolStripMenuItem();
+        fileMenu.Name = "fileMenu";
+        fileMenu.Text = "&File";
+        newProject = new ToolStripMenuItem();
+        newProject.Name = "newProject";
+        newProject.Text = "New Project...";
+        newProject.Click += NewProject_Click;
+        openProject = new ToolStripMenuItem();
+        openProject.Name = "openProject";
+        openProject.Text = "Open Project...";
+        openProject.Click += btnOpen_Click;
+        recentMenu = new ToolStripMenuItem();
+        recentMenu.Name = "recentMenu";
+        recentMenu.Text = "Open Recent";
+        enginePath = new ToolStripMenuItem();
+        enginePath.Name = "enginePath";
+        enginePath.Text = "Engine CLI...";
+        enginePath.Click += EnginePath_Click;
+        projectMenu = new ToolStripMenuItem();
+        projectMenu.Name = "projectMenu";
+        projectMenu.Text = "&Project";
+        projectSettings = new ToolStripMenuItem();
+        projectSettings.Name = "projectSettings";
+        projectSettings.Text = "Project Settings...";
+        projectSettings.Click += ProjectSettings_Click;
+        sceneManager = new ToolStripMenuItem();
+        sceneManager.Name = "sceneManager";
+        sceneManager.Text = "Manage Scenes...";
+        sceneManager.Click += SceneManager_Click;
+        sceneSettings = new ToolStripMenuItem();
+        sceneSettings.Name = "sceneSettings";
+        sceneSettings.Text = "Scene Settings...";
+        sceneSettings.Click += SceneSettings_Click;
+        createMenu = new ToolStripMenuItem();
+        createMenu.Name = "createMenu";
+        createMenu.Text = "&Create";
+        createButton = new ToolStripMenuItem();
+        createButton.Name = "createButton";
+        createButton.Text = "Scene Button...";
+        createButton.Click += CreateSceneButton_Click;
+        createScript = new ToolStripMenuItem();
+        createScript.Name = "createScript";
+        createScript.Text = "Script...";
+        createScript.Click += btnCreateScript_Click;
+        importScript = new ToolStripMenuItem();
+        importScript.Name = "importScript";
+        importScript.Text = "Import Script...";
+        importScript.Click += ImportScript_Click;
+        assetsMenu = new ToolStripMenuItem();
+        assetsMenu.Name = "assetsMenu";
+        assetsMenu.Text = "&Assets...";
+        assetsMenu.Click += Assets_Click;
+        previewMenu = new ToolStripMenuItem();
+        previewMenu.Name = "previewMenu";
+        previewMenu.Text = "Preview";
+        followProject = new ToolStripMenuItem();
+        followProject.Name = "followProject";
+        followProject.Text = "Follow project";
+        followProject.Click += FollowProject_Click;
+        direct3D = new ToolStripMenuItem();
+        direct3D.Name = "direct3D";
+        direct3D.Text = "Direct3D 11";
+        direct3D.Click += Direct3D_Click;
+        openGL = new ToolStripMenuItem();
+        openGL.Name = "openGL";
+        openGL.Text = "OpenGL";
+        openGL.Click += OpenGL_Click;
+        newProject.ShortcutKeys = Keys.Control | Keys.N;
+        openProject.ShortcutKeyDisplayString = "Ctrl+O";
+        fileMenu.DropDownItems.AddRange(new ToolStripItem[] { newProject, openProject, recentMenu, enginePath });
+        fileMenu.DropDownOpening += FileMenu_Opening;
+        projectMenu.DropDownItems.AddRange(new ToolStripItem[] { projectSettings, sceneManager, sceneSettings });
+        projectMenu.Enabled = false;
+        createMenu.DropDownItems.AddRange(new ToolStripItem[] { createButton, createScript, importScript });
+        createMenu.Enabled = false;
+        previewMenu.DropDownItems.AddRange(new ToolStripItem[] { followProject, direct3D, openGL });
+        previewMenu.Enabled = false;
+        assetsMenu.Enabled = false;
+        menu.Name = "menu";
+        menu.Items.AddRange(new ToolStripItem[] { fileMenu, projectMenu, createMenu, assetsMenu, previewMenu });
+        MainMenuStrip = menu;
+        Controls.Add(menu);
+
         btnOpen.Name = "btnOpen";
-        btnOpen.Location = new Point(12, 10);
+        btnOpen.Location = new Point(12, 36);
         btnOpen.Size = new Size(88, 32);
         btnOpen.Text = "Open...";
         btnOpen.Click += btnOpen_Click;
@@ -216,7 +323,7 @@ partial class MainForm
         Controls.Add(btnOpen);
 
         btnSave.Name = "btnSave";
-        btnSave.Location = new Point(105, 10);
+        btnSave.Location = new Point(105, 36);
         btnSave.Size = new Size(75, 32);
         btnSave.Text = "Save";
         btnSave.Enabled = false;
@@ -225,7 +332,7 @@ partial class MainForm
         Controls.Add(btnSave);
 
         btnUndo.Name = "btnUndo";
-        btnUndo.Location = new Point(197, 10);
+        btnUndo.Location = new Point(197, 36);
         btnUndo.Size = new Size(70, 32);
         btnUndo.Text = "Undo";
         btnUndo.Enabled = false;
@@ -234,7 +341,7 @@ partial class MainForm
         Controls.Add(btnUndo);
 
         btnRedo.Name = "btnRedo";
-        btnRedo.Location = new Point(272, 10);
+        btnRedo.Location = new Point(272, 36);
         btnRedo.Size = new Size(70, 32);
         btnRedo.Text = "Redo";
         btnRedo.Enabled = false;
@@ -243,7 +350,7 @@ partial class MainForm
         Controls.Add(btnRedo);
 
         btnValidate.Name = "btnValidate";
-        btnValidate.Location = new Point(359, 10);
+        btnValidate.Location = new Point(359, 36);
         btnValidate.Size = new Size(95, 32);
         btnValidate.Text = "Validate";
         btnValidate.Enabled = false;
@@ -251,7 +358,7 @@ partial class MainForm
         Controls.Add(btnValidate);
 
         btnBuild.Name = "btnBuild";
-        btnBuild.Location = new Point(459, 10);
+        btnBuild.Location = new Point(459, 36);
         btnBuild.Size = new Size(72, 32);
         btnBuild.Text = "Build";
         btnBuild.Enabled = false;
@@ -259,7 +366,7 @@ partial class MainForm
         Controls.Add(btnBuild);
 
         btnPlay.Name = "btnPlay";
-        btnPlay.Location = new Point(536, 10);
+        btnPlay.Location = new Point(536, 36);
         btnPlay.Size = new Size(104, 32);
         btnPlay.Text = "Play Scene";
         btnPlay.Enabled = false;
@@ -267,7 +374,7 @@ partial class MainForm
         Controls.Add(btnPlay);
 
         btnPlayProject.Name = "btnPlayProject";
-        btnPlayProject.Location = new Point(645, 10);
+        btnPlayProject.Location = new Point(645, 36);
         btnPlayProject.Size = new Size(108, 32);
         btnPlayProject.Text = "Play Project";
         btnPlayProject.Enabled = false;
@@ -275,7 +382,7 @@ partial class MainForm
         Controls.Add(btnPlayProject);
 
         btnStop.Name = "btnStop";
-        btnStop.Location = new Point(758, 10);
+        btnStop.Location = new Point(758, 36);
         btnStop.Size = new Size(70, 32);
         btnStop.Text = "Stop";
         btnStop.Enabled = false;
@@ -283,7 +390,7 @@ partial class MainForm
         Controls.Add(btnStop);
 
         btnPause.Name = "btnPause";
-        btnPause.Location = new Point(542, 48);
+        btnPause.Location = new Point(542, 74);
         btnPause.Size = new Size(82, 29);
         btnPause.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPause.Text = "Pause";
@@ -292,7 +399,7 @@ partial class MainForm
         Controls.Add(btnPause);
 
         btnStep.Name = "btnStep";
-        btnStep.Location = new Point(630, 48);
+        btnStep.Location = new Point(630, 74);
         btnStep.Size = new Size(62, 29);
         btnStep.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnStep.Text = "Step";
@@ -301,13 +408,21 @@ partial class MainForm
         Controls.Add(btnStep);
 
         lblEntities.Name = "lblEntities";
-        lblEntities.Location = new Point(12, 55);
-        lblEntities.Size = new Size(200, 23);
+        lblEntities.Location = new Point(12, 81);
+        lblEntities.Size = new Size(100, 23);
         lblEntities.Text = "Hierarchy";
         Controls.Add(lblEntities);
+        btnGroups = new Button();
+        btnGroups.Name = "btnGroups";
+        btnGroups.Text = "Groups...";
+        btnGroups.Location = new Point(117, 75);
+        btnGroups.Size = new Size(95, 28);
+        btnGroups.Enabled = false;
+        btnGroups.Click += btnGroups_Click;
+        Controls.Add(btnGroups);
 
         treeEntities.Name = "treeEntities";
-        treeEntities.Location = new Point(12, 82);
+        treeEntities.Location = new Point(12, 108);
         treeEntities.Size = new Size(200, 358);
         treeEntities.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         treeEntities.HideSelection = false;
@@ -326,13 +441,13 @@ partial class MainForm
 
         lblParent.Name = "lblParent";
         lblParent.Text = "Parent";
-        lblParent.Location = new Point(12, 479);
+        lblParent.Location = new Point(12, 505);
         lblParent.Size = new Size(52, 22);
         lblParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         Controls.Add(lblParent);
 
         cmbParent.Name = "cmbParent";
-        cmbParent.Location = new Point(64, 475);
+        cmbParent.Location = new Point(64, 501);
         cmbParent.Size = new Size(148, 27);
         cmbParent.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         cmbParent.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -342,7 +457,7 @@ partial class MainForm
         Controls.Add(cmbParent);
 
         btnAdd.Name = "btnAdd";
-        btnAdd.Location = new Point(12, 510);
+        btnAdd.Location = new Point(12, 536);
         btnAdd.Size = new Size(56, 31);
         btnAdd.Text = "Add";
         btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -351,7 +466,7 @@ partial class MainForm
         Controls.Add(btnAdd);
 
         btnCopy.Name = "btnCopy";
-        btnCopy.Location = new Point(73, 510);
+        btnCopy.Location = new Point(73, 536);
         btnCopy.Size = new Size(62, 31);
         btnCopy.Text = "Copy";
         btnCopy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -360,7 +475,7 @@ partial class MainForm
         Controls.Add(btnCopy);
 
         btnDelete.Name = "btnDelete";
-        btnDelete.Location = new Point(140, 510);
+        btnDelete.Location = new Point(140, 536);
         btnDelete.Size = new Size(72, 31);
         btnDelete.Text = "Delete";
         btnDelete.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -369,13 +484,13 @@ partial class MainForm
         Controls.Add(btnDelete);
 
         lblScene.Name = "lblScene";
-        lblScene.Location = new Point(226, 55);
+        lblScene.Location = new Point(226, 81);
         lblScene.Size = new Size(48, 23);
         lblScene.Text = "Scene";
         Controls.Add(lblScene);
 
         cmbScene.Name = "cmbScene";
-        cmbScene.Location = new Point(276, 51);
+        cmbScene.Location = new Point(276, 77);
         cmbScene.Size = new Size(258, 23);
         cmbScene.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         cmbScene.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -384,7 +499,7 @@ partial class MainForm
         Controls.Add(cmbScene);
 
         tabsViewport.Name = "tabsViewport";
-        tabsViewport.Location = new Point(226, 82);
+        tabsViewport.Location = new Point(226, 108);
         tabsViewport.Size = new Size(610, 459);
         tabsViewport.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right | AnchorStyles.Left;
         tabsViewport.Controls.Add(tabScene);
@@ -517,7 +632,7 @@ partial class MainForm
         chkExternal.Name = "chkExternal";
         chkExternal.Text = "External window";
         chkExternal.AutoSize = true;
-        chkExternal.Location = new Point(833, 17);
+        chkExternal.Location = new Point(833, 43);
         Controls.Add(chkExternal);
 
         lblGame.Name = "lblGame";
@@ -544,7 +659,7 @@ partial class MainForm
         lblSceneStatus.Text = "Open a project to preview its scene.";
 
         btnMinus.Name = "btnMinus";
-        btnMinus.Location = new Point(698, 48);
+        btnMinus.Location = new Point(698, 74);
         btnMinus.Size = new Size(34, 29);
         btnMinus.Text = "–";
         btnMinus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -553,7 +668,7 @@ partial class MainForm
         Controls.Add(btnMinus);
 
         btnZoom.Name = "btnZoom";
-        btnZoom.Location = new Point(738, 48);
+        btnZoom.Location = new Point(738, 74);
         btnZoom.Size = new Size(58, 29);
         btnZoom.Text = "100%";
         btnZoom.AccessibleName = "Fit scene to viewport";
@@ -563,7 +678,7 @@ partial class MainForm
         Controls.Add(btnZoom);
 
         btnPlus.Name = "btnPlus";
-        btnPlus.Location = new Point(802, 48);
+        btnPlus.Location = new Point(802, 74);
         btnPlus.Size = new Size(34, 29);
         btnPlus.Text = "+";
         btnPlus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -572,10 +687,10 @@ partial class MainForm
         Controls.Add(btnPlus);
 
         lblInspector.Name = "lblInspector";
-        lblInspector.Location = new Point(850, 55);
+        lblInspector.Location = new Point(850, 81);
         lblInspector.Size = new Size(80, 23);
         cmbSpace.Name = "cmbSpace";
-        cmbSpace.Location = new Point(934, 51);
+        cmbSpace.Location = new Point(934, 77);
         cmbSpace.Size = new Size(154, 26);
         cmbSpace.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbSpace.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -588,14 +703,14 @@ partial class MainForm
         Controls.Add(lblInspector);
 
         lblName.Name = "lblName";
-        lblName.Location = new Point(850, 84);
+        lblName.Location = new Point(850, 110);
         lblName.Size = new Size(74, 24);
         lblName.Text = "Name";
         lblName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblName);
 
         txtName.Name = "txtName";
-        txtName.Location = new Point(934, 81);
+        txtName.Location = new Point(934, 107);
         txtName.Size = new Size(154, 27);
         txtName.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         txtName.ReadOnly = true;
@@ -603,8 +718,8 @@ partial class MainForm
 
         gravityPanel.Name = "gravityPanel";
         gravityPanel.Text = "Scene gravity (px/s²)";
-        gravityPanel.Location = new Point(850, 170);
-        gravityPanel.Size = new Size(238, 131);
+        gravityPanel.Location = new Point(850, 196);
+        gravityPanel.Size = new Size(238, 168);
         gravityPanel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         gravityPanel.Visible = false;
         Controls.Add(gravityPanel);
@@ -638,9 +753,16 @@ partial class MainForm
         btnGravity.Size = new Size(216, 30);
         btnGravity.Click += btnGravity_Click;
         gravityPanel.Controls.Add(btnGravity);
+        btnSceneSettings = new Button();
+        btnSceneSettings.Name = "btnSceneSettings";
+        btnSceneSettings.Text = "Scene settings...";
+        btnSceneSettings.Location = new Point(10, 126);
+        btnSceneSettings.Size = new Size(216, 30);
+        btnSceneSettings.Click += SceneSettings_Click;
+        gravityPanel.Controls.Add(btnSceneSettings);
 
         txtNewId.Name = "txtNewId";
-        txtNewId.Location = new Point(12, 446);
+        txtNewId.Location = new Point(12, 472);
         txtNewId.Size = new Size(200, 23);
         txtNewId.PlaceholderText = "New ID (optional)";
         txtNewId.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -648,21 +770,30 @@ partial class MainForm
         Controls.Add(txtNewId);
 
         lblId.Name = "lblId";
-        lblId.Location = new Point(850, 114);
+        lblId.Location = new Point(850, 140);
         lblId.Size = new Size(25, 23);
         lblId.Text = "ID";
         lblId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(lblId);
 
         txtId.Name = "txtId";
-        txtId.Location = new Point(875, 110);
-        txtId.Size = new Size(155, 24);
+        txtId.Location = new Point(875, 136);
+        txtId.Size = new Size(84, 24);
         txtId.ReadOnly = true;
         txtId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(txtId);
+        btnRenameId = new Button();
+        btnRenameId.Name = "btnRenameId";
+        btnRenameId.Location = new Point(963, 134);
+        btnRenameId.Size = new Size(67, 28);
+        btnRenameId.Text = "Rename";
+        btnRenameId.Enabled = false;
+        btnRenameId.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnRenameId.Click += btnRenameId_Click;
+        Controls.Add(btnRenameId);
 
         btnCopyId.Name = "btnCopyId";
-        btnCopyId.Location = new Point(1034, 108);
+        btnCopyId.Location = new Point(1034, 134);
         btnCopyId.Size = new Size(54, 28);
         btnCopyId.Text = "Copy";
         btnCopyId.Click += btnCopyId_Click;
@@ -671,7 +802,7 @@ partial class MainForm
         Controls.Add(btnCopyId);
 
         chkEnabled.Name = "chkEnabled";
-        chkEnabled.Location = new Point(850, 139);
+        chkEnabled.Location = new Point(850, 165);
         chkEnabled.Size = new Size(86, 25);
         chkEnabled.Text = "Enabled";
         chkEnabled.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -679,7 +810,7 @@ partial class MainForm
         Controls.Add(chkEnabled);
 
         cmbAddComponent.Name = "cmbAddComponent";
-        cmbAddComponent.Location = new Point(939, 139);
+        cmbAddComponent.Location = new Point(939, 165);
         cmbAddComponent.Size = new Size(149, 25);
         cmbAddComponent.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbAddComponent.DropDownWidth = 265;
@@ -689,7 +820,7 @@ partial class MainForm
         Controls.Add(cmbAddComponent);
 
         tabsInspector.Name = "tabsInspector";
-        tabsInspector.Location = new Point(850, 170);
+        tabsInspector.Location = new Point(850, 196);
         tabsInspector.Size = new Size(238, 330);
         tabsInspector.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
         tabsInspector.Enabled = false;
@@ -1262,7 +1393,7 @@ partial class MainForm
         tabCamera.Controls.Add(lblGameCameraHint);
 
         btnApply.Name = "btnApply";
-        btnApply.Location = new Point(850, 509);
+        btnApply.Location = new Point(850, 535);
         btnApply.Size = new Size(238, 28);
         btnApply.Text = "Apply";
         btnApply.Click += btnApply_Click;
@@ -1271,14 +1402,14 @@ partial class MainForm
         Controls.Add(btnApply);
 
         lblScripts.Name = "lblScripts";
-        lblScripts.Location = new Point(12, 555);
+        lblScripts.Location = new Point(12, 581);
         lblScripts.Size = new Size(65, 22);
         lblScripts.Text = "Scripts";
         lblScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         Controls.Add(lblScripts);
 
         btnCreateScript.Name = "btnCreateScript";
-        btnCreateScript.Location = new Point(80, 547);
+        btnCreateScript.Location = new Point(80, 573);
         btnCreateScript.Size = new Size(108, 27);
         btnCreateScript.Text = "Create Script...";
         btnCreateScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -1287,7 +1418,7 @@ partial class MainForm
         Controls.Add(btnCreateScript);
 
         btnRefreshScripts.Name = "btnRefreshScripts";
-        btnRefreshScripts.Location = new Point(192, 547);
+        btnRefreshScripts.Location = new Point(192, 573);
         btnRefreshScripts.Size = new Size(70, 27);
         btnRefreshScripts.Text = "Refresh";
         btnRefreshScripts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -1297,7 +1428,7 @@ partial class MainForm
 
         listScripts.Name = "listScripts";
         listScripts.AccessibleName = "Script files";
-        listScripts.Location = new Point(12, 578);
+        listScripts.Location = new Point(12, 604);
         listScripts.Size = new Size(250, 110);
         listScripts.IntegralHeight = false;
         listScripts.HorizontalScrollbar = true;
@@ -1309,14 +1440,14 @@ partial class MainForm
         Controls.Add(listScripts);
 
         lblOutput.Name = "lblOutput";
-        lblOutput.Location = new Point(275, 555);
+        lblOutput.Location = new Point(275, 581);
         lblOutput.Size = new Size(550, 22);
         lblOutput.Text = "Output";
         lblOutput.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         Controls.Add(lblOutput);
 
         output.Name = "output";
-        output.Location = new Point(275, 578);
+        output.Location = new Point(275, 604);
         output.Size = new Size(561, 110);
         output.Text = "Open a game folder containing project.engine2d.json.";
         output.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -1331,14 +1462,14 @@ partial class MainForm
         lblBinding.Name = "lblBinding";
         lblBinding.Text = "Script";
         lblBinding.AutoEllipsis = true;
-        lblBinding.Location = new Point(850, 555);
+        lblBinding.Location = new Point(850, 581);
         lblBinding.Size = new Size(238, 22);
         lblBinding.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         Controls.Add(lblBinding);
 
         cmbScript.Name = "cmbScript";
         cmbScript.AccessibleName = "Available scripts for this selection";
-        cmbScript.Location = new Point(850, 578);
+        cmbScript.Location = new Point(850, 604);
         cmbScript.Size = new Size(238, 25);
         cmbScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         cmbScript.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1349,16 +1480,25 @@ partial class MainForm
 
         btnAttachScript.Name = "btnAttachScript";
         btnAttachScript.Text = "Add Script";
-        btnAttachScript.Location = new Point(850, 612);
-        btnAttachScript.Size = new Size(238, 31);
+        btnAttachScript.Location = new Point(850, 638);
+        btnAttachScript.Size = new Size(109, 31);
         btnAttachScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnAttachScript.Enabled = false;
         btnAttachScript.Click += btnAttachScript_Click;
         Controls.Add(btnAttachScript);
+        btnProperties = new Button();
+        btnProperties.Name = "btnProperties";
+        btnProperties.Text = "Properties...";
+        btnProperties.Location = new Point(965, 638);
+        btnProperties.Size = new Size(123, 31);
+        btnProperties.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        btnProperties.Enabled = false;
+        btnProperties.Click += EditScriptProperties;
+        Controls.Add(btnProperties);
 
         btnEditScript.Name = "btnEditScript";
         btnEditScript.Text = "Edit Script";
-        btnEditScript.Location = new Point(850, 650);
+        btnEditScript.Location = new Point(850, 676);
         btnEditScript.Size = new Size(109, 31);
         btnEditScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnEditScript.Enabled = false;
@@ -1367,7 +1507,7 @@ partial class MainForm
 
         btnRemoveScript.Name = "btnRemoveScript";
         btnRemoveScript.Text = "Remove Script";
-        btnRemoveScript.Location = new Point(965, 650);
+        btnRemoveScript.Location = new Point(965, 676);
         btnRemoveScript.Size = new Size(123, 31);
         btnRemoveScript.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnRemoveScript.Enabled = false;
@@ -1376,8 +1516,8 @@ partial class MainForm
 
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1100, 700);
-        MinimumSize = new Size(1000, 600);
+        ClientSize = new Size(1100, 726);
+        MinimumSize = new Size(1000, 626);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Workshop";

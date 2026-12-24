@@ -95,6 +95,7 @@ public partial class MainForm
 
     private string? ConfirmCli(string action, string root)
     {
+        cli = ProjectLauncher.GetCliPath(EngineRoot);
         if (!File.Exists(cli))
         {
             using var picker = new OpenFileDialog
@@ -103,6 +104,7 @@ public partial class MainForm
                 Filter = "Engine2D CLI|Engine2D.Cli.csproj"
             };
             if (picker.ShowDialog(this) != DialogResult.OK) return null;
+            ProjectLauncher.SetCliPath(picker.FileName);
             cli = picker.FileName;
         }
 

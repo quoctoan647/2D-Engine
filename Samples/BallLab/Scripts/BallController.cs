@@ -20,16 +20,14 @@ public sealed class BallController : IGameScript
 
     public void OnUpdate(GameContext context, float deltaTime)
     {
-        if (context.Input.WasPressed(GameKey2D.R))
+        if (context.Input.WasActionPressed("restart"))
         {
             context.RequestRestart();
             return;
         }
 
-        bool right = context.Input.IsDown(GameKey2D.Right)
-            || context.Input.IsDown(GameKey2D.D);
-        bool left = context.Input.IsDown(GameKey2D.Left)
-            || context.Input.IsDown(GameKey2D.A);
+        bool right = context.Input.IsActionDown("right");
+        bool left = context.Input.IsActionDown("left");
         float direction = (right ? 1 : 0) - (left ? 1 : 0);
         if (context.Entity.Rigidbody is { } body)
         {
@@ -38,7 +36,7 @@ public sealed class BallController : IGameScript
                     body.LinearVelocity.Y);
 
             PointerSnapshot2D pointer = context.Input.Pointer;
-            if (pointer.WasPressed(PointerButton2D.Left)
+            if (context.Input.WasActionPressed("impulse")
                 && pointer.WorldPosition is Vector2 target)
             {
                 Vector2 offset = target - context.Entity.Position;

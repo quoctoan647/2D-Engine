@@ -105,6 +105,28 @@ public sealed partial class Scene2D
         return null;
     }
 
+    /// <summary>Rename within an authored scene. Runtime sessions index entities by their original IDs.</summary>
+    public void RenameEntity(Entity2D item, string newId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newId);
+        if (newId.Trim() != newId || newId.Any(char.IsControl))
+            throw new ArgumentException("Use an ID without control characters or surrounding whitespace.");
+        if (!Entities.Contains(item)) throw new ArgumentException("Select an entity in this scene.");
+        string oldId = item.Id;
+        if (oldId == newId) return;
+        if (Entities.Any(other => other.Id == newId))
+            throw new ArgumentException($"ID '{newId}' is already in use.");
+        if (HierarchyError() is { } error) throw new InvalidOperationException(error);
+
+        item.Id = newId;
+        if (ActiveCameraEntityId == oldId) ActiveCameraEntityId = newId;
+        foreach (var other in Entities)
+        {
+            if (other.Parent == item) other.Attach(item);
+            if (other.Camera?.FollowEntityId == oldId) other.Camera.FollowEntityId = newId;
+        }
+    }
+
     public void Reparent(Entity2D child, Entity2D? parent)
     {
         if (!Entities.Contains(child) || (parent != null && !Entities.Contains(parent)))

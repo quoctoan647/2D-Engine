@@ -13,8 +13,8 @@ public sealed class RelicRoomsState
 
     public void ShowStatus(GameContext context)
     {
-        context.SetStatusText(Won ? "All relics delivered. R to restart" :
-            $"Relics {RelicCount}/3 | WASD or arrows to move");
+        context.SetStatusText(Won ? "All relics delivered." :
+            $"Relics {RelicCount}/3");
     }
 }
 
@@ -29,17 +29,17 @@ public sealed class TopDownPlayerController : IGameScript
     public void OnUpdate(GameContext context, float deltaTime)
     {
         var state = RelicRoomsState.For(context.Scene);
-        if (context.Input.WasPressed(GameKey2D.R))
+        if (context.Input.WasActionPressed("restart"))
         {
             context.RequestRestart();
             return;
         }
 
         if (state.Won) return;
-        float x = (context.Input.IsDown(GameKey2D.Right) || context.Input.IsDown(GameKey2D.D) ? 1 : 0)
-            - (context.Input.IsDown(GameKey2D.Left) || context.Input.IsDown(GameKey2D.A) ? 1 : 0);
-        float y = (context.Input.IsDown(GameKey2D.Down) || context.Input.IsDown(GameKey2D.S) ? 1 : 0)
-            - (context.Input.IsDown(GameKey2D.Up) || context.Input.IsDown(GameKey2D.W) ? 1 : 0);
+        float x = (context.Input.IsActionDown("right") ? 1 : 0)
+            - (context.Input.IsActionDown("left") ? 1 : 0);
+        float y = (context.Input.IsActionDown("down") ? 1 : 0)
+            - (context.Input.IsActionDown("up") ? 1 : 0);
         Vector2 direction = new(x, y);
         if (direction.LengthSquared() > 1) direction = Vector2.Normalize(direction);
 
@@ -51,7 +51,7 @@ public sealed class TopDownPlayerController : IGameScript
 [GameScript("topdown.relic")]
 public sealed class RelicPickup : IGameScript
 {
-    [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the collecting player.")]
+    [SceneProperty(DisplayName = "Player entity", ReferenceKind = ScenePropertyReferenceKind.Entity)]
     public string PlayerEntityId { get; set; } = "player";
 
     [SceneProperty(DisplayName = "Relic value", Min = 1, Max = 10)]
@@ -70,7 +70,7 @@ public sealed class RelicPickup : IGameScript
 [GameScript("topdown.exit")]
 public sealed class RelicExit : IGameScript
 {
-    [SceneProperty(DisplayName = "Player entity", Description = "Stable scene ID of the player allowed to use the exit.")]
+    [SceneProperty(DisplayName = "Player entity", ReferenceKind = ScenePropertyReferenceKind.Entity)]
     public string PlayerEntityId { get; set; } = "player";
 
     [SceneProperty(DisplayName = "Relics required", Min = 0, Max = 20)]

@@ -46,9 +46,12 @@ public sealed class GraphicsViewport : IDisposable
             {
                 wgl = WglContextOwner.Create(ChildHwnd);
                 wgl.MakeCurrentForDeviceInitialization();
-                var platform = new OpenGLPlatformInfo(wgl.Context, wgl.GetProcAddress, wgl.MakeCurrent,
-                    () => wgl.CurrentContext, wgl.ClearCurrent, wgl.DeleteContext, wgl.SwapBuffers, wgl.SetSyncToVerticalBlank);
+                // The local ownership slot is cleared after construction. Callbacks outlive it.
+                var context = wgl;
+                var platform = new OpenGLPlatformInfo(context.Context, context.GetProcAddress, context.MakeCurrent,
+                    () => context.CurrentContext, context.ClearCurrent, context.DeleteContext, context.SwapBuffers, context.SetSyncToVerticalBlank);
                 device = GraphicsDevice.CreateOpenGL(options, platform, (uint)Math.Max(width, 1), (uint)Math.Max(height, 1));
+                context.TransferToDevice();
             }
             GraphicsDevice ownedDevice = device;
             device = null; // The renderer constructor owns and disposes the device, including construction failures.

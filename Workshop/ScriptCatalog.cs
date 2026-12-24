@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Workshop;
 
-internal sealed record ScriptEntry(string TypeId, string ClassName, string RelativePath, bool IsScene = false)
+internal sealed record ScriptEntry(string TypeId, string ClassName, string RelativePath, bool IsScene = false, bool IsBuiltIn = false)
 {
     public override string ToString() => $"{ClassName} ({TypeId})";
 }
@@ -44,7 +44,13 @@ internal sealed class ScriptCatalog
 
         string scriptsRoot = Path.Combine(fullRoot, "Scripts");
         if (!Directory.Exists(scriptsRoot))
-            return new(fullRoot, [], [], [], new(StringComparer.Ordinal), new(StringComparer.Ordinal));
+        {
+            HashSet<string> builtInIds = new(StringComparer.Ordinal) { "engine2d.scene-button" };
+            HashSet<string> builtInNames = new(StringComparer.Ordinal) { "SceneButton" };
+            return new(fullRoot,
+                [new("engine2d.scene-button", "Engine2D.SceneButton", "Engine2D built-in: SceneButton", IsBuiltIn: true)],
+                [], [], builtInIds, builtInNames);
+        }
 
         RejectLink(scriptsRoot);
         List<string> files = [];
@@ -68,9 +74,9 @@ internal sealed class ScriptCatalog
         string[] orderedFiles = files.Order(StringComparer.OrdinalIgnoreCase).ToArray();
         List<ScriptEntry> entries = [];
         List<string> errors = [];
-        HashSet<string> knownIds = new(StringComparer.Ordinal);
+        HashSet<string> knownIds = new(StringComparer.Ordinal) { "engine2d.scene-button" };
         HashSet<string> duplicates = new(StringComparer.Ordinal);
-        HashSet<string> classNames = new(StringComparer.Ordinal);
+        HashSet<string> classNames = new(StringComparer.Ordinal) { "SceneButton" };
         foreach (string path in orderedFiles)
         {
             string absolute = ResolveFile(fullRoot, path);
@@ -107,7 +113,8 @@ internal sealed class ScriptCatalog
             }
         }
 
-        entries.RemoveAll(entry => duplicates.Contains(entry.TypeId));
+        entries.RemoveAll(entry => duplicates.Contains(entry.TypeId) && !entry.IsBuiltIn);
+        entries.Add(new("engine2d.scene-button", "Engine2D.SceneButton", "Engine2D built-in: SceneButton", IsBuiltIn: true));
         return new(fullRoot, entries, orderedFiles, errors, knownIds, classNames);
     }
 

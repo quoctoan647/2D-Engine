@@ -51,7 +51,7 @@ Open any folder below in Workshop and click **Play Project**. To play directly i
 
 | Project | Try this | Source | CLI preset |
 | --- | --- | --- | --- |
-| [Star Relay](Samples/StarRelay/) | Pick a sector, dodge incoming fire and clear the fleet. | [Menu](Samples/StarRelay/Scripts/FlightDeck.cs) · [Fleet](Samples/StarRelay/Scripts/Squadron.cs) | `starrelay` |
+| [Star Relay](Samples/StarRelay/) | Pick a sector, dodge incoming fire and clear the fleet. | [Menu button bindings](Samples/StarRelay/Scenes/Menu.scene.json) · [Fleet](Samples/StarRelay/Scripts/Squadron.cs) | `starrelay` |
 | [Ball Lab](Samples/BallLab/) | Click to push the ball into the green trigger. Press <kbd>R</kbd> to restart. | [Ball](Samples/BallLab/Scripts/BallController.cs) · [Goal](Samples/BallLab/Scripts/Goal.cs) | `balllab` |
 | [Bridge Run](Samples/BridgeRun/) | Jump between platforms, collect three beacons and reach the gate. | [Movement and triggers](Samples/BridgeRun/Scripts/BridgeGame.cs) | `bridgerun` |
 | [Relic Rooms](Samples/RelicRooms/) | Navigate a top-down maze, collect three relics and find the exit. | [Movement and pickups](Samples/RelicRooms/Scripts/RelicRooms.cs) | `relicrooms` |
@@ -66,6 +66,10 @@ dotnet run --project .\tools\Engine2D.Cli -- init .\Practice\MyBridge bridgerun
 The CLI embeds the sample files when it builds. Changes under `Samples/` will appear in new copies after recompiling the CLI. The original names `bridge` and `topdown` still work for Bridge Run and Relic Rooms.
 
 ## Create a game
+
+In Workshop choose **File → New Project** or press <kbd>Ctrl</kbd>+<kbd>N</kbd>. Pick **Empty** or any sample above. Use **Project** for scenes and input bindings, **Assets** for the [PNG browser](Workshop/README.md#project-assets) and **Create → Scene Button** for a route between levels.
+
+### From the CLI
 
 Run these commands in PowerShell from the repository root. Choose an empty destination for each new project.
 
@@ -92,7 +96,7 @@ public sealed class Goal : IGameScript
     public void OnUpdate(GameContext context, float deltaTime)
     {
         if (context.GetTriggerOverlaps().Contains("ball"))
-            context.SetStatusText("You win! Press R");
+            context.SetStatusText("You win! Use the configured restart action.");
     }
 }
 ```

@@ -4,7 +4,7 @@ Relic Rooms is a small top-down game built on the generic Engine2D workspace. It
 
 ## Game
 
-Move with WASD or the arrow keys. Navigate around the stone walls, collect all three relics, and reach the exit. Press R to restart after finishing.
+Default controls are WASD or the arrow keys to move and R to restart. These controls come from the project input actions and can be rebound in Project Settings without editing C#. Navigate around the stone walls, collect all three relics and reach the exit.
 
 ## What this project demonstrates
 

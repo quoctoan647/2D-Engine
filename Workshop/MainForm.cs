@@ -13,7 +13,7 @@ public partial class MainForm : Form
         UpdateToolBar();
         cmbSpace.SelectedIndex = 0;
         treeEntities.ImageList = HierarchyIcons();
-        cameraHelp.SetToolTip(txtNewId, "Choose a unique ID before clicking Add. Leave blank to generate one.");
+        cameraHelp.SetToolTip(txtNewId, "Optional ID for Add or Copy. Leave blank for a generated ID.");
         cameraHelp.SetToolTip(chkActive, "To replace the active camera, activate another camera first.");
         cameraHelp.SetToolTip(btnAsset, "Reuse an image in Assets. Apply to assign it.");
         cameraHelp.SetToolTip(btnImport, "Immediately copy a new file into Assets and assign it to the current sprite.");
@@ -28,7 +28,11 @@ public partial class MainForm : Form
     }
 
     private async void btnBuild_Click(object? sender, EventArgs e) => await RunProjectCommandAsync(export: true);
-    private void btnRefreshScripts_Click(object? sender, EventArgs e) => RefreshScripts();
+    private void btnRefreshScripts_Click(object? sender, EventArgs e)
+    {
+        if (doc != null) scriptMetadata.Invalidate(doc.Workspace.RootDirectory);
+        RefreshScripts();
+    }
     private void cmbScript_SelectedIndexChanged(object? sender, EventArgs e) => UpdateScriptButtons();
     private void btnAttachScript_Click(object? sender, EventArgs e)
     {
@@ -107,25 +111,16 @@ public partial class MainForm : Form
 
     private void btnClearAsset_Click(object? sender, EventArgs e) => txtAsset.Clear();
 
-    private void btnAsset_Click(object? sender, EventArgs e)
+    private void btnAsset_Click(object? sender, EventArgs e) => Assets_Click(sender, e);
+    private void btnCopy_Click(object? sender, EventArgs e)
     {
-        if (busy || doc == null) return;
-        var workspace = doc.Workspace;
-        using var file = new OpenFileDialog
+        if (!ReadyForInspector()) return;
+        Change(session =>
         {
-            InitialDirectory = workspace.AssetRootPath,
-            Title = "Choose an existing project PNG",
-            Filter = "PNG images (*.png)|*.png"
-        };
-        if (file.ShowDialog(this) != DialogResult.OK) return;
-        TryEdit(() =>
-        {
-            string path = Path.GetRelativePath(workspace.RootDirectory, file.FileName).Replace('\\', '/');
-            workspace.ResolveAssetPath(path);
-            txtAsset.Text = path;
+            session.Add(copy: true, id: txtNewId.Text);
+            txtNewId.Clear();
         });
     }
-    private void btnCopy_Click(object? sender, EventArgs e) => Change(session => session.Add(copy: true));
     private void btnDelete_Click(object? sender, EventArgs e) => Change(session => session.Delete());
     private void btnUndo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: false));
     private void btnRedo_Click(object? sender, EventArgs e) => Change(session => session.History(forward: true));
@@ -219,47 +214,36 @@ public partial class MainForm : Form
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
-        try
-        {
-            var next = new EditorSession(dialog.SelectedPath);
-            if (!CanDiscard()) return;
-            cmbScene.Items.Clear();
-            foreach (var scene in next.Workspace.Settings.Scenes)
-                cmbScene.Items.Add($"{scene.Name} ({scene.Id})");
-            Text = $"Workshop — {next.Workspace.Settings.Name}";
-            OpenDocument(next);
-            SelectCurrentScene();
-            cmbScene.Enabled = cmbScene.Items.Count > 1;
-            btnSave.Enabled = btnValidate.Enabled = btnBuild.Enabled = btnPlay.Enabled = btnPlayProject.Enabled = true;
-        }
-        catch (Exception ex)
-        {
-            output.Text = $"Cannot open {dialog.SelectedPath}\r\n{ex.Message}";
-        }
+        OpenProject(dialog.SelectedPath);
     }
 
     private void btnImport_Click(object? sender, EventArgs e)
     {
-        if (busy || doc?.Selected?.Sprite is not { } sprite) return;
+        if (busy || doc?.Selected?.Sprite is null) return;
         using var file = new OpenFileDialog { Filter = "PNG images (*.png)|*.png" };
         if (file.ShowDialog(this) != DialogResult.OK) return;
 
-        TryEdit(() =>
-        {
-            var texture = doc.ImportPng(file.FileName);
-            txtAsset.Text = sprite.AssetPath;
-            btnUndo.Enabled = doc.CanUndo;
-            btnRedo.Enabled = doc.CanRedo;
-            output.Text = $"Imported {Path.GetFileName(file.FileName)} into {sprite.AssetPath}";
-            if (view != null) textures.Add(sprite.AssetPath, view.CreateTexture(texture));
-            RefreshPreview();
-        });
+        TryEdit(() => ImportTexture(file.FileName));
+    }
+
+    private void ImportTexture(string path)
+    {
+        if (doc?.Selected?.Sprite is not { } sprite) throw new InvalidOperationException("Select a sprite to import an image.");
+        var texture = doc.ImportPng(path);
+        txtAsset.Text = sprite.AssetPath;
+        btnUndo.Enabled = doc.CanUndo;
+        btnRedo.Enabled = doc.CanRedo;
+        output.Text = $"Imported {Path.GetFileName(path)} into {sprite.AssetPath}";
+        if (view != null) textures.Add(sprite.AssetPath, view.CreateTexture(texture));
+        RefreshPreview();
     }
 
     private void OpenDocument(EditorSession next)
     {
         DisposePreview();
         doc = next;
+        btnGroups.Enabled = true;
+        projectMenu.Enabled = createMenu.Enabled = previewMenu.Enabled = assetsMenu.Enabled = true;
         txtNewId.Clear();
         boundCamera = null;
         chkLockCamera.Checked = false;
@@ -285,15 +269,7 @@ public partial class MainForm : Form
         if (string.Equals(doc.CurrentSceneId, id, StringComparison.OrdinalIgnoreCase)) return;
         try
         {
-            var next = doc.OpenScene(id);
-            if (doc.Dirty)
-            {
-                var choice = MessageBox.Show(this, $"Save changes to {doc.Scene.Name} before switching scenes?",
-                    "Unsaved changes", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                if (choice == DialogResult.Cancel) return;
-                if (choice == DialogResult.Yes) doc.Save();
-            }
-            OpenDocument(next);
+            if (CanSwitch()) OpenDocument(doc.OpenScene(id));
         }
         catch (Exception error)
         {
@@ -373,7 +349,9 @@ public partial class MainForm : Form
         if (doc is null || busy) return;
         TryEdit(() =>
         {
+            var oldSize = doc.Scene.Size;
             action(doc);
+            if (oldSize != doc.Scene.Size) freeView = SceneView.Fit(doc.Scene.Size);
             BindTree();
         });
     }

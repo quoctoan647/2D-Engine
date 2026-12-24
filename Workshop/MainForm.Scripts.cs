@@ -2,6 +2,22 @@ namespace Workshop;
 
 public partial class MainForm
 {
+    private void ImportScript_Click(object? sender, EventArgs e)
+    {
+        if (busy || doc == null) return;
+        using var file = new OpenFileDialog { Title = "Import a trusted gameplay script", Filter = "C# script|*.cs" };
+        if (file.ShowDialog(this) != DialogResult.OK) return;
+        TryEdit(() =>
+        {
+            var root = doc.Workspace.RootDirectory;
+            var path = ScriptImporter.Import(root, file.FileName);
+            scriptMetadata.Invalidate(root);
+            RefreshScripts();
+            listScripts.SelectedItem = path;
+            output.Text = $"Imported {path}. Select an entity or the scene root and choose Add Script.";
+        });
+    }
+
     private ScriptCatalog? catalog;
     private bool openingSource;
 
@@ -45,10 +61,11 @@ public partial class MainForm
                 cmbScript.Items.Add(entry);
         cmbScript.SelectedItem = bound;
         cmbScript.Enabled = cmbScript.Items.Count > 0;
-        btnEditScript.Enabled = bound != null;
+        btnEditScript.Enabled = bound is { IsBuiltIn: false };
+        btnProperties.Enabled = bound != null;
         btnRemoveScript.Enabled = id != null;
         btnAttachScript.Text = id is null ? "Add Script" : "Replace Script";
-        if (bound != null) listScripts.SelectedItem = bound.RelativePath;
+        if (bound is { IsBuiltIn: false }) listScripts.SelectedItem = bound.RelativePath;
         else listScripts.ClearSelected();
         UpdateScriptButtons();
     }
