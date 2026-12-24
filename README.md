@@ -17,6 +17,7 @@
 
 <p align="center">
   <strong>A C# game engine and WinForms scene editor for Windows.</strong><br>
+  <a href="#workshop-demo">Demo · 4:29</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#sample-games">Sample games</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -27,6 +28,14 @@
 </p>
 
 **Workshop** lets you place sprites, edit colliders and cameras, and attach C# scripts to scenes or entities. Play a single level while you edit it, or start the full game from its menu. Both use the same scene files and runtime.
+
+## Workshop demo
+
+[**Watch Star Relay from Empty to EXE**](https://raw.githubusercontent.com/trungdangtapcode/2d-engine/main/Demo/StarRelay/StarRelay-Workshop.mp4) · [Download the inputs](https://raw.githubusercontent.com/trungdangtapcode/2d-engine/main/Demo/StarRelay/Material.zip) · [Chapters and setup](Demo/StarRelay/)
+
+[![Workshop showing the Crown Array formation and the Pilot inspector during the recorded demo](Demo/StarRelay/preview.jpg)](https://raw.githubusercontent.com/trungdangtapcode/2d-engine/main/Demo/StarRelay/StarRelay-Workshop.mp4)
+
+The recording starts with **File → New Project → Empty**, 17 PNGs and two C# scripts. Watch the editor build the menu and three levels, then jump to **03:48** for the Windows export. The demo uses automated WinForms controls and Vietnamese captions.
 
 ## Quick start
 
